@@ -38,6 +38,11 @@ function childId(parent: TreeNode | undefined, key: string): string {
     return parent ? parent.id + SEP + key : key;
 }
 
+/** Id da folha (caminho completo) a partir das chaves de cada nível; igual ao id usado na árvore. */
+export function pathId(keys: string[]): string {
+    return keys.join(SEP);
+}
+
 export function buildTree(levels: FieldModel[], columns: PrimitiveValue[][]): NestedGroup {
     const nodes = new Map<string, TreeNode>();
     const roots: TreeNode[] = [];

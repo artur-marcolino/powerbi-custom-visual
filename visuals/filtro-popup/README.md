@@ -8,7 +8,7 @@ Botão **"Abrir Filtros"** (azul-claro, ícone de funil, divisória e seta) que 
 
 ## Como usar no Power BI
 
-1. Baixe o arquivo pronto: [`dist/filtroPopup7AA90184E2E143838BC5449850609E02.1.14.0.0.pbiviz`](dist/).
+1. Baixe o arquivo pronto: [`dist/filtroPopup7AA90184E2E143838BC5449850609E02.1.15.0.0.pbiviz`](dist/).
 2. No Power BI Desktop: painel **Visualizações → `...` → Importar um visual de um arquivo** e selecione o `.pbiviz`.
 3. Insira o visual na página e arraste as colunas para os espaços de dados:
    - **Filtro aninhado 1, 2, 3 e 4** — todas as colunas colocadas no mesmo espaço viram **um único filtro em árvore**, na ordem em que foram adicionadas (a primeira é o nível de cima). Ex.: *Ano* e *Mês* no "Filtro aninhado 1" e *Área* e *Curso* no "Filtro aninhado 2". Sem limite de colunas por espaço.
@@ -21,6 +21,10 @@ Botão **"Abrir Filtros"** (azul-claro, ícone de funil, divisória e seta) que 
 
 - Um bloco por campo, com **pesquisa**, **"Selecionar tudo"** e lista com caixas de seleção (ou botão de opção, se "Seleção única" estiver ligado).
 - **"Selecionar tudo" funciona como no slicer nativo:** marca tudo e, se depois você desmarcar alguns itens, o filtro enviado é **"tudo exceto X e Y"** (`NotIn`), e não uma lista com os itens marcados. Assim valores que não aparecem na lista agora continuam valendo. Ex.: com uma diretoria escolhida, a lista de especialidades mostra só as deste ano; com "Selecionar tudo" menos X e Y, um gráfico de ano anterior continua contando as especialidades que só existiam no ano passado. O cabeçalho do bloco mostra "Todos exceto …". Clicar de novo em "Selecionar tudo" desmarca tudo. Com a pesquisa preenchida, "Selecionar tudo" vale só para os itens encontrados (lista de marcados, como antes).
+- **Filtros em cascata, como as segmentações nativas:** cada lista mostra só os valores que existem com o que está marcado nos outros filtros do pop-up. Ex.: marcar uma tribo deixa na lista de squads só as squads dessa tribo; marcar uma squad deixa na lista de tribos só a tribo dela. A lista não se limita pela própria seleção, então dá para marcar mais itens nela. Abaixo da lista aparece "N valores ocultos pelos outros filtros". Vale para filtros simples, filtros aninhados e intervalos De/Até. As outras segmentações da página também contam (o Power BI já manda os dados filtrados por elas).
+- **Item marcado nunca some:** se um item marcado deixa de existir com os outros filtros (ou outro filtro da página o tira dos dados), ele continua na lista, apagado e em itálico, para poder ser desmarcado.
+- **Pesquisa sem acento:** "formacao" encontra "Formação e Unique"; maiúsculas e minúsculas tanto faz.
+- Listas longas mostram 300 itens por vez; **"Mostrar mais"** no fim da lista desenha os próximos.
 - Resumo do que está selecionado no cabeçalho de cada bloco e botão de borracha para **limpar só aquele filtro**. Os blocos abrem **retraídos** ao abrir o pop-up; clique no título para expandir.
 - **Filtros aninhados:** cada espaço "Filtro aninhado N" vira uma árvore, com setas para expandir/recolher, marcação parcial no nível de cima e contador de itens.
 - Opcional: modo **intervalo (De/Até)** para campos numéricos e de data.
@@ -28,6 +32,12 @@ Botão **"Abrir Filtros"** (azul-claro, ícone de funil, divisória e seta) que 
 - O botão mostra um contador com quantos campos estão filtrados.
 - **Copiar e colar:** clique no visual e use `Ctrl+C` / `Ctrl+V`, ou o **menu do botão direito** do Power BI.
 - **Sincronizar entre páginas:** o visual aparece no painel **Exibir → Sincronizar segmentações**, como a segmentação nativa. Ao colar em outra página, o Power BI pergunta se quer sincronizar.
+
+### Filtros em cascata
+
+<img src="docs/5-cascata.png" width="400" alt="Com a tribo Formação e Unique marcada, a lista de squads mostra só as squads dela e avisa 36 valores ocultos">
+
+Com a tribo *Formação e Unique* marcada, a lista de **Squad** mostra só as squads dessa tribo e avisa quantas ficaram ocultas. A lista de **Tribo** continua completa (para marcar outras tribos), e cada lista volta a mostrar tudo quando o filtro que a limitava é desmarcado.
 
 ### Formatação (painel "Formatar visual")
 
@@ -105,6 +115,8 @@ Em **Formatar → Filtros → Modo catálogo: filtros desta página**, escreva o
 
 ### 3. (Opcional) Filtros em cascata
 
+No modo normal a cascata é automática. No modo catálogo o visual não recebe as combinações entre os filtros (só a lista de valores de cada um), então a cascata precisa da medida abaixo.
+
 Com a cascata, escolher um valor num filtro limita os outros: por exemplo, ao escolher uma especialidade, só aparecem os diretores que têm essa especialidade. Os outros filtros da página também contam. Para ativar, crie esta medida e coloque-a em **Catálogo: Existe (medida opcional)**:
 
 ```DAX
@@ -171,7 +183,7 @@ RETURN
 
 O Power BI busca todas as colunas do visual numa **única consulta** (um visual personalizado não consegue consultar cada coluna separadamente, como a segmentação nativa faz). Por isso as tabelas usadas precisam estar ligadas de alguma forma — exatamente como numa tabela/matriz nativa com as mesmas colunas.
 
-**Tabelas relacionadas** (ex.: tabela fato + Calendário): funciona direto. Opcionalmente, coloque em **Ligação entre tabelas** uma medida da tabela fato (ou qualquer coluna dela como *Contagem*) para mostrar só as combinações que existem.
+**Tabelas relacionadas** (ex.: tabela fato + Calendário): funciona direto. Opcionalmente, coloque em **Ligação entre tabelas** uma medida da tabela fato (ou qualquer coluna dela como *Contagem*) para mostrar só as combinações que existem. Isso também deixa a **cascata** exata quando os filtros vêm de tabelas diferentes (ex.: *Tribo* numa tabela e *Cargo* em outra): a cascata usa as combinações que o Power BI manda ao visual. Colunas da mesma tabela (ex.: *Tribo* e *Squad* na mesma dimensão) já vêm só com as combinações que existem.
 
 **Tabela sem relacionamento** (ex.: tabela criada com *Inserir dados* ou *Nova tabela*): o Power BI recusa a consulta e o visual não aparece, mesmo com uma medida comum da tabela fato — essa medida não "enxerga" a tabela solta. A solução é uma medida que **use todas as tabelas envolvidas**. Crie-a e coloque em **Ligação entre tabelas**:
 
@@ -214,7 +226,9 @@ Um visual personalizado recebe **uma única consulta** do Power BI com todas as 
 
 ### O que o visual faz para economizar
 
-- **Partes pequenas:** os dados chegam em partes de 10.000 linhas, em modo incremental. O visual lê cada parte, guarda só os valores distintos de cada filtro (e os caminhos das árvores) e descarta o resto. O Power BI não junta as partes num conjunto cada vez maior.
+- **Partes pequenas:** os dados chegam em partes de 10.000 linhas, em modo incremental. O visual lê cada parte, guarda só as combinações distintas de forma compacta (cada valor vira um número) e descarta o resto. O Power BI não junta as partes num conjunto cada vez maior. As combinações são o que permite a cascata, calculada no próprio visual, sem nova consulta: com 200 mil combinações e 10 filtros, leva cerca de 10 ms.
+- **Consulta repetida não apaga as listas:** depois de uma seleção no pop-up (ou de uma mudança de formatação), o Power BI às vezes reenvia só uma parte dos dados ou refaz a consulta. O visual soma o que chega ao que já tinha, em vez de recomeçar. Até a versão 1.14 as listas ficavam só com essa parte, e um item marcado e depois desmarcado podia sumir da lista e da pesquisa.
+- **Consulta nova lida à parte:** quando outra segmentação da página muda os dados, o pop-up continua mostrando as listas anteriores, completas, até a consulta nova terminar de chegar.
 - **Espera antes de ler o resto:** quando uma consulta nova começa (por exemplo, ao adicionar uma coluna), o visual espera um instante antes de pedir as próximas partes. Se outra coluna for adicionada logo em seguida, a leitura anterior é abandonada em vez de se somar à nova.
 - **Listas montadas uma vez:** enquanto as partes chegam, o visual só junta os valores. Redimensionar ou mudar a formatação não refaz as listas.
 - **Limite de segurança:** em **Formatar → Filtros → Limite de combinações lidas (mil)** (padrão: 200 mil), o visual para de pedir dados quando o limite é atingido e mostra um aviso amarelo no topo do pop-up dizendo que alguma lista pode estar incompleta.
@@ -226,6 +240,8 @@ Num teste que simula alguém adicionando 10 colunas seguidas (até 230 milhões 
 | Linhas recebidas | 906 mil | 270 mil |
 | Pico de memória do visual | ~310 MB | ~35 MB |
 | Tempo de processamento no visual | 2,2 s | 0,7 s |
+
+Na versão 1.15, guardar as combinações (para a cascata) não aumentou a memória: num teste com 200 mil combinações e 10 colunas (uma delas com um valor diferente por linha), o visual usa cerca de 30 MB, contra 37 MB da versão 1.14.
 
 ### Dicas para o relatório
 
@@ -250,7 +266,9 @@ Estrutura:
 
 - `capabilities.json` — espaços de dados ("Filtro aninhado 1–4", "Filtros sem aninhamento" e "Ligação entre tabelas"), suporte a sincronizar segmentações, propriedades do painel de formatação e a propriedade `general.filter` usada para aplicar os filtros.
 - `src/visual.ts` — interface (botão, pop-up, listas) e integração com o host (`applyJsonFilter`).
+- `src/store.ts` — guarda as combinações lidas de forma compacta (sem linhas repetidas), base das listas e da cascata.
 - `src/hierarchy.ts` — monta a árvore dos espaços aninhados e o filtro de várias colunas (tuple) dela.
+- `src/catalog.ts` — modo catálogo (lê a tabela Filtro/Coluna/Valor).
 - `src/filters.ts` — monta os filtros JSON (`BasicFilter` "In" e `AdvancedFilter` de intervalo) e reconstrói o estado a partir dos filtros salvos.
 - `src/settings.ts` — cartões do painel de formatação.
 - `style/visual.less` — estilos.

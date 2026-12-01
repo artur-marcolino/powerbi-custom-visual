@@ -66,6 +66,11 @@ export function isChecked(state: FieldState | undefined, key: string): boolean {
     return state.invert ? !state.excluded.has(key) : state.selected.has(key);
 }
 
+/** O valor tem marcação própria no estado (marcado, ou desmarcado no modo "tudo exceto"). */
+export function isMarked(state: FieldState | undefined, key: string): boolean {
+    return !!state && (state.selected.has(key) || state.excluded.has(key));
+}
+
 export function isActive(state: FieldState | undefined): boolean {
     return !!state && (state.selected.size > 0 || (state.invert && state.excluded.size > 0)
         || state.rangeFrom !== "" || state.rangeTo !== "");
@@ -205,6 +210,68 @@ function parseRangeInput(text: string, kind: FieldKind, endOfRange: boolean): Pr
     }
     const n = Number(text.replace(",", "."));
     return isNaN(n) ? undefined : n;
+}
+
+/**
+ * Teste equivalente ao filtro de intervalo (De/Até) que `buildFilter` envia, para a cascata
+ * entre os filtros do pop-up. Valores em branco ficam de fora quando há algum limite.
+ */
+export function rangeTest(field: FieldModel, state: FieldState): (raw: PrimitiveValue) => boolean {
+    const from = parseRangeInput(state.rangeFrom, field.kind, false);
+    const to = parseRangeInput(state.rangeTo, field.kind, true);
+    if (from === undefined && to === undefined) {
+        return () => true;
+    }
+    const asNumber = (v: unknown): number => typeof v === "string" ? Date.parse(v) : Number(v);
+    const lo = from === undefined ? -Infinity : asNumber(from);
+    const hi = to === undefined ? Infinity : asNumber(to);
+    const exclusiveEnd = field.kind === "date";
+    return raw => {
+        const x = raw instanceof Date ? raw.getTime() : typeof raw === "number" ? raw : NaN;
+        return !isNaN(x) && x >= lo && (exclusiveEnd ? x < hi : x <= hi);
+    };
+}
+
+/** Valor de filtro em forma comparável (datas viram número; o Power BI pode devolver em outro formato). */
+function canonicalValue(value: unknown): string {
+    if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value)) {
+        const time = Date.parse(value);
+        return isNaN(time) ? value : "d" + time;
+    }
+    if (value && typeof value === "object" && "value" in (value as Record<string, unknown>)) {
+        return canonicalValue((value as { value: unknown }).value);
+    }
+    if (Array.isArray(value)) {
+        return "[" + value.map(canonicalValue).join(",") + "]";
+    }
+    return typeof value + ":" + String(value);
+}
+
+function canonicalTarget(target: unknown): string {
+    if (Array.isArray(target)) {
+        return target.map(canonicalTarget).join("+");
+    }
+    const t = (target || {}) as Record<string, unknown>;
+    return [t.table, t.column, t.hierarchy, t.hierarchyLevel].map(v => v === undefined ? "" : String(v)).join(".");
+}
+
+/**
+ * Assinatura dos filtros independente de formato e de ordem, para comparar o que o visual aplicou
+ * com o que o Power BI devolve em `options.jsonFilters`.
+ */
+export function filtersSignature(filters: unknown[] | undefined): string {
+    return (filters || [])
+        .filter(f => !!f)
+        .map(f => {
+            const x = f as Record<string, unknown>;
+            const values = Array.isArray(x.values) ? (x.values as unknown[]).map(canonicalValue).sort() : [];
+            const conditions = Array.isArray(x.conditions)
+                ? (x.conditions as Array<{ operator?: string; value?: unknown }>).map(c => c.operator + canonicalValue(c.value)).sort()
+                : [];
+            return [canonicalTarget(x.target), x.operator ?? x.logicalOperator ?? "", values.join(";"), conditions.join(";")].join("|");
+        })
+        .sort()
+        .join("\n");
 }
 
 export function buildFilter(field: FieldModel, state: FieldState, useRange: boolean, singleSelect: boolean): IBasicFilter | IAdvancedFilter | undefined {
