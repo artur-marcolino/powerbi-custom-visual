@@ -1,0 +1,17 @@
+{
+		"version": "1.0.0.0",
+		"author": {"name":"Artur Marcolino","email":"73591601+artur-marcolino@users.noreply.github.com"},
+		"resources": [
+			{
+				"resourceId": "rId0",
+				"sourceType": 5,
+				"file": "resources/mapaCalor79CE708E2D9743658B575ACD99886CC3.pbiviz.json"
+			}
+		],
+		"visual": {"name":"mapaCalor","displayName":"Mapa de Calor","guid":"mapaCalor79CE708E2D9743658B575ACD99886CC3","visualClassName":"Visual","version":"1.0.0.0","description":"Matriz linhas × períodos com mapa de calor, coluna de total, colunas de resumo com variação e seletor de métrica.","supportUrl":"https://github.com/artur-marcolino/powerbi-custom-visual/issues","gitHubUrl":"https://github.com/artur-marcolino/powerbi-custom-visual"},
+		"metadata": {
+			"pbivizjson": {
+				"resourceId": "rId0"
+			}
+		}
+	}

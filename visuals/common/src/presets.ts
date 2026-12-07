@@ -40,6 +40,8 @@ export interface PresetColors {
     /** Mapa de calor: menor e maior valor (uma cor só, do claro ao escuro). */
     heatLow: string;
     heatHigh: string;
+    /** Mapa de calor com negativos: a outra ponta da escala divergente (zero = heatLow). */
+    heatNegative: string;
     /** Etiqueta ao lado do título (ex.: "mock", "prévia"). */
     tagBackground: string;
     tagText: string;
@@ -64,6 +66,7 @@ export const PADRAO: PresetColors = {
     neutral: MUTED,
     heatLow: PANEL,
     heatHigh: "#2E7FB8",
+    heatNegative: "#C2621A",
     tagBackground: "#FFF1CC",
     tagText: "#7A5200",
     series: ["#3E9BD1", "#C2621A", "#1F9E74", "#7B5CC4", "#D0587E"]
@@ -86,6 +89,7 @@ export const COCKPIT: PresetColors = {
     neutral: "#5F6670",
     heatLow: "#F0F7F4",
     heatHigh: "#1F9E74",
+    heatNegative: "#B4532A",
     tagBackground: "#FBEFC9",
     tagText: "#7A5200",
     series: ["#2E3033", "#1F9E74", "#C98A1B", "#4A6FD1", "#D0587E"]

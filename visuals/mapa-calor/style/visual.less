@@ -1,0 +1,321 @@
+// Visual "Mapa de Calor". Padrão visual do repositório (DESIGN.md);
+// cores e tamanhos vêm do painel de formatação (aplicados em src/render.ts).
+
+@import "../../common/style/common.less";
+@import "../../common/style/controls.less";
+
+.mc-root {
+    padding: 1px;
+}
+
+.mc-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.mc-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    min-width: 0;
+}
+
+.mc-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mc-controls {
+    flex: 0 1 auto;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px 14px;
+    margin-left: auto;
+    min-width: 0;
+}
+
+.mc-foot {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.mc-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    line-height: 1.2;
+}
+
+.mc-ramp {
+    display: inline-block;
+    width: 64px;
+    height: 8px;
+    border-radius: 4px;
+}
+
+.mc-body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.mc-scroll {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+}
+
+.mc-table {
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+
+    &:focus {
+        outline: none;
+    }
+}
+
+// ---- títulos (fixos no topo ao rolar)
+
+.mc-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 0 7px;
+    background: var(--mc-surface);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    vertical-align: middle;
+}
+
+.mc-head-row:last-child th,
+.mc-table thead th[rowspan="2"] {
+    box-shadow: inset 0 -1px 0 var(--mc-grid);
+}
+
+.mc-table thead th.mc-corner {
+    left: 0;
+    z-index: 4;
+    text-align: left;
+}
+
+.mc-head-inner {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.mc-head-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.15;
+    min-width: 0;
+}
+
+.mc-group-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mc-group {
+    text-align: center;
+    letter-spacing: .04em;
+}
+
+.mc-group-text {
+    display: block;
+    margin: 0 4px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid var(--mc-grid);
+}
+
+.mc-sortable {
+    cursor: pointer;
+}
+
+.mc-sortable:hover,
+.mc-col-hover {
+    color: var(--mc-ink) !important;
+}
+
+.mc-sort {
+    flex: 0 0 auto;
+    font-size: .8em;
+    opacity: 0;
+}
+
+.mc-sortable:hover .mc-sort {
+    opacity: .35;
+}
+
+.mc-sort.mc-sort-on,
+.mc-sortable:hover .mc-sort.mc-sort-on {
+    opacity: 1;
+}
+
+// ---- primeira coluna (fixa à esquerda ao rolar)
+
+.mc-rh {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    padding-right: 8px;
+    background: var(--mc-surface);
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.mc-rh-inner {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.mc-rh-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mc-toggle {
+    flex: 0 0 auto;
+    position: relative;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+}
+
+.mc-toggle:not(.mc-toggle-none):hover {
+    background: rgba(0, 0, 0, .07);
+}
+
+// Seta desenhada com bordas: aponta para a direita (fechado) ou para baixo (aberto).
+.mc-toggle::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    border-right: 1.6px solid currentColor;
+    border-bottom: 1.6px solid currentColor;
+    transform: translate(-70%, -50%) rotate(-45deg);
+    transition: transform .15s ease;
+}
+
+.mc-toggle.mc-open::before {
+    transform: translate(-50%, -75%) rotate(45deg);
+}
+
+.mc-toggle-none::before {
+    display: none;
+}
+
+// ---- células
+
+.mc-td,
+.mc-gtd {
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+.mc-gtd {
+    cursor: default;
+}
+
+.mc-sep {
+    border-left: 1px solid var(--mc-grid);
+}
+
+.mc-fill {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: opacity .15s ease;
+}
+
+.mc-val {
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mc-barfill {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+}
+
+.mc-tr.mc-hover > th,
+.mc-tr.mc-hover > td {
+    background: var(--mc-hover);
+}
+
+.mc-tr.mc-hover .mc-s-heat {
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18);
+}
+
+.mc-gt > th,
+.mc-gt > td {
+    position: sticky;
+    z-index: 2;
+}
+
+.mc-gt > th {
+    left: 0;
+    z-index: 3;
+    cursor: default;
+}
+
+// ---- teclado
+
+.mc-kbd {
+    outline: 2px solid var(--mc-ink);
+    outline-offset: -2px;
+    border-radius: 6px;
+}
+
+.mc-none {
+    padding: 16px 8px;
+    font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mc-fill,
+    .mc-toggle::before {
+        transition: none;
+    }
+}
