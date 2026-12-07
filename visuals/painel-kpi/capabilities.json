@@ -41,6 +41,14 @@
             "kind": "Measure"
         },
         {
+            "displayName": "Mês de referência",
+            "displayNameKey": "Role_ComparisonDate",
+            "description": "Opcional, na mesma ordem das comparações: a data do período comparado (ex.: [Data Ref Anterior]) ou um texto. Aparece na pílula: vs mês anterior · out/26.",
+            "descriptionKey": "Role_ComparisonDate_Desc",
+            "name": "comparisonDate",
+            "kind": "Measure"
+        },
+        {
             "displayName": "Título dinâmico",
             "displayNameKey": "Role_Header",
             "description": "Opcional: medida de texto para o título (ex.: \"Admissões · Novembro/26 e YTD 2026\").",
@@ -462,6 +470,11 @@
                     }
                 },
                 "prefix": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "refFormat": {
                     "type": {
                         "text": true
                     }
@@ -1004,6 +1017,11 @@
                         {
                             "for": {
                                 "in": "comparisonLabel"
+                            }
+                        },
+                        {
+                            "for": {
+                                "in": "comparisonDate"
                             }
                         },
                         {

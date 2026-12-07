@@ -10,6 +10,8 @@
     "Role_Comparison_Desc": "Optional: comparison value (previous month, last year, target). Becomes a pill with the change, colored by which direction is better.",
     "Role_ComparisonLabel": "Comparison text",
     "Role_ComparisonLabel_Desc": "Optional: text measure in the same order as the comparisons (e.g. \"vs Oct/26\").",
+    "Role_ComparisonDate": "Reference month",
+    "Role_ComparisonDate_Desc": "Optional, in the same order as the comparisons: the date of the compared period (e.g. [Previous Ref Date]) or a text. Shown in the pill: vs last month · Oct/26.",
     "Role_Header": "Dynamic title",
     "Role_Header_Desc": "Optional: text measure for the title.",
     "Role_Tooltips": "Tooltips",

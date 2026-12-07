@@ -10,6 +10,8 @@
     "Role_Comparison_Desc": "Opcional: valor de comparação (ex.: mês anterior, ano anterior, meta). Vira uma pílula com a variação, colorida pelo sentido de melhor.",
     "Role_ComparisonLabel": "Texto da comparação",
     "Role_ComparisonLabel_Desc": "Opcional: medida de texto, na mesma ordem das comparações (ex.: \"vs out/26\").",
+    "Role_ComparisonDate": "Mês de referência",
+    "Role_ComparisonDate_Desc": "Opcional, na mesma ordem das comparações: a data do período comparado (ex.: [Data Ref Anterior]) ou um texto. Aparece na pílula: vs mês anterior · out/26.",
     "Role_Header": "Título dinâmico",
     "Role_Header_Desc": "Opcional: medida de texto para o título (ex.: \"Admissões · Novembro/26 e YTD 2026\").",
     "Role_Tooltips": "Dicas de ferramenta",

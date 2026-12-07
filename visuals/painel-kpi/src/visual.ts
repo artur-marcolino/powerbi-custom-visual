@@ -17,7 +17,7 @@ import {
     BLOCK_NUMBER_VALUES, CALC_ITEMS, COMP_POLARITY_ITEMS, COMP_SECOND_ITEMS, DISPLAY_ITEMS, POLARITY_ITEMS, VisualFormattingSettingsModel,
     applyPreset, enumValue
 } from "./settings";
-import { Aggregation, KpiDeps, KpiResult, KpiSettings, MAX_BLOCKS, MAX_POINTS, SecondCalc, blockName, buildKpiModel, defaultComparisonLabel } from "./viewModel";
+import { Aggregation, KpiDeps, KpiResult, KpiSettings, MAX_BLOCKS, MAX_POINTS, SecondCalc, blockName, buildKpiModel, defaultComparisonLabel, monthFormat } from "./viewModel";
 
 import VisualConstructorOptions = powerbi.extensibility.visual.VisualConstructorOptions;
 import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
@@ -136,7 +136,19 @@ export class Visual implements IVisual {
                 }
                 return numberText(source.format, units, decimals, locale, magnitude)(magnitude);
             },
-            axisLabel: (value, format) => labelOf(value, format, locale, this.strings("Blank"))
+            axisLabel: (value, format) => labelOf(value, format, locale, this.strings("Blank")),
+            referenceText: (value, source) => {
+                // Data: no formato do card Comparações (ou no da medida); texto e números como vêm.
+                const format = monthFormat((s.comparisonsCard.refFormat.value || "").trim() || source.format);
+                if (value instanceof Date || (source.type?.dateTime && (typeof value === "string" || typeof value === "number"))) {
+                    const date = value instanceof Date ? value : new Date(value as string | number);
+                    return isNaN(date.getTime()) ? String(value) : labelOf(date, format, locale, "");
+                }
+                if (typeof value === "number") {
+                    return numberText(source.format, "none", -1, locale, undefined)(value);
+                }
+                return value === null || value === undefined ? "" : String(value);
+            }
         };
     }
 
@@ -261,6 +273,8 @@ export class Visual implements IVisual {
         s.sparklineCard.visible = !!model?.hasAxis;
         s.detailsCard.visible = !!model?.blocks.some(b => b.details.length);
         s.comparisonsCard.visible = !!model?.blocks.some(b => b.comparisons.length);
+        const columns = this.lastDataView?.categorical?.values;
+        s.comparisonsCard.refFormat.visible = !!columns && Array.from(columns).some(c => !!c.source.roles?.["comparisonDate"]);
 
         const cards = s.cards.slice();
         const extra = this.fieldCards();

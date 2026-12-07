@@ -143,7 +143,9 @@ Com `Ano` e `Mês` do `dCalendario` no eixo (ou nas Colunas do Mapa de Calor), o
 
 ### Textos das comparações
 
-O Painel de KPIs aceita uma medida de texto por comparação, na mesma ordem:
+O jeito mais simples de mostrar o mês comparado é pôr a **data** em **Mês de referência** do Painel de KPIs, na mesma ordem das comparações: `[Data Ref Anterior]` para o mês anterior e uma medida como `Data Ref LY = EDATE ( [Data Ref], -12 )` para o mesmo mês do ano anterior. A pílula sai *vs out/26*, ou *vs mês anterior · out/26* quando a comparação tem um **Texto da pílula** escolhido no painel.
+
+Para um texto livre, o Painel de KPIs aceita também uma medida de texto por comparação, na mesma ordem:
 
 ```dax
 Texto vs Mês Anterior = "vs " & FORMAT ( [Data Ref Anterior], "mmm/yy" )

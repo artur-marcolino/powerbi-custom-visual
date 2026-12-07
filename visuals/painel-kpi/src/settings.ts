@@ -155,6 +155,7 @@ class ComparisonsCard extends FormattingSettingsCard {
     style = dropdown("style", "Estilo", PILL_ITEMS, 0);
     second = dropdown("second", "Entre parênteses (ex.: ▼ 31,6% (−75))", SECOND_ITEMS, 0);
     prefix = text("prefix", "Prefixo do texto", "vs ", "Usado quando não há Texto da comparação");
+    refFormat = text("refFormat", "Formato do mês de referência", "MMM/yy", "Ex.: MMM/yy, MMMM yyyy (vazio = formato da medida)");
     pctDecimals = num("pctDecimals", "Casas decimais da variação %", 1);
     ptsDecimals = num("ptsDecimals", "Casas decimais dos pontos", 0);
     fontSize = num("fontSize", "Tamanho da fonte", 11);
@@ -166,7 +167,7 @@ class ComparisonsCard extends FormattingSettingsCard {
     name = "comparisons";
     displayName = "Comparações";
     slices: FormattingSettingsSlice[] = [
-        this.show, this.style, this.second, this.prefix, this.pctDecimals, this.ptsDecimals, this.fontSize,
+        this.show, this.style, this.second, this.prefix, this.refFormat, this.pctDecimals, this.ptsDecimals, this.fontSize,
         this.goodColor, this.badColor, this.neutralColor, this.showBase
     ];
 }

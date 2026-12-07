@@ -55,6 +55,8 @@ export interface KpiDeps {
     deltaText(calc: DeltaCalc, magnitude: number, valueSource: DataViewMetadataColumn, percentMeasure: boolean): string;
     /** Rótulo de um ponto do eixo. */
     axisLabel(value: PrimitiveValue, format: string | undefined): string;
+    /** Texto do mês de referência de uma comparação (data formatada, ou o texto como está). */
+    referenceText(value: PrimitiveValue, source: DataViewMetadataColumn): string;
 }
 
 export interface TooltipValue {
@@ -269,6 +271,37 @@ function textAt(values: PrimitiveValue[], current: number): string {
     return i >= 0 ? String(values[i]) : "";
 }
 
+/**
+ * Formato de data no estilo do Excel e do DAX ("mmm/yy"): sem horas nem segundos, "m" é mês. O formatador
+ * do Power BI lê "m" como minuto, então vira "M" (textos entre aspas ficam como estão).
+ */
+export function monthFormat(format: string | undefined): string | undefined {
+    if (!format || /[hHs]/.test(format.replace(/"[^"]*"|'[^']*'|\\./g, ""))) {
+        return format;
+    }
+    return format.replace(/("[^"]*"|'[^']*'|\\.)|m+/g, (match: string, literal: string | undefined) => literal ?? match.toUpperCase());
+}
+
+/** Mês de referência no ponto atual (ou no último preenchido), já como texto. */
+function referenceAt(values: PrimitiveValue[], current: number, text: (value: PrimitiveValue) => string): string {
+    const i = current >= 0 && values[current] !== null && values[current] !== undefined && values[current] !== ""
+        ? current : lastFilled(values, false);
+    return i >= 0 ? text(values[i]).trim() : "";
+}
+
+/**
+ * Texto da pílula. Texto escolhido no painel > Texto da comparação (medida) > prefixo + nome do campo.
+ * Com o mês de referência: depois do texto escolhido ou da medida ("vs mês anterior · out/26"), ou no lugar
+ * do nome do campo ("vs out/26").
+ */
+export function comparisonLabel(custom: string, dynamic: string, reference: string, fieldName: string, prefix: string): string {
+    const chosen = custom || dynamic;
+    if (chosen) {
+        return reference ? `${chosen} · ${reference}` : chosen;
+    }
+    return reference ? `${prefix}${reference}` : defaultComparisonLabel(fieldName, prefix);
+}
+
 /** Segundo número escolhido para a comparação (a opção do campo, ou a do card Comparações). */
 function secondOf(source: DataViewMetadataColumn, fallback: SecondCalc): SecondCalc {
     const v = stringOption(source, COMPARISON_OPTIONS, "second", "inherit");
@@ -330,6 +363,7 @@ export function buildKpiModel(categorical: DataViewCategorical | undefined, sett
     const detailColumns = allByRole(allValues, "detail");
     const comparisonColumns = allByRole(allValues, "comparison");
     const labelColumns = allByRole(allValues, "comparisonLabel");
+    const referenceColumns = allByRole(allValues, "comparisonDate");
     const tooltipColumns = allByRole(allValues, "tooltips");
     const headerColumn = byRole(allValues, "header");
 
@@ -396,9 +430,10 @@ export function buildKpiModel(categorical: DataViewCategorical | undefined, sett
                 (c, m) => deps.deltaText(c, m, source, percentMeasure));
             const labelColumn = labelColumns[j];
             const dynamicLabel = labelColumn ? textAt(cut(labelColumn.values), current) : "";
-            // Texto escolhido no painel > Texto da comparação (medida) > prefixo + nome do campo.
+            const referenceColumn = referenceColumns[j];
+            const reference = referenceColumn ? referenceAt(cut(referenceColumn.values), current, v => deps.referenceText(v, referenceColumn.source)) : "";
             const customLabel = stringOption(cs, COMPARISON_OPTIONS, "label", "").trim();
-            const label = customLabel || dynamicLabel || defaultComparisonLabel(cs.displayName.trim(), settings.comparisonPrefix);
+            const label = comparisonLabel(customLabel, dynamicLabel, reference, cs.displayName.trim(), settings.comparisonPrefix);
             comparisons.push({
                 key: `c${j}`,
                 queryName: cs.queryName || cs.displayName,

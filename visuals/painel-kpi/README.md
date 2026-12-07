@@ -24,6 +24,7 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 | **Detalhe** | Medida | Linha de apoio sob o número. Número sai como `Nome: valor` (ex.: `YTD LY: 2.704`); texto sai como está (ex.: `Foto de nov/26`). |
 | **Comparação** | Medida | Valor de comparação (mês anterior, ano anterior, meta). Vira uma pílula `▼ 31,6% vs out/26`. |
 | **Texto da comparação** | Medida de texto | Opcional, na **mesma ordem** das comparações (ex.: `"vs " & FORMAT([Data Ref Anterior], "mmm/yy")`). Sem ele, o texto é `vs` + nome do campo. Um texto fixo também pode ser escrito em **Comparações — por campo → Texto da pílula**. |
+| **Mês de referência** | Medida | Opcional, na **mesma ordem** das comparações: a data do período comparado (ex.: `[Data Ref Anterior]`, `EDATE ( [Data Ref], -12 )`) ou um texto. Sai no formato de **Comparações → Formato do mês de referência** (padrão `MMM/yy`: *out/26*; aceita também `mmm/yy`). Sem texto escolhido, a pílula fica *vs out/26*; com **Texto da pílula** ou **Texto da comparação**, o mês vem depois: *vs mês anterior · out/26*. |
 | **Título dinâmico** | Medida de texto | Opcional. Vale mais que o texto fixo do card **Cabeçalho**. |
 | **Dicas de ferramenta** | Medidas | Entram na dica ao passar o mouse no bloco. |
 
@@ -101,7 +102,7 @@ Cada cor do painel segue a paleta até ser trocada; a cor trocada fica fixa mesm
 - **Blocos:** estilo cartões ou lista com divisórias, fundo, arredondamento, margem, alinhamento, nome do bloco.
 - **Valor:** tamanho, diminuir para caber, cor, negrito, unidades, casas decimais, texto quando vazio.
 - **Detalhes:** mostrar, tamanho, cor, separador, nome antes do número.
-- **Comparações:** pílula ou texto, número entre parênteses (% e absoluto juntos), prefixo, casas decimais da variação e dos pontos, cores de bom / ruim / neutro, valor comparado.
+- **Comparações:** pílula ou texto, número entre parênteses (% e absoluto juntos), prefixo, formato do mês de referência, casas decimais da variação e dos pontos, cores de bom / ruim / neutro, valor comparado.
 - **Minigráfico:** área, linha ou colunas, cores, altura mínima, espessura, mínimo e máximo, número do bloco com eixo (último ponto, soma, média).
 - **Medidor de faixas:** escala, limites, nomes, cores das faixas, nome da faixa, escala, espessura.
 - **Rodapé:** texto e link (ex.: `↗ Detalhes: NPS – acompanhamento de respostas`).

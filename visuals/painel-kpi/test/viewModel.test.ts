@@ -1,6 +1,6 @@
 import powerbi from "powerbi-visuals-api";
 
-import { KpiDeps, KpiSettings, assignBlocks, buildKpiModel, defaultComparisonLabel, gaugeState, secondDelta } from "../src/viewModel";
+import { KpiDeps, KpiSettings, assignBlocks, buildKpiModel, comparisonLabel, defaultComparisonLabel, gaugeState, monthFormat, secondDelta } from "../src/viewModel";
 
 import DataViewCategorical = powerbi.DataViewCategorical;
 import PrimitiveValue = powerbi.PrimitiveValue;
@@ -33,7 +33,8 @@ const deps: KpiDeps = {
     plainFormat: () => v => String(v),
     detailFormat: () => v => String(v),
     deltaText: (calc, magnitude) => (calc === "pct" || calc === "givenPct" ? `${(magnitude * 100).toFixed(1)}%` : String(magnitude)),
-    axisLabel: v => String(v)
+    axisLabel: v => String(v),
+    referenceText: v => (v instanceof Date ? `${v.getMonth() + 1}/${v.getFullYear()}` : String(v))
 };
 
 const settings = (over: Partial<KpiSettings> = {}): KpiSettings => ({
@@ -172,6 +173,39 @@ describe("comparações", () => {
         expect(secondDelta(162, 0.05, 0.05, "givenPct", "diff", false, text)).toBe("");
         expect(secondDelta(0.12, 0.1, 0.2, "pct", "pts", true, text)).toBe("+2");
         expect(secondDelta(100, 100, 0, "pct", "diff", false, text)).toBe("0");
+    });
+
+    it("mês de referência: no lugar do nome do campo ou depois do texto escolhido", () => {
+        const measures: FakeMeasure[] = [
+            ...admissoes(),
+            { role: "comparisonDate", name: "Data Ref Anterior", values: [new Date(2026, 9, 31)] },
+            { role: "comparisonDate", name: "Data Ref LY", values: [new Date(2025, 10, 30)] }
+        ];
+        measures[3].objects = { comparisonItem: { label: "vs mesmo mês LY" } };
+        const labels = build(measures).blocks.flatMap(b => b.comparisons.map(c => c.label));
+        expect(labels[0]).toBe("vs 10/2026");
+        expect(labels[1]).toBe("vs mesmo mês LY · 11/2025");
+        // Sem mês de referência para a 3ª comparação: continua o nome do campo.
+        expect(labels[2]).toBe(defaultComparisonLabel("YTD 2025", "vs "));
+    });
+
+    it("monthFormat: m de mês no estilo do Excel e do DAX", () => {
+        expect(monthFormat("mmm/yy")).toBe("MMM/yy");
+        expect(monthFormat("mmmm yyyy")).toBe("MMMM yyyy");
+        expect(monthFormat("MMM/yy")).toBe("MMM/yy");
+        expect(monthFormat("dd/mm/yyyy")).toBe("dd/MM/yyyy");
+        expect(monthFormat("hh:mm")).toBe("hh:mm");
+        expect(monthFormat("\"mês\" mm")).toBe("\"mês\" MM");
+        expect(monthFormat(undefined)).toBeUndefined();
+    });
+
+    it("comparisonLabel: ordem de preferência dos textos", () => {
+        expect(comparisonLabel("", "", "", "Mês anterior", "vs ")).toBe("vs Mês anterior");
+        expect(comparisonLabel("", "", "out/26", "Mês anterior", "vs ")).toBe("vs out/26");
+        expect(comparisonLabel("", "vs out/26", "", "Mês anterior", "vs ")).toBe("vs out/26");
+        expect(comparisonLabel("", "vs mês", "out/26", "Mês anterior", "vs ")).toBe("vs mês · out/26");
+        expect(comparisonLabel("Meta", "vs out/26", "", "Meta 2026", "vs ")).toBe("Meta");
+        expect(comparisonLabel("Meta", "", "2026", "Meta 2026", "vs ")).toBe("Meta · 2026");
     });
 
     it("sentido próprio da comparação vale mais que o do bloco", () => {
