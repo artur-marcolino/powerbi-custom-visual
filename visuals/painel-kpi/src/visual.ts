@@ -17,7 +17,7 @@ import {
     BLOCK_NUMBER_VALUES, CALC_ITEMS, COMP_POLARITY_ITEMS, DISPLAY_ITEMS, POLARITY_ITEMS, VisualFormattingSettingsModel,
     applyPreset, enumValue
 } from "./settings";
-import { Aggregation, KpiDeps, KpiResult, KpiSettings, MAX_BLOCKS, MAX_POINTS, buildKpiModel } from "./viewModel";
+import { Aggregation, KpiDeps, KpiResult, KpiSettings, MAX_BLOCKS, MAX_POINTS, blockName, buildKpiModel } from "./viewModel";
 
 import VisualConstructorOptions = powerbi.extensibility.visual.VisualConstructorOptions;
 import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
@@ -288,7 +288,7 @@ export class Visual implements IVisual {
         const pick = (items: powerbi.IEnumMember[], value: string): powerbi.IEnumMember => items.find(i => i.value === value) || items[0];
         const blockItems: powerbi.IEnumMember[] = BLOCK_NUMBER_VALUES.slice(0, blocks.length + 1).map(value => ({
             value,
-            displayName: value === "auto" ? this.strings("Block_Auto") : `${value} · ${blocks[Number(value) - 1].displayName}`
+            displayName: value === "auto" ? this.strings("Block_Auto") : `${value} · ${blockName(blocks[Number(value) - 1])}`
         }));
 
         const cards: formattingSettings.CompositeCard[] = [];
@@ -298,6 +298,10 @@ export class Visual implements IVisual {
                 name: `blockItem${i}`,
                 displayName: source.displayName,
                 slices: [
+                    new formattingSettings.TextInput({
+                        name: "label", displayName: this.strings("Field_Label"), placeholder: source.displayName,
+                        value: str(source, "blockItem", "label", ""), selector: selectorOf(source)
+                    }),
                     new formattingSettings.ItemDropdown({
                         name: "polarity", displayName: this.strings("Field_Polarity"), items: POLARITY_ITEMS,
                         value: pick(POLARITY_ITEMS, str(source, "blockItem", "polarity", "higher")), selector: selectorOf(source)

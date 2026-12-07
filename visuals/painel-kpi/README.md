@@ -35,7 +35,8 @@ Detalhes e comparações vão para os blocos **pela ordem**, enchendo cada bloco
 
 | Card | Opção | Para quê |
 |---|---|---|
-| **Blocos — por campo** | Melhor quando | Maior é melhor / menor é melhor (ex.: líderes sem liderados, horas extras) / neutro. |
+| **Blocos — por campo** | Nome no bloco | O nome que aparece em cima do número (ex.: "Contratações" para a medida `Admissões Mês`). Vazio = nome da medida. Vale também na dica e no leitor de tela. |
+| | Melhor quando | Maior é melhor / menor é melhor (ex.: líderes sem liderados, horas extras) / neutro. |
 | | Visual do bloco | Automático, só o número, número e minigráfico, **medidor de faixas**. |
 | | Largura | Quantas colunas da grade o bloco ocupa (ex.: NPS com 2). |
 | **Comparações — por campo** | Bloco | Em qual bloco a pílula aparece. |

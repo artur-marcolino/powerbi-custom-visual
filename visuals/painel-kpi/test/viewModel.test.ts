@@ -126,6 +126,15 @@ describe("comparações", () => {
         expect(model.blocks[0].comparisons[0].tone).toBe("good");
     });
 
+    it("nome personalizado no bloco (vazio = nome da medida)", () => {
+        const measures = admissoes();
+        measures[0].objects = { blockItem: { label: "  Contratações  " } };
+        measures[1].objects = { blockItem: { label: "   " } };
+        const model = build(measures);
+        expect(model.blocks[0].name).toBe("Contratações");
+        expect(model.blocks[1].name).toBe(measures[1].name);
+    });
+
     it("sentido próprio da comparação vale mais que o do bloco", () => {
         const measures = admissoes();
         measures[2].objects = { comparisonItem: { polarity: "neutral" } };

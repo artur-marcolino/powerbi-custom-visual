@@ -23,6 +23,7 @@
     "Tone_Good": "favorável",
     "Tone_Bad": "desfavorável",
     "Block_Auto": "Automático (pela ordem)",
+    "Field_Label": "Nome no bloco (vazio = nome da medida)",
     "Field_Polarity": "Melhor quando",
     "Field_Display": "Visual do bloco",
     "Field_Span": "Largura (colunas da grade)",

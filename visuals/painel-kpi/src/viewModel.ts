@@ -262,6 +262,11 @@ function textAt(values: PrimitiveValue[], current: number): string {
     return i >= 0 ? String(values[i]) : "";
 }
 
+/** Nome mostrado no bloco: o escolhido no painel (Blocos — por campo) ou o nome da medida. */
+export function blockName(source: DataViewMetadataColumn): string {
+    return stringOption(source, BLOCK_OPTIONS, "label", "").trim() || source.displayName;
+}
+
 function polarityOf(source: DataViewMetadataColumn, fallback: Polarity): Polarity {
     const v = stringOption(source, BLOCK_OPTIONS, "polarity", fallback);
     return v === "lower" || v === "neutral" || v === "higher" ? v : fallback;
@@ -396,7 +401,7 @@ export function buildKpiModel(categorical: DataViewCategorical | undefined, sett
             index,
             key: `b${index}:${source.queryName || source.displayName}`,
             queryName: source.queryName || source.displayName,
-            name: source.displayName,
+            name: blockName(source),
             value,
             valueText,
             isText,

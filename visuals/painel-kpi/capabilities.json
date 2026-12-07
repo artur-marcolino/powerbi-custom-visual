@@ -680,6 +680,11 @@
         },
         "blockItem": {
             "properties": {
+                "label": {
+                    "type": {
+                        "text": true
+                    }
+                },
                 "polarity": {
                     "type": {
                         "enumeration": [
