@@ -1,10 +1,10 @@
 {
   "name": "exportar-pagina-visual",
   "description": "Botão para Power BI que exporta a página do relatório para PDF ou imagem.",
-  "version": "1.0.0.0",
+  "version": "1.0.1.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/zLanchus/powerbi-custom-visual"
+    "url": "https://github.com/artur-marcolino/powerbi-custom-visual"
   },
   "license": "MIT",
   "scripts": {

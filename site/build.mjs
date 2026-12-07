@@ -10,7 +10,7 @@ import { join, resolve } from "node:path";
 const root = resolve(import.meta.dirname, "..");
 const out = join(root, "_site");
 const artifacts = process.argv[2] ? resolve(process.argv[2]) : null;
-const repoUrl = "https://github.com/zLanchus/powerbi-custom-visual";
+const repoUrl = "https://github.com/artur-marcolino/powerbi-custom-visual";
 
 const visuals = JSON.parse(readFileSync(join(root, "site", "visuals.json"), "utf8"));
 

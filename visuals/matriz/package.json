@@ -4,7 +4,7 @@
   "version": "1.2.1.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/zLanchus/powerbi-custom-visual"
+    "url": "https://github.com/artur-marcolino/powerbi-custom-visual"
   },
   "license": "MIT",
   "scripts": {

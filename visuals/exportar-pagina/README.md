@@ -9,7 +9,7 @@ Botão que **exporta a página do relatório** para **PDF**, **PNG** ou **JPG**.
 ## Como funciona
 
 1. O usuário clica em **Exportar página** no relatório.
-2. Abre uma aba com a [página de exportação](https://zlanchus.github.io/powerbi-custom-visual/exportar/).
+2. Abre uma aba com a [página de exportação](https://artur-marcolino.github.io/powerbi-custom-visual/exportar/).
 3. O usuário clica em **Escolher aba do relatório** e escolhe a aba do Power BI. No Power BI Desktop, escolhe a janela do Power BI Desktop.
 4. A página é capturada e **recortada automaticamente**: fica só a página do relatório, sem a barra do Power BI, os painéis de páginas e de filtros e o fundo cinza.
 5. **Baixar PDF** (o botão já vem selecionado: basta Enter), **PNG** ou **JPG**, ou **Copiar imagem** para colar no e-mail, no Teams ou no PowerPoint. Depois de baixar, o compartilhamento da aba para sozinho.
@@ -45,7 +45,7 @@ Para exportar várias páginas do relatório num PDF só, troque de página na a
 
 ## Como usar
 
-1. Baixe [`dist/exportarPagina40FB6B3372834974BEC785F386B84CA0.1.0.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/exportarPagina40FB6B3372834974BEC785F386B84CA0.1.0.1.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Coloque o visual na página e ajuste o tamanho (ele vira um botão).
 3. Opcional: arraste medidas de texto para os campos:
    - **Nome do arquivo**: nome dinâmico do arquivo;
@@ -78,7 +78,7 @@ Tudo isso pode ser mudado pelo usuário na página de exportação antes de baix
 
 ## Hospedar a página na empresa
 
-A página de exportação é um arquivo único e sem dependências: [`site/exportar/index.html`](../../site/exportar/index.html). Por padrão o botão abre a cópia pública em `https://zlanchus.github.io/powerbi-custom-visual/exportar/`. Para usar uma cópia interna (intranet, Azure Static Web Apps, IIS…), publique esse arquivo em qualquer endereço **https** e cole o endereço em **Formatar → Exportação → Endereço da página de exportação**.
+A página de exportação é um arquivo único e sem dependências: [`site/exportar/index.html`](../../site/exportar/index.html). Por padrão o botão abre a cópia pública em `https://artur-marcolino.github.io/powerbi-custom-visual/exportar/`. Para usar uma cópia interna (intranet, Azure Static Web Apps, IIS…), publique esse arquivo em qualquer endereço **https** e cole o endereço em **Formatar → Exportação → Endereço da página de exportação**.
 
 ## Plano B: sem visual personalizado
 
@@ -92,7 +92,7 @@ VAR Texto =
     SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE (
         [Texto do rodapé], "%", "%25" ), "&", "%26" ), "#", "%23" ), "+", "%2B" )
 RETURN
-    "https://zlanchus.github.io/powerbi-custom-visual/exportar/#nome=Vendas "
+    "https://artur-marcolino.github.io/powerbi-custom-visual/exportar/#nome=Vendas "
         & FORMAT ( MAX ( Calendario[Data] ), "MMM-YYYY" )
         & "&formato=pdf&rodape=1&texto=" & Texto
 ```

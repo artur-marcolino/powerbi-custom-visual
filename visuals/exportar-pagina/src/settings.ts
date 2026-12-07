@@ -14,7 +14,7 @@ export const PANEL = "#F1F8FD";
 const FONT = "\"Segoe UI\", wf_segoe-ui_normal, helvetica, arial, sans-serif";
 
 /** Página de exportação publicada no GitHub Pages do repositório (pasta site/exportar). */
-export const DEFAULT_EXPORT_URL = "https://zlanchus.github.io/powerbi-custom-visual/exportar/";
+export const DEFAULT_EXPORT_URL = "https://artur-marcolino.github.io/powerbi-custom-visual/exportar/";
 
 const enumItems = (...pairs: Array<[string, string]>): powerbi.IEnumMember[] =>
     pairs.map(([value, displayName]) => ({ value, displayName }));
