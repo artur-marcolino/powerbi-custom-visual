@@ -370,7 +370,7 @@
     ]
   },
   {
-    "id": "historico-comparativo",
+    "id": "hist-comp",
     "name": "Histórico Comparativo",
     "summary": "Todo histórico por período: colunas contra o ano anterior ou a meta, linhas numa faixa própria e os botões Mensal / Acumulado.",
     "features": [

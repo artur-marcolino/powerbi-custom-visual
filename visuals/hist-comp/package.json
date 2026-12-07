@@ -1,7 +1,7 @@
 {
-  "name": "historico-comparativo-visual",
+  "name": "hist-comp-visual",
   "description": "Colunas por período com o ano anterior tracejado, linhas em faixa própria, indicadores, modo mensal/acumulado e seletor de métrica.",
-  "version": "1.0.0.0",
+  "version": "1.0.1.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/artur-marcolino/powerbi-custom-visual"
@@ -11,7 +11,7 @@
     "pbiviz": "pbiviz",
     "start": "pbiviz start",
     "package": "pbiviz package",
-    "lint": "eslint . && cd ../common && node ../historico-comparativo/node_modules/eslint/bin/eslint.js -c ../historico-comparativo/eslint.config.mjs src",
+    "lint": "eslint . && cd ../common && node ../hist-comp/node_modules/eslint/bin/eslint.js -c ../hist-comp/eslint.config.mjs src",
     "test": "jest",
     "postinstall": "npm ci --prefix ../common --no-audit --no-fund"
   },
