@@ -439,6 +439,28 @@
                         ]
                     }
                 },
+                "second": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "none",
+                                "displayName": "Nada"
+                            },
+                            {
+                                "value": "diff",
+                                "displayName": "Diferença"
+                            },
+                            {
+                                "value": "pct",
+                                "displayName": "Variação %"
+                            },
+                            {
+                                "value": "pts",
+                                "displayName": "Diferença em pontos (pts / p.p.)"
+                            }
+                        ]
+                    }
+                },
                 "prefix": {
                     "type": {
                         "text": true
@@ -819,6 +841,32 @@
                             {
                                 "value": "givenValue",
                                 "displayName": "O campo já é a diferença"
+                            }
+                        ]
+                    }
+                },
+                "second": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "inherit",
+                                "displayName": "Igual ao card Comparações"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "Nada"
+                            },
+                            {
+                                "value": "diff",
+                                "displayName": "Diferença"
+                            },
+                            {
+                                "value": "pct",
+                                "displayName": "Variação %"
+                            },
+                            {
+                                "value": "pts",
+                                "displayName": "Diferença em pontos (pts / p.p.)"
                             }
                         ]
                     }

@@ -1,6 +1,6 @@
 import powerbi from "powerbi-visuals-api";
 
-import { KpiDeps, KpiSettings, assignBlocks, buildKpiModel, defaultComparisonLabel, gaugeState } from "../src/viewModel";
+import { KpiDeps, KpiSettings, assignBlocks, buildKpiModel, defaultComparisonLabel, gaugeState, secondDelta } from "../src/viewModel";
 
 import DataViewCategorical = powerbi.DataViewCategorical;
 import PrimitiveValue = powerbi.PrimitiveValue;
@@ -39,6 +39,7 @@ const deps: KpiDeps = {
 const settings = (over: Partial<KpiSettings> = {}): KpiSettings => ({
     aggregation: "last",
     comparisonPrefix: "vs ",
+    comparisonSecond: "none",
     headerText: "",
     gaugeThresholds: [0, 50, 75],
     gaugeLabels: ["Crítica", "Aperfeiçoamento", "Qualidade", "Excelência"],
@@ -146,6 +147,31 @@ describe("comparações", () => {
         const labels = model.blocks.flatMap(b => b.comparisons.map(c => c.label));
         expect(labels[0]).toBe("Mês anterior");
         expect(labels[1]).toBe(defaultComparisonLabel("nov/25", "vs "));
+    });
+
+    it("segundo número entre parênteses: diferença com a variação %, % com a diferença", () => {
+        // 162 vs 237: −31,6% e −75
+        const byCard = build(admissoes(), undefined, { comparisonSecond: "diff" }).blocks[0].comparisons[0];
+        expect(byCard.deltaText).toBe("31.6%");
+        expect(byCard.secondText).toBe("−75");
+        const measures = admissoes();
+        measures[2].objects = { comparisonItem: { calc: "diff", second: "pct" } };
+        measures[3].objects = { comparisonItem: { second: "none" } };
+        const model = build(measures, undefined, { comparisonSecond: "diff" });
+        expect(model.blocks[0].comparisons[0].deltaText).toBe("75");
+        expect(model.blocks[0].comparisons[0].secondText).toBe("−31.6%");
+        expect(model.blocks[0].comparisons[1].secondText).toBe("");
+        // 2.742 vs 2.704: +38
+        expect(model.blocks[1].comparisons[0].secondText).toBe("+38");
+    });
+
+    it("segundo número some sem base, no mesmo cálculo e quando o campo já é a variação", () => {
+        const text = (calc: string, m: number) => (calc === "pct" ? `${(m * 100).toFixed(1)}%` : String(+m.toFixed(6)));
+        expect(secondDelta(162, 237, -0.3165, "pct", "pct", false, text)).toBe("");
+        expect(secondDelta(162, null, null, "pct", "diff", false, text)).toBe("");
+        expect(secondDelta(162, 0.05, 0.05, "givenPct", "diff", false, text)).toBe("");
+        expect(secondDelta(0.12, 0.1, 0.2, "pct", "pts", true, text)).toBe("+2");
+        expect(secondDelta(100, 100, 0, "pct", "diff", false, text)).toBe("0");
     });
 
     it("sentido próprio da comparação vale mais que o do bloco", () => {

@@ -328,6 +328,9 @@ export class KpiRenderer {
                 arrow.setAttribute("aria-hidden", "true");
                 pill.appendChild(arrow);
                 pill.appendChild(el("span", "kp-pill-num", c.deltaText));
+                if (c.secondText) {
+                    pill.appendChild(el("span", "kp-pill-second", `(${c.secondText})`));
+                }
             }
             const vs = el("span", "kp-pill-vs", c.label + (k.showBase && c.baseText ? ` (${c.baseText})` : ""));
             pill.appendChild(vs);
@@ -606,6 +609,9 @@ export class KpiRenderer {
         }
         const sign = c.direction > 0 ? "+" : c.direction < 0 ? "−" : "";
         const tone = c.tone === "good" ? this.strings("Tone_Good") : c.tone === "bad" ? this.strings("Tone_Bad") : "";
+        if (c.secondText) {
+            return `${sign}${c.deltaText} (${c.secondText})${tone ? ` · ${tone}` : ""}`;
+        }
         return `${sign}${c.deltaText}${tone ? ` (${tone})` : ""}`;
     }
 
@@ -614,7 +620,8 @@ export class KpiRenderer {
             return `${c.label}: ${this.strings("Tooltip_NoBase")}`;
         }
         const tone = c.tone === "good" ? this.strings("Tone_Good") : c.tone === "bad" ? this.strings("Tone_Bad") : "";
-        return `${directionWord(c.direction)} de ${c.deltaText} ${c.label}${tone ? ", " + tone : ""}`;
+        const second = c.secondText ? ` (${c.secondText})` : "";
+        return `${directionWord(c.direction)} de ${c.deltaText}${second} ${c.label}${tone ? ", " + tone : ""}`;
     }
 
     private ariaBlock(block: KpiBlock): string {

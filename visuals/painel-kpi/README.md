@@ -42,12 +42,18 @@ Detalhes e comparações vão para os blocos **pela ordem**, enchendo cada bloco
 | **Comparações — por campo** | Texto da pílula | O texto ao lado da variação (ex.: "vs mês anterior", "Meta"), sem depender do nome da medida. Vale mais que o **Texto da comparação**. Vazio = automático (o Texto da comparação, ou `vs` + nome do campo). |
 | | Bloco | Em qual bloco a pílula aparece. |
 | | Cálculo | **Variação %**, **diferença**, **diferença em pontos** (pts; vira p.p. em medida de %), ou o campo **já é a variação** (% ou valor), para quando a medida DAX já faz a conta. |
+| | Entre parênteses | O segundo número da pílula: igual ao card **Comparações** (padrão), nada, diferença, variação % ou diferença em pontos. |
 | | Melhor quando | Igual ao bloco (padrão), ou outro sentido só para esta comparação. |
 | **Detalhes — por campo** | Bloco | Em qual bloco o detalhe aparece. |
 
 ### Variação
 
 - **Variação %** = (valor − comparação) ÷ |comparação|. Comparação vazia ou zero: a pílula mostra só o texto, sem número e sem cor.
+- **% e absoluto juntos:** em **Comparações → Entre parênteses**, escolha o segundo número. O **Cálculo** é o número principal (com a seta) e o outro fica entre parênteses, com sinal:
+  - Cálculo **Variação %** e Entre parênteses **Diferença**: *▼ 31,6% (−75) vs out/26*;
+  - Cálculo **Diferença** e Entre parênteses **Variação %**: *▼ 75 (−31,6%) vs out/26*.
+  
+  Vale para todas as comparações; em **Comparações — por campo** cada uma pode trocar. Não aparece quando o campo **já é a variação** (falta o valor comparado para a outra conta).
 - A cor vem do **sentido de melhor**: verde quando melhora, vermelho quando piora, cinza no neutro. A seta (▲ ▼) mostra a direção do número, não se é bom; assim, *▼ 2,8%* em "líderes sem liderados" é verde.
 - O texto da pílula nunca usa só a cor: seta, número e "favorável / desfavorável" na dica e no leitor de tela.
 
@@ -95,7 +101,7 @@ Cada cor do painel segue a paleta até ser trocada; a cor trocada fica fixa mesm
 - **Blocos:** estilo cartões ou lista com divisórias, fundo, arredondamento, margem, alinhamento, nome do bloco.
 - **Valor:** tamanho, diminuir para caber, cor, negrito, unidades, casas decimais, texto quando vazio.
 - **Detalhes:** mostrar, tamanho, cor, separador, nome antes do número.
-- **Comparações:** pílula ou texto, prefixo, casas decimais da variação e dos pontos, cores de bom / ruim / neutro, valor comparado.
+- **Comparações:** pílula ou texto, número entre parênteses (% e absoluto juntos), prefixo, casas decimais da variação e dos pontos, cores de bom / ruim / neutro, valor comparado.
 - **Minigráfico:** área, linha ou colunas, cores, altura mínima, espessura, mínimo e máximo, número do bloco com eixo (último ponto, soma, média).
 - **Medidor de faixas:** escala, limites, nomes, cores das faixas, nome da faixa, escala, espessura.
 - **Rodapé:** texto e link (ex.: `↗ Detalhes: NPS – acompanhamento de respostas`).

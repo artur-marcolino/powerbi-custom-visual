@@ -14,10 +14,10 @@ import { TooltipHelper } from "../../common/src/tooltip";
 import { allByRole, parseNumberList } from "../../common/src/values";
 import { KpiConfig, KpiRenderer } from "./render";
 import {
-    BLOCK_NUMBER_VALUES, CALC_ITEMS, COMP_POLARITY_ITEMS, DISPLAY_ITEMS, POLARITY_ITEMS, VisualFormattingSettingsModel,
+    BLOCK_NUMBER_VALUES, CALC_ITEMS, COMP_POLARITY_ITEMS, COMP_SECOND_ITEMS, DISPLAY_ITEMS, POLARITY_ITEMS, VisualFormattingSettingsModel,
     applyPreset, enumValue
 } from "./settings";
-import { Aggregation, KpiDeps, KpiResult, KpiSettings, MAX_BLOCKS, MAX_POINTS, blockName, buildKpiModel, defaultComparisonLabel } from "./viewModel";
+import { Aggregation, KpiDeps, KpiResult, KpiSettings, MAX_BLOCKS, MAX_POINTS, SecondCalc, blockName, buildKpiModel, defaultComparisonLabel } from "./viewModel";
 
 import VisualConstructorOptions = powerbi.extensibility.visual.VisualConstructorOptions;
 import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
@@ -104,6 +104,7 @@ export class Visual implements IVisual {
         return {
             aggregation: enumValue(s.sparklineCard.aggregation) as Aggregation,
             comparisonPrefix: s.comparisonsCard.prefix.value ?? "",
+            comparisonSecond: enumValue(s.comparisonsCard.second) as SecondCalc,
             headerText: s.headerCard.text.value || "",
             gaugeThresholds: parseNumberList(s.gaugeCard.thresholds.value),
             gaugeLabels: (s.gaugeCard.labels.value || "").split(";").map(t => t.trim()),
@@ -336,6 +337,10 @@ export class Visual implements IVisual {
                     new formattingSettings.ItemDropdown({
                         name: "calc", displayName: this.strings("Field_Calc"), items: CALC_ITEMS,
                         value: pick(CALC_ITEMS, str(source, "comparisonItem", "calc", "pct")), selector: selectorOf(source)
+                    }),
+                    new formattingSettings.ItemDropdown({
+                        name: "second", displayName: this.strings("Field_Second"), items: COMP_SECOND_ITEMS,
+                        value: pick(COMP_SECOND_ITEMS, str(source, "comparisonItem", "second", "inherit")), selector: selectorOf(source)
                     }),
                     new formattingSettings.ItemDropdown({
                         name: "polarity", displayName: this.strings("Field_Polarity"), items: COMP_POLARITY_ITEMS,

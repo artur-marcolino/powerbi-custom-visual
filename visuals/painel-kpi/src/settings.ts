@@ -53,6 +53,12 @@ export const CALC_ITEMS = enumItems(
     ["pct", "Variação %"], ["diff", "Diferença"], ["pts", "Diferença em pontos (pts / p.p.)"],
     ["givenPct", "O campo já é a variação (%)"], ["givenValue", "O campo já é a diferença"]
 );
+const SECOND_PAIRS: Array<[string, string]> = [
+    ["none", "Nada"], ["diff", "Diferença"], ["pct", "Variação %"], ["pts", "Diferença em pontos (pts / p.p.)"]
+];
+/** Segundo número da pílula, entre parênteses (ex.: ▼ 31,6% (−75)). */
+export const SECOND_ITEMS = enumItems(...SECOND_PAIRS);
+export const COMP_SECOND_ITEMS = enumItems(["inherit", "Igual ao card Comparações"], ...SECOND_PAIRS);
 export const BLOCK_NUMBER_VALUES = ["auto", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
 
 class PanelCard extends FormattingSettingsCard {
@@ -147,6 +153,7 @@ class DetailsCard extends FormattingSettingsCard {
 class ComparisonsCard extends FormattingSettingsCard {
     show = toggle("show", "Mostrar", true);
     style = dropdown("style", "Estilo", PILL_ITEMS, 0);
+    second = dropdown("second", "Entre parênteses (ex.: ▼ 31,6% (−75))", SECOND_ITEMS, 0);
     prefix = text("prefix", "Prefixo do texto", "vs ", "Usado quando não há Texto da comparação");
     pctDecimals = num("pctDecimals", "Casas decimais da variação %", 1);
     ptsDecimals = num("ptsDecimals", "Casas decimais dos pontos", 0);
@@ -159,7 +166,7 @@ class ComparisonsCard extends FormattingSettingsCard {
     name = "comparisons";
     displayName = "Comparações";
     slices: FormattingSettingsSlice[] = [
-        this.show, this.style, this.prefix, this.pctDecimals, this.ptsDecimals, this.fontSize,
+        this.show, this.style, this.second, this.prefix, this.pctDecimals, this.ptsDecimals, this.fontSize,
         this.goodColor, this.badColor, this.neutralColor, this.showBase
     ];
 }

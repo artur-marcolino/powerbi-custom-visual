@@ -19,6 +19,9 @@ import PrimitiveValue = powerbi.PrimitiveValue;
 export const MAX_BLOCKS = 12;
 export const MAX_POINTS = 400;
 
+/** Segundo número da pílula: nada, diferença, variação % ou diferença em pontos. */
+export type SecondCalc = "none" | "diff" | "pct" | "pts";
+
 export type BlockDisplay = "auto" | "number" | "sparkline" | "gauge";
 export type Aggregation = "last" | "sum" | "avg";
 
@@ -27,6 +30,8 @@ export interface KpiSettings {
     aggregation: Aggregation;
     /** Prefixo do texto da comparação quando não há "Texto da comparação" (ex.: "vs "). */
     comparisonPrefix: string;
+    /** Segundo número das pílulas, entre parênteses (cada comparação pode trocar). */
+    comparisonSecond: SecondCalc;
     /** Texto do título quando não há Título dinâmico. */
     headerText: string;
     /** Limites das faixas do medidor (em ordem crescente) e rótulos (um a mais que os limites). */
@@ -77,6 +82,8 @@ export interface KpiComparison {
     /** Número da comparação (fração na variação %), ou null sem base. */
     delta: number | null;
     deltaText: string;
+    /** Segundo número, com sinal, para ficar entre parênteses (ex.: "−75"), ou "". */
+    secondText: string;
     direction: Direction;
     tone: Tone;
 }
@@ -262,6 +269,31 @@ function textAt(values: PrimitiveValue[], current: number): string {
     return i >= 0 ? String(values[i]) : "";
 }
 
+/** Segundo número escolhido para a comparação (a opção do campo, ou a do card Comparações). */
+function secondOf(source: DataViewMetadataColumn, fallback: SecondCalc): SecondCalc {
+    const v = stringOption(source, COMPARISON_OPTIONS, "second", "inherit");
+    return v === "none" || v === "diff" || v === "pct" || v === "pts" ? v : fallback;
+}
+
+/**
+ * Texto do segundo número, com sinal (ex.: "−75", "+1,4%"). Vazio quando não há o que mostrar: sem base,
+ * o mesmo cálculo do número principal, ou um campo que já é a variação (não há o valor comparado).
+ */
+export function secondDelta(
+    value: number | null, base: number | null, delta: number | null, calc: DeltaCalc, second: SecondCalc, percentMeasure: boolean,
+    text: (calc: DeltaCalc, magnitude: number) => string
+): string {
+    if (second === "none" || second === calc || delta === null || calc === "givenPct" || calc === "givenValue") {
+        return "";
+    }
+    const d = computeDelta(value, base, second, percentMeasure);
+    if (d === null || !isFinite(d)) {
+        return "";
+    }
+    const direction = directionOf(d);
+    return (direction > 0 ? "+" : direction < 0 ? "−" : "") + text(second, Math.abs(d));
+}
+
 /** Nome mostrado no bloco: o escolhido no painel (Blocos — por campo) ou o nome da medida. */
 export function blockName(source: DataViewMetadataColumn): string {
     return stringOption(source, BLOCK_OPTIONS, "label", "").trim() || source.displayName;
@@ -360,6 +392,8 @@ export function buildKpiModel(categorical: DataViewCategorical | undefined, sett
             const base = aggregate(draw, current >= 0 ? current : lastFilled(draw, true), settings.aggregation, hasAxis);
             const delta = isText ? null : computeDelta(value, base, calc, percentMeasure);
             const direction = directionOf(delta);
+            const secondText = isText ? "" : secondDelta(value, base, delta, calc, secondOf(cs, settings.comparisonSecond), percentMeasure,
+                (c, m) => deps.deltaText(c, m, source, percentMeasure));
             const labelColumn = labelColumns[j];
             const dynamicLabel = labelColumn ? textAt(cut(labelColumn.values), current) : "";
             // Texto escolhido no painel > Texto da comparação (medida) > prefixo + nome do campo.
@@ -375,6 +409,7 @@ export function buildKpiModel(categorical: DataViewCategorical | undefined, sett
                 baseText: base === null ? "" : deps.plainFormat(cs.format ? cs : source)(base),
                 delta,
                 deltaText: delta === null ? "" : deps.deltaText(calc, Math.abs(delta), source, percentMeasure),
+                secondText,
                 direction,
                 tone: toneOf(direction, effective)
             });

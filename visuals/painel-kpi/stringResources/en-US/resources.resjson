@@ -30,6 +30,7 @@
     "Field_Span": "Width (grid columns)",
     "Field_Block": "Block",
     "Field_Calc": "Calculation",
+    "Field_Second": "In parentheses",
     "Card_BlockItems": "Blocks — per field",
     "Card_ComparisonItems": "Comparisons — per field",
     "Card_DetailItems": "Details — per field",
