@@ -2,9 +2,9 @@
     "visual": {
         "name": "histComp",
         "displayName": "Histórico Comparativo",
-        "guid": "histComp557F3AB3342944029C31C06AC584BFD7",
+        "guid": "histComp",
         "visualClassName": "Visual",
-        "version": "1.0.1.0",
+        "version": "1.0.2.0",
         "description": "Colunas por período com o ano anterior tracejado, linhas em faixa própria, indicadores, modo mensal/acumulado e seletor de métrica.",
         "supportUrl": "https://github.com/artur-marcolino/powerbi-custom-visual/issues",
         "gitHubUrl": "https://github.com/artur-marcolino/powerbi-custom-visual"
@@ -22,5 +22,5 @@
     "capabilities": "capabilities.json",
     "dependencies": null,
     "stringResources": [],
-    "version": "1.0.1.0"
+    "version": "1.0.2.0"
 }

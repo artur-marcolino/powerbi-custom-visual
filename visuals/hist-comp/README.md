@@ -18,7 +18,7 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 
 ## Como usar
 
-1. Baixe [`dist/histComp557F3AB3342944029C31C06AC584BFD7.1.0.1.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/histComp.1.0.2.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste os campos. **Eixo** e **Colunas** (ou **Linhas**) são obrigatórios.
 
 | Campo | Tipo | Comportamento |
