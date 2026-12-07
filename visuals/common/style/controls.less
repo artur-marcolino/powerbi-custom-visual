@@ -1,0 +1,78 @@
+// Controles do cabeçalho (common/src/controls.ts): botões segmentados e lista suspensa.
+// Cores vêm do painel de formatação (estilo inline); aqui só forma e estados.
+
+.cv-seg {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.cv-seg-btn {
+    appearance: none;
+    border: 0;
+    margin: 0;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+
+.cv-seg-btn:not(.cv-on):hover {
+    background: rgba(0, 0, 0, .06) !important;
+}
+
+.cv-seg-btn.cv-on {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .16);
+}
+
+.cv-seg-btn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+}
+
+.cv-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+}
+
+.cv-select-label {
+    font-size: .82em;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    opacity: .8;
+    white-space: nowrap;
+}
+
+.cv-select-input {
+    min-width: 0;
+    max-width: 100%;
+    padding: 4px 26px 4px 10px;
+    border: 1px solid rgba(0, 0, 0, .14);
+    border-radius: 10px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.cv-select-input:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cv-seg-btn {
+        transition: none;
+    }
+}

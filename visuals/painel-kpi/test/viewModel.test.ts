@@ -1,0 +1,270 @@
+import powerbi from "powerbi-visuals-api";
+
+import { KpiDeps, KpiSettings, assignBlocks, buildKpiModel, defaultComparisonLabel, gaugeState } from "../src/viewModel";
+
+import DataViewCategorical = powerbi.DataViewCategorical;
+import PrimitiveValue = powerbi.PrimitiveValue;
+
+interface FakeMeasure {
+    role: string;
+    name: string;
+    values: PrimitiveValue[];
+    format?: string;
+    objects?: powerbi.DataViewObjects;
+    text?: boolean;
+}
+
+/** dataView categórico de mentira, como o Power BI entrega ao visual. */
+function fake(measures: FakeMeasure[], axis?: PrimitiveValue[]): DataViewCategorical {
+    const columns = measures.map((m, i) => ({
+        source: {
+            displayName: m.name, queryName: `m${i}.${m.name}`, roles: { [m.role]: true }, format: m.format,
+            objects: m.objects, type: m.text ? { text: true } : { numeric: true }
+        },
+        values: m.values
+    }));
+    const values = Object.assign(columns, { grouped: () => [{ values: columns }] });
+    const categories = axis ? [{ source: { displayName: "Mês", queryName: "t.mes", roles: { axis: true } }, values: axis }] : undefined;
+    return { categories, values } as unknown as DataViewCategorical;
+}
+
+const deps: KpiDeps = {
+    valueFormat: () => v => String(v),
+    plainFormat: () => v => String(v),
+    detailFormat: () => v => String(v),
+    deltaText: (calc, magnitude) => (calc === "pct" || calc === "givenPct" ? `${(magnitude * 100).toFixed(1)}%` : String(magnitude)),
+    axisLabel: v => String(v)
+};
+
+const settings = (over: Partial<KpiSettings> = {}): KpiSettings => ({
+    aggregation: "last",
+    comparisonPrefix: "vs ",
+    headerText: "",
+    gaugeThresholds: [0, 50, 75],
+    gaugeLabels: ["Crítica", "Aperfeiçoamento", "Qualidade", "Excelência"],
+    gaugeMin: -100,
+    gaugeMax: 100,
+    ...over
+});
+
+function build(measures: FakeMeasure[], axis?: PrimitiveValue[], over: Partial<KpiSettings> = {}) {
+    const result = buildKpiModel(fake(measures, axis), settings(over), deps);
+    if (!result.model) {
+        throw new Error("modelo vazio: " + result.missing.join(","));
+    }
+    return result.model;
+}
+
+describe("campos obrigatórios", () => {
+    it("sem dataView pede Valor", () => {
+        expect(buildKpiModel(undefined, settings(), deps)).toEqual({ missing: ["value"] });
+    });
+
+    it("só comparação pede Valor", () => {
+        const result = buildKpiModel(fake([{ role: "comparison", name: "LY", values: [1] }]), settings(), deps);
+        expect(result.missing).toEqual(["value"]);
+    });
+});
+
+describe("distribuição pelos blocos", () => {
+    it("mesma quantidade: um para cada", () => {
+        expect(assignBlocks([null, null, null], 3)).toEqual([0, 1, 2]);
+    });
+
+    it("enche em ordem (6 comparações em 3 blocos = 2 por bloco)", () => {
+        expect(assignBlocks([null, null, null, null, null, null], 3)).toEqual([0, 0, 1, 1, 2, 2]);
+    });
+
+    it("3 comparações em 2 blocos: 2 no primeiro, 1 no segundo", () => {
+        expect(assignBlocks([null, null, null], 2)).toEqual([0, 0, 1]);
+    });
+
+    it("bloco escolhido vale e não conta na distribuição automática", () => {
+        expect(assignBlocks([2, null, null], 2)).toEqual([1, 0, 1]);
+    });
+
+    it("bloco escolhido acima do total vai para o último", () => {
+        expect(assignBlocks([9], 2)).toEqual([1]);
+    });
+
+    it("detalhe com bloco escolhido no painel", () => {
+        const model = build([
+            { role: "value", name: "Admissões no mês", values: [162] },
+            { role: "value", name: "Admissões YTD", values: [2742] },
+            { role: "detail", name: "YTD LY", values: [2704], objects: { detailItem: { block: "2" } } },
+            { role: "detail", name: "Média mensal", values: [249], objects: { detailItem: { block: "2" } } }
+        ]);
+        expect(model.blocks[0].details).toHaveLength(0);
+        expect(model.blocks[1].details.map(d => d.name)).toEqual(["YTD LY", "Média mensal"]);
+    });
+});
+
+describe("comparações", () => {
+    const admissoes = (): FakeMeasure[] => [
+        { role: "value", name: "Admissões no mês", values: [162] },
+        { role: "value", name: "Admissões YTD", values: [2742] },
+        { role: "comparison", name: "out/26", values: [237] },
+        { role: "comparison", name: "nov/25", values: [209] },
+        { role: "comparison", name: "YTD 2025", values: [2704] }
+    ];
+
+    it("variação % e tom pelo sentido de melhor", () => {
+        const model = build(admissoes());
+        const [mes, ytd] = model.blocks;
+        expect(mes.comparisons.map(c => c.label)).toEqual(["vs out/26", "vs nov/25"]);
+        expect(mes.comparisons[0].delta).toBeCloseTo(-0.3165, 3);
+        expect(mes.comparisons[0].direction).toBe(-1);
+        expect(mes.comparisons[0].tone).toBe("bad");
+        expect(ytd.comparisons[0].delta).toBeCloseTo(0.01405, 4);
+        expect(ytd.comparisons[0].tone).toBe("good");
+    });
+
+    it("menor é melhor inverte a cor", () => {
+        const measures = admissoes();
+        measures[0].objects = { blockItem: { polarity: "lower" } };
+        const model = build(measures);
+        expect(model.blocks[0].comparisons[0].tone).toBe("good");
+    });
+
+    it("sentido próprio da comparação vale mais que o do bloco", () => {
+        const measures = admissoes();
+        measures[2].objects = { comparisonItem: { polarity: "neutral" } };
+        expect(build(measures).blocks[0].comparisons[0].tone).toBe("neutral");
+    });
+
+    it("texto da comparação vem do campo, na mesma ordem", () => {
+        const measures = admissoes().concat([
+            { role: "comparisonLabel", name: "t1", values: ["vs outubro"], text: true },
+            { role: "comparisonLabel", name: "t2", values: [""], text: true }
+        ]);
+        const labels = build(measures).blocks[0].comparisons.map(c => c.label);
+        expect(labels).toEqual(["vs outubro", "vs nov/25"]);
+    });
+
+    it("nome que já começa com vs não ganha prefixo", () => {
+        expect(defaultComparisonLabel("vs meta", "vs ")).toBe("vs meta");
+        expect(defaultComparisonLabel("meta", "vs ")).toBe("vs meta");
+        expect(defaultComparisonLabel("meta", "")).toBe("meta");
+    });
+
+    it("base vazia ou zero: sem variação, sem cor", () => {
+        const model = build([
+            { role: "value", name: "A", values: [10] },
+            { role: "comparison", name: "B", values: [0] },
+            { role: "comparison", name: "C", values: [null] }
+        ]);
+        for (const c of model.blocks[0].comparisons) {
+            expect(c.delta).toBeNull();
+            expect(c.tone).toBe("neutral");
+        }
+    });
+
+    it("pontos em medida de porcentagem viram p.p. (× 100)", () => {
+        const model = build([
+            { role: "value", name: "Taxa", values: [0.024], format: "0.0%" },
+            { role: "comparison", name: "Taxa LY", values: [0.03], objects: { comparisonItem: { calc: "pts" } } }
+        ]);
+        expect(model.blocks[0].comparisons[0].delta).toBeCloseTo(-0.6, 6);
+    });
+
+    it("campo que já é a variação: usa o próprio valor", () => {
+        const model = build([
+            { role: "value", name: "NPS", values: [88] },
+            { role: "comparison", name: "Δ", values: [1], objects: { comparisonItem: { calc: "givenValue" } } }
+        ]);
+        expect(model.blocks[0].comparisons[0].delta).toBe(1);
+        expect(model.blocks[0].comparisons[0].tone).toBe("good");
+    });
+});
+
+describe("eixo (minigráfico)", () => {
+    const months = ["jan", "fev", "mar", "abr"];
+
+    it("número do bloco = último ponto preenchido; comparação no mesmo ponto", () => {
+        const model = build([
+            { role: "value", name: "Posições", values: [8000, 8500, 8753, null] },
+            { role: "comparison", name: "Mês anterior", values: [7900, 8000, 8500, null] }
+        ], months);
+        const block = model.blocks[0];
+        expect(block.value).toBe(8753);
+        expect(block.current).toBe(2);
+        expect(block.display).toBe("sparkline");
+        expect(block.spark?.map(p => p.value)).toEqual([8000, 8500, 8753, null]);
+        expect(block.comparisons[0].base).toBe(8500);
+    });
+
+    it("soma dos pontos quando pedido", () => {
+        const model = build([{ role: "value", name: "Chamados", values: [5, 3, null, 2] }], months, { aggregation: "sum" });
+        expect(model.blocks[0].value).toBe(10);
+    });
+
+    it("medida de texto nunca vira minigráfico", () => {
+        const model = build([{ role: "value", name: "Mix", values: ["150/15", "171/17", null, null], text: true }], months);
+        expect(model.blocks[0].display).toBe("number");
+        expect(model.blocks[0].valueText).toBe("171/17");
+    });
+
+    it("sem eixo, minigráfico pedido vira número", () => {
+        const model = build([{ role: "value", name: "A", values: [1], objects: { blockItem: { display: "sparkline" } } }]);
+        expect(model.blocks[0].display).toBe("number");
+    });
+});
+
+describe("medidor de faixas", () => {
+    it("faixa do NPS", () => {
+        const g = gaugeState(88, -100, 100, [0, 50, 75], ["Crítica", "Aperfeiçoamento", "Qualidade", "Excelência"]);
+        expect(g.zone).toBe(3);
+        expect(g.zoneLabel).toBe("Excelência");
+        expect(g.position).toBeCloseTo(0.94, 6);
+        expect(g.zones.map(z => [z.from, z.to])).toEqual([[0, 0.5], [0.5, 0.75], [0.75, 0.875], [0.875, 1]]);
+    });
+
+    it("no limite conta como a faixa de cima", () => {
+        expect(gaugeState(50, -100, 100, [0, 50, 75], ["a", "b", "c", "d"]).zoneLabel).toBe("c");
+    });
+
+    it("fora da escala fica na ponta", () => {
+        expect(gaugeState(150, -100, 100, [0], ["a", "b"]).position).toBe(1);
+        expect(gaugeState(-150, -100, 100, [0], ["a", "b"]).position).toBe(0);
+    });
+
+    it("limites fora de ordem e escala invertida", () => {
+        const g = gaugeState(10, 100, 0, [75, 50], ["a", "b", "c"]);
+        expect(g.min).toBe(0);
+        expect(g.max).toBe(100);
+        expect(g.zone).toBe(0);
+        expect(g.zones).toHaveLength(3);
+    });
+
+    it("bloco com medidor", () => {
+        const model = build([{ role: "value", name: "NPS", values: [86], objects: { blockItem: { display: "gauge" } } }]);
+        expect(model.blocks[0].gauge?.zoneLabel).toBe("Excelência");
+    });
+});
+
+describe("título e limites", () => {
+    it("título dinâmico vale mais que o texto do painel", () => {
+        const model = build([
+            { role: "value", name: "A", values: [1] },
+            { role: "header", name: "T", values: ["Admissões · Novembro/26"], text: true }
+        ], undefined, { headerText: "Fixo" });
+        expect(model.header).toBe("Admissões · Novembro/26");
+    });
+
+    it("sem título dinâmico usa o texto do painel", () => {
+        expect(build([{ role: "value", name: "A", values: [1] }], undefined, { headerText: "Fixo" }).header).toBe("Fixo");
+    });
+
+    it("mais de 12 valores: mostra 12 e avisa", () => {
+        const measures = Array.from({ length: 14 }, (_, i) => ({ role: "value", name: `v${i}`, values: [i] }));
+        const model = build(measures);
+        expect(model.blocks).toHaveLength(12);
+        expect(model.truncated.blocks).toBe(true);
+    });
+
+    it("valor vazio: texto vazio (o painel mostra o texto de vazio)", () => {
+        const model = build([{ role: "value", name: "A", values: [null] }]);
+        expect(model.blocks[0].value).toBeNull();
+        expect(model.blocks[0].valueText).toBe("");
+    });
+});

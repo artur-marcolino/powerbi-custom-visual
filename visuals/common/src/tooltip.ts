@@ -40,6 +40,20 @@ export class TooltipHelper {
         }
     }
 
+    /**
+     * Liga a dica a um elemento HTML (sem d3). O conteúdo é calculado no momento.
+     * O movimento não chega aos elementos de fora: a dica de um item dentro de um bloco vale mais que a do bloco.
+     */
+    public bindElement(element: Element, items: () => powerbi.extensibility.VisualTooltipDataItem[]): void {
+        const move = (e: Event): void => {
+            e.stopPropagation();
+            this.show(e as MouseEvent, { items: items(), ids: [] });
+        };
+        element.addEventListener("mouseenter", move);
+        element.addEventListener("mousemove", move);
+        element.addEventListener("mouseleave", () => this.hide());
+    }
+
     /** Liga a dica aos elementos; o conteúdo é calculado no momento, a partir do dado atual do elemento. */
     public bind<E extends Element, D, P extends BaseType>(selection: Selection<E, D, P, unknown>, content: (d: D, e: MouseEvent) => TooltipContent | undefined): void {
         selection
