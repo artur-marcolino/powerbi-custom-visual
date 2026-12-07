@@ -42,7 +42,8 @@ Todo visual deve oferecer, no mínimo, para cada parte relevante (botão, pop-up
 
 ## Checklist para um visual novo
 
-1. Copiar as cores padrão acima para `src/settings.ts` e `style/visual.less`.
-2. Ícone (`assets/icon.png`, 20×20) usando a primária e o azul-marinho.
-3. Imagens em `docs/` geradas com as cores padrão.
-4. Adicionar o visual em `site/visuals.json`, na tabela do `README.md` e em `matrix.visual` do workflow.
+1. Trocar o `guid` e o `name` do `pbiviz.json` por um identificador curto (camelCase, até 12 caracteres, sem o código hexadecimal; ex.: `histComp`), único no repositório.
+2. Copiar as cores padrão acima para `src/settings.ts` e `style/visual.less`.
+3. Ícone (`assets/icon.png`, 20×20) usando a primária e o azul-marinho.
+4. Imagens em `docs/` geradas com as cores padrão.
+5. Adicionar o visual em `site/visuals.json`, na tabela do `README.md` e em `matrix.visual` do workflow.
