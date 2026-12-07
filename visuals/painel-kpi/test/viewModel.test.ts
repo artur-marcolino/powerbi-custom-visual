@@ -135,6 +135,19 @@ describe("comparações", () => {
         expect(model.blocks[1].name).toBe(measures[1].name);
     });
 
+    it("texto da pílula escolhido no painel vale mais que o Texto da comparação e o nome do campo", () => {
+        const measures: FakeMeasure[] = [
+            ...admissoes(),
+            { role: "comparisonLabel", name: "Texto 1", values: ["vs out/26"] }
+        ];
+        measures[2].objects = { comparisonItem: { label: " Mês anterior " } };
+        measures[3].objects = { comparisonItem: { label: "" } };
+        const model = build(measures);
+        const labels = model.blocks.flatMap(b => b.comparisons.map(c => c.label));
+        expect(labels[0]).toBe("Mês anterior");
+        expect(labels[1]).toBe(defaultComparisonLabel("nov/25", "vs "));
+    });
+
     it("sentido próprio da comparação vale mais que o do bloco", () => {
         const measures = admissoes();
         measures[2].objects = { comparisonItem: { polarity: "neutral" } };

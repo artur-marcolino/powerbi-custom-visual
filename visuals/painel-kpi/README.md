@@ -23,7 +23,7 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 | **Valor** | Medida | Um bloco por medida, até 12. Medida de texto também serve (ex.: `"171 / 17"`). |
 | **Detalhe** | Medida | Linha de apoio sob o número. Número sai como `Nome: valor` (ex.: `YTD LY: 2.704`); texto sai como está (ex.: `Foto de nov/26`). |
 | **Comparação** | Medida | Valor de comparação (mês anterior, ano anterior, meta). Vira uma pílula `▼ 31,6% vs out/26`. |
-| **Texto da comparação** | Medida de texto | Opcional, na **mesma ordem** das comparações (ex.: `"vs " & FORMAT([Data Ref Anterior], "mmm/yy")`). Sem ele, o texto é `vs` + nome do campo. |
+| **Texto da comparação** | Medida de texto | Opcional, na **mesma ordem** das comparações (ex.: `"vs " & FORMAT([Data Ref Anterior], "mmm/yy")`). Sem ele, o texto é `vs` + nome do campo. Um texto fixo também pode ser escrito em **Comparações — por campo → Texto da pílula**. |
 | **Título dinâmico** | Medida de texto | Opcional. Vale mais que o texto fixo do card **Cabeçalho**. |
 | **Dicas de ferramenta** | Medidas | Entram na dica ao passar o mouse no bloco. |
 
@@ -39,7 +39,8 @@ Detalhes e comparações vão para os blocos **pela ordem**, enchendo cada bloco
 | | Melhor quando | Maior é melhor / menor é melhor (ex.: líderes sem liderados, horas extras) / neutro. |
 | | Visual do bloco | Automático, só o número, número e minigráfico, **medidor de faixas**. |
 | | Largura | Quantas colunas da grade o bloco ocupa (ex.: NPS com 2). |
-| **Comparações — por campo** | Bloco | Em qual bloco a pílula aparece. |
+| **Comparações — por campo** | Texto da pílula | O texto ao lado da variação (ex.: "vs mês anterior", "Meta"), sem depender do nome da medida. Vale mais que o **Texto da comparação**. Vazio = automático (o Texto da comparação, ou `vs` + nome do campo). |
+| | Bloco | Em qual bloco a pílula aparece. |
 | | Cálculo | **Variação %**, **diferença**, **diferença em pontos** (pts; vira p.p. em medida de %), ou o campo **já é a variação** (% ou valor), para quando a medida DAX já faz a conta. |
 | | Melhor quando | Igual ao bloco (padrão), ou outro sentido só para esta comparação. |
 | **Detalhes — por campo** | Bloco | Em qual bloco o detalhe aparece. |

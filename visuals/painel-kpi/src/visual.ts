@@ -17,7 +17,7 @@ import {
     BLOCK_NUMBER_VALUES, CALC_ITEMS, COMP_POLARITY_ITEMS, DISPLAY_ITEMS, POLARITY_ITEMS, VisualFormattingSettingsModel,
     applyPreset, enumValue
 } from "./settings";
-import { Aggregation, KpiDeps, KpiResult, KpiSettings, MAX_BLOCKS, MAX_POINTS, blockName, buildKpiModel } from "./viewModel";
+import { Aggregation, KpiDeps, KpiResult, KpiSettings, MAX_BLOCKS, MAX_POINTS, blockName, buildKpiModel, defaultComparisonLabel } from "./viewModel";
 
 import VisualConstructorOptions = powerbi.extensibility.visual.VisualConstructorOptions;
 import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
@@ -324,6 +324,11 @@ export class Visual implements IVisual {
                 name: `comparisonItem${i}`,
                 displayName: source.displayName,
                 slices: [
+                    new formattingSettings.TextInput({
+                        name: "label", displayName: this.strings("Field_CompLabel"),
+                        placeholder: defaultComparisonLabel(source.displayName, this.formattingSettings.comparisonsCard.prefix.value ?? ""),
+                        value: str(source, "comparisonItem", "label", ""), selector: selectorOf(source)
+                    }),
                     new formattingSettings.ItemDropdown({
                         name: "block", displayName: this.strings("Field_Block"), items: blockItems,
                         value: pick(blockItems, str(source, "comparisonItem", "block", "auto")), selector: selectorOf(source)

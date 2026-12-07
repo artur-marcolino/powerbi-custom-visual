@@ -734,6 +734,11 @@
         },
         "comparisonItem": {
             "properties": {
+                "label": {
+                    "type": {
+                        "text": true
+                    }
+                },
                 "block": {
                     "type": {
                         "enumeration": [

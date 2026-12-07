@@ -24,6 +24,7 @@
     "Tone_Bad": "unfavorable",
     "Block_Auto": "Automatic (in order)",
     "Field_Label": "Name on the block (empty = measure name)",
+    "Field_CompLabel": "Pill text (empty = automatic)",
     "Field_Polarity": "Better when",
     "Field_Display": "Block visual",
     "Field_Span": "Width (grid columns)",

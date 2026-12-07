@@ -362,7 +362,9 @@ export function buildKpiModel(categorical: DataViewCategorical | undefined, sett
             const direction = directionOf(delta);
             const labelColumn = labelColumns[j];
             const dynamicLabel = labelColumn ? textAt(cut(labelColumn.values), current) : "";
-            const label = dynamicLabel || defaultComparisonLabel(cs.displayName.trim(), settings.comparisonPrefix);
+            // Texto escolhido no painel > Texto da comparação (medida) > prefixo + nome do campo.
+            const customLabel = stringOption(cs, COMPARISON_OPTIONS, "label", "").trim();
+            const label = customLabel || dynamicLabel || defaultComparisonLabel(cs.displayName.trim(), settings.comparisonPrefix);
             comparisons.push({
                 key: `c${j}`,
                 queryName: cs.queryName || cs.displayName,

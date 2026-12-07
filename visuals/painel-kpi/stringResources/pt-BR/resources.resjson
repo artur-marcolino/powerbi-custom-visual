@@ -24,6 +24,7 @@
     "Tone_Bad": "desfavorável",
     "Block_Auto": "Automático (pela ordem)",
     "Field_Label": "Nome no bloco (vazio = nome da medida)",
+    "Field_CompLabel": "Texto da pílula (vazio = automático)",
     "Field_Polarity": "Melhor quando",
     "Field_Display": "Visual do bloco",
     "Field_Span": "Largura (colunas da grade)",
