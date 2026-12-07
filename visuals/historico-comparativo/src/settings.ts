@@ -1,0 +1,252 @@
+"use strict";
+
+import powerbi from "powerbi-visuals-api";
+import { formattingSettings } from "powerbi-visuals-utils-formattingmodel";
+
+import { UNIT_ITEMS } from "../../common/src/numbers";
+import { PADRAO, PRESET_ITEMS, PresetColors } from "../../common/src/presets";
+
+import FormattingSettingsCard = formattingSettings.SimpleCard;
+import FormattingSettingsSlice = formattingSettings.Slice;
+import FormattingSettingsModel = formattingSettings.Model;
+
+export const FONT = "\"Segoe UI\", wf_segoe-ui_normal, helvetica, arial, sans-serif";
+
+const enumItems = (...pairs: Array<[string, string]>): powerbi.IEnumMember[] =>
+    pairs.map(([value, displayName]) => ({ value, displayName }));
+
+/** Cores que acompanham a paleta escolhida (enquanto não forem trocadas no painel). */
+const PRESET_KEYS = new WeakMap<FormattingSettingsSlice, keyof PresetColors>();
+
+const pcolor = (name: string, displayName: string, key: keyof PresetColors): formattingSettings.ColorPicker => {
+    const slice = new formattingSettings.ColorPicker({ name, displayName, value: { value: PADRAO[key] as string } });
+    PRESET_KEYS.set(slice, key);
+    return slice;
+};
+const num = (name: string, displayName: string, value: number, description?: string): formattingSettings.NumUpDown =>
+    new formattingSettings.NumUpDown({ name, displayName, value, description });
+const toggle = (name: string, displayName: string, value: boolean): formattingSettings.ToggleSwitch =>
+    new formattingSettings.ToggleSwitch({ name, displayName, value });
+const dropdown = (name: string, displayName: string, items: powerbi.IEnumMember[], index = 0): formattingSettings.ItemDropdown =>
+    new formattingSettings.ItemDropdown({ name, displayName, items, value: items[index] });
+const text = (name: string, displayName: string, value = "", placeholder = ""): formattingSettings.TextInput =>
+    new formattingSettings.TextInput({ name, displayName, value, placeholder });
+
+export const COLUMN_MODE_ITEMS = enumItems(
+    ["stack", "Empilhadas"], ["group", "Lado a lado"], ["switch", "Uma por vez (seletor de métrica)"]
+);
+export const LEGEND_MODE_ITEMS = enumItems(["stack", "Empilhadas"], ["group", "Lado a lado"]);
+export const SORT_ITEMS = enumItems(["model", "Ordem do eixo"], ["desc", "Maior valor primeiro"], ["asc", "Menor valor primeiro"]);
+export const POLARITY_ITEMS = enumItems(["higher", "Maior é melhor"], ["lower", "Menor é melhor"], ["neutral", "Neutro (sem cor)"]);
+export const START_ITEMS = enumItems(["monthly", "Mensal"], ["cumulative", "Acumulado"]);
+export const RESET_ITEMS = enumItems(["auto", "A cada ano (nível de cima do eixo)"], ["never", "Nunca"]);
+export const CHOOSER_ITEMS = enumItems(["auto", "Automático (botões até 4)"], ["buttons", "Botões"], ["dropdown", "Lista suspensa"]);
+export const COMPARISON_STYLE_ITEMS = enumItems(
+    ["line", "Linha tracejada"], ["tick", "Traço sobre a coluna"], ["ghost", "Coluna clara atrás"]
+);
+export const LINE_PLACE_ITEMS = enumItems(["band", "Faixa própria acima das colunas"], ["same", "Mesma escala das colunas"]);
+export const LINE_LABEL_ITEMS = enumItems(
+    ["auto", "Todos quando cabem (senão último, maior e menor)"], ["last", "Só o último"], ["none", "Nenhum"]
+);
+export const LEGEND_POSITION_ITEMS = enumItems(["top", "Em cima"], ["bottom", "Embaixo"]);
+
+class GeneralCard extends FormattingSettingsCard {
+    preset = dropdown("preset", "Paleta", enumItems(...PRESET_ITEMS), 0);
+    fontFamily = new formattingSettings.FontPicker({ name: "fontFamily", displayName: "Fonte", value: FONT });
+    textColor = pcolor("textColor", "Cor do texto", "text");
+    mutedColor = pcolor("mutedColor", "Cor do texto secundário", "muted");
+    background = pcolor("background", "Cor de fundo", "surface");
+    padding = num("padding", "Margem interna (px)", 16);
+    radius = num("radius", "Arredondamento (px)", 14);
+    borderWidth = num("borderWidth", "Espessura da borda (px)", 1);
+    borderColor = pcolor("borderColor", "Cor da borda", "border");
+    shadow = toggle("shadow", "Sombra", true);
+
+    name = "general";
+    displayName = "Geral";
+    slices: FormattingSettingsSlice[] = [
+        this.preset, this.fontFamily, this.textColor, this.mutedColor, this.background, this.padding, this.radius,
+        this.borderWidth, this.borderColor, this.shadow
+    ];
+}
+
+class HeaderCard extends FormattingSettingsCard {
+    text = text("text", "Título", "", "Ex.: Histórico mensal");
+    fontSize = num("fontSize", "Tamanho da fonte", 13);
+    bold = toggle("bold", "Negrito", true);
+    uppercase = toggle("uppercase", "Maiúsculas", false);
+    color = pcolor("color", "Cor", "text");
+
+    name = "header";
+    displayName = "Cabeçalho";
+    slices: FormattingSettingsSlice[] = [this.text, this.fontSize, this.bold, this.uppercase, this.color];
+}
+
+class ModeCard extends FormattingSettingsCard {
+    show = toggle("show", "Botões Mensal / Acumulado", true);
+    start = dropdown("start", "Ao abrir", START_ITEMS, 0);
+    monthlyText = text("monthlyText", "Texto do mensal", "Mensal");
+    cumulativeText = text("cumulativeText", "Texto do acumulado", "Acumulado");
+    reset = dropdown("reset", "Recomeçar o acumulado", RESET_ITEMS, 0);
+    accumulateLines = toggle("accumulateLines", "Acumular também as linhas", false);
+    fontSize = num("fontSize", "Tamanho da fonte", 11);
+    background = pcolor("background", "Fundo dos botões", "panel");
+    activeBackground = pcolor("activeBackground", "Fundo do botão escolhido", "surface");
+    activeColor = pcolor("activeColor", "Texto do botão escolhido", "text");
+
+    name = "mode";
+    displayName = "Mensal / Acumulado";
+    slices: FormattingSettingsSlice[] = [
+        this.show, this.start, this.monthlyText, this.cumulativeText, this.reset, this.accumulateLines, this.fontSize,
+        this.background, this.activeBackground, this.activeColor
+    ];
+}
+
+class MetricCard extends FormattingSettingsCard {
+    style = dropdown("style", "Estilo do seletor", CHOOSER_ITEMS, 0);
+    label = text("label", "Rótulo (lista suspensa)", "Métrica");
+
+    name = "metric";
+    displayName = "Seletor de métrica";
+    slices: FormattingSettingsSlice[] = [this.style, this.label];
+}
+
+class ColumnsCard extends FormattingSettingsCard {
+    mode = dropdown("mode", "Várias medidas", COLUMN_MODE_ITEMS, 0);
+    legendMode = dropdown("legendMode", "Itens da legenda", LEGEND_MODE_ITEMS, 0);
+    color = pcolor("color", "Cor (uma série)", "mark");
+    maxWidth = num("maxWidth", "Largura máxima da coluna (px)", 32);
+    widthRatio = num("widthRatio", "Largura da coluna (% do espaço)", 60);
+    radius = num("radius", "Arredondamento do topo (px)", 4);
+    highlightLast = toggle("highlightLast", "Destacar o último período", false);
+    polarity = dropdown("polarity", "Melhor quando (variação na dica)", POLARITY_ITEMS, 0);
+    sort = dropdown("sort", "Ordenar", SORT_ITEMS, 0);
+
+    name = "columns";
+    displayName = "Colunas";
+    slices: FormattingSettingsSlice[] = [
+        this.mode, this.legendMode, this.color, this.maxWidth, this.widthRatio, this.radius, this.highlightLast,
+        this.polarity, this.sort
+    ];
+}
+
+class ComparisonCard extends FormattingSettingsCard {
+    style = dropdown("style", "Estilo", COMPARISON_STYLE_ITEMS, 0);
+    color = pcolor("color", "Cor", "comparison");
+    width = num("width", "Espessura (px)", 2);
+    markers = toggle("markers", "Marcadores na linha", true);
+
+    name = "comparison";
+    displayName = "Comparação";
+    slices: FormattingSettingsSlice[] = [this.style, this.color, this.width, this.markers];
+}
+
+class LinesCard extends FormattingSettingsCard {
+    placement = dropdown("placement", "Posição", LINE_PLACE_ITEMS, 0);
+    bandHeight = num("bandHeight", "Altura da faixa (px)", 64);
+    labels = dropdown("labels", "Rótulos", LINE_LABEL_ITEMS, 0);
+    width = num("width", "Espessura (px)", 2);
+    markers = toggle("markers", "Marcadores", true);
+    showName = toggle("showName", "Nome da linha na faixa", true);
+
+    name = "lines";
+    displayName = "Linhas";
+    slices: FormattingSettingsSlice[] = [this.placement, this.bandHeight, this.labels, this.width, this.markers, this.showName];
+}
+
+class IndicatorsCard extends FormattingSettingsCard {
+    show = toggle("show", "Mostrar", true);
+    fontSize = num("fontSize", "Tamanho da fonte", 10);
+    color = pcolor("color", "Cor do texto", "muted");
+    background = pcolor("background", "Fundo da faixa", "panel");
+
+    name = "indicators";
+    displayName = "Indicadores";
+    slices: FormattingSettingsSlice[] = [this.show, this.fontSize, this.color, this.background];
+}
+
+class LabelsCard extends FormattingSettingsCard {
+    totals = toggle("totals", "Total em cima da coluna", true);
+    segments = toggle("segments", "Valor dentro das partes (quando couber)", false);
+    fontSize = num("fontSize", "Tamanho da fonte", 11);
+    color = pcolor("color", "Cor", "text");
+    units = dropdown("units", "Unidades de exibição", enumItems(...UNIT_ITEMS), 0);
+    decimals = num("decimals", "Casas decimais (−1 = do formato)", -1);
+
+    name = "labels";
+    displayName = "Rótulos de dados";
+    slices: FormattingSettingsSlice[] = [this.totals, this.segments, this.fontSize, this.color, this.units, this.decimals];
+}
+
+class XAxisCard extends FormattingSettingsCard {
+    fontSize = num("fontSize", "Tamanho da fonte", 10);
+    color = pcolor("color", "Cor", "muted");
+    groups = toggle("groups", "Nível de cima agrupado (ex.: ano)", true);
+
+    name = "xAxis";
+    displayName = "Eixo X";
+    slices: FormattingSettingsSlice[] = [this.fontSize, this.color, this.groups];
+}
+
+class YAxisCard extends FormattingSettingsCard {
+    show = toggle("show", "Mostrar", false);
+    grid = toggle("grid", "Linhas de grade", false);
+    fontSize = num("fontSize", "Tamanho da fonte", 10);
+    color = pcolor("color", "Cor", "muted");
+    gridColor = pcolor("gridColor", "Cor da grade", "grid");
+
+    name = "yAxis";
+    displayName = "Eixo Y";
+    slices: FormattingSettingsSlice[] = [this.show, this.grid, this.fontSize, this.color, this.gridColor];
+}
+
+class LegendCard extends FormattingSettingsCard {
+    show = toggle("show", "Mostrar (com 2 ou mais séries)", true);
+    position = dropdown("position", "Posição", LEGEND_POSITION_ITEMS, 0);
+    fontSize = num("fontSize", "Tamanho da fonte", 10);
+    color = pcolor("color", "Cor", "muted");
+
+    name = "legend";
+    displayName = "Legenda";
+    slices: FormattingSettingsSlice[] = [this.show, this.position, this.fontSize, this.color];
+}
+
+export class VisualFormattingSettingsModel extends FormattingSettingsModel {
+    generalCard = new GeneralCard();
+    headerCard = new HeaderCard();
+    modeCard = new ModeCard();
+    metricCard = new MetricCard();
+    columnsCard = new ColumnsCard();
+    comparisonCard = new ComparisonCard();
+    linesCard = new LinesCard();
+    indicatorsCard = new IndicatorsCard();
+    labelsCard = new LabelsCard();
+    xAxisCard = new XAxisCard();
+    yAxisCard = new YAxisCard();
+    legendCard = new LegendCard();
+
+    cards: Array<formattingSettings.Cards> = [
+        this.generalCard, this.headerCard, this.modeCard, this.metricCard, this.columnsCard, this.comparisonCard,
+        this.linesCard, this.indicatorsCard, this.labelsCard, this.xAxisCard, this.yAxisCard, this.legendCard
+    ];
+}
+
+export const enumValue = (slice: formattingSettings.ItemDropdown): string => String(slice.value?.value ?? "");
+
+/**
+ * Cores da paleta escolhida: cada cor que acompanha a paleta e não foi trocada no painel
+ * (sem valor salvo no relatório) assume a cor da paleta.
+ */
+export function applyPreset(model: VisualFormattingSettingsModel, objects: powerbi.DataViewObjects | undefined, preset: PresetColors): void {
+    for (const card of model.cards) {
+        const slices = card instanceof formattingSettings.CompositeCard
+            ? card.groups.reduce<FormattingSettingsSlice[]>((all, g) => all.concat(g.slices || []), [])
+            : (card as FormattingSettingsCard).slices || [];
+        for (const slice of slices) {
+            const key = PRESET_KEYS.get(slice);
+            if (key && objects?.[card.name]?.[slice.name] === undefined) {
+                (slice as formattingSettings.ColorPicker).value = { value: preset[key] as string };
+            }
+        }
+    }
+}

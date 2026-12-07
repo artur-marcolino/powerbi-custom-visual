@@ -1,0 +1,95 @@
+# Histórico Comparativo
+
+Um visual para **todo histórico por período** de um relatório: admissões mês a mês contra o ano anterior, desligamentos por tipo com o turnover, horas extras com a troca entre horas e valor pago, ausências com o "% abonado" embaixo de cada mês. Colunas por período, a **comparação** (linha tracejada, traço ou coluna clara atrás), **linhas numa faixa própria** acima das colunas, **indicadores** sob o eixo e os botões **Mensal / Acumulado**. Segue o padrão visual do repositório ([DESIGN.md](../../DESIGN.md)).
+
+O visual é genérico: nenhum nome de medida fica no código. A mesma instância serve para qualquer página, trocando só os campos.
+
+| Ano anterior tracejado, ano agrupado sob os meses | Legenda empilhada e turnover numa faixa própria |
+|---|---|
+| ![Admissões](docs/1-admissoes.png) | ![Legenda e linha](docs/2-legenda-e-linha.png) |
+
+| Seletor de métrica, traço e indicadores | Acumulado (recomeça a cada ano) |
+|---|---|
+| ![Seletor](docs/3-seletor-e-indicadores.png) | ![Acumulado](docs/4-acumulado.png) |
+
+| Coluna clara atrás e destaque do último mês | Duas medidas lado a lado | Paleta Cockpit |
+|---|---|---|
+| ![Coluna atrás](docs/5-coluna-atras-e-destaque.png) | ![Lado a lado](docs/6-lado-a-lado.png) | ![Cockpit](docs/7-paleta-cockpit.png) |
+
+## Como usar
+
+1. Baixe [`dist/historicoComparativo557F3AB3342944029C31C06AC584BFD7.1.0.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+2. Arraste os campos. **Eixo** e **Colunas** (ou **Linhas**) são obrigatórios.
+
+| Campo | Tipo | Comportamento |
+|---|---|---|
+| **Eixo (período)** | Agrupamento | Até 3 níveis. Com **Ano e Mês**, os meses ficam no eixo e o ano aparece agrupado embaixo; o acumulado recomeça a cada ano. Com uma coluna de data só, o acumulado recomeça na virada do ano da data. |
+| **Legenda** | Agrupamento | Opcional. Divide as colunas em partes (ex.: Voluntário / Involuntário), empilhadas ou lado a lado. Até 30 itens. |
+| **Colunas** | Medida | Uma ou mais. Sem Legenda, várias medidas ficam **empilhadas**, **lado a lado** ou **uma por vez** com o seletor de métrica no cabeçalho. Com Legenda, várias medidas sempre alternam pelo seletor. |
+| **Comparação** | Medida | Opcional (ex.: mesmo mês do ano anterior, meta). Pareada com Colunas **pela ordem**: no seletor, cada métrica mostra a sua comparação; lado a lado, cada comparação fica sobre a sua coluna; empilhado, a comparação vale para o total. |
+| **Linhas** | Medida | Opcional (ex.: Turnover %). Numa **faixa própria** acima das colunas, cada linha com a sua escala, sem eixo duplo. Pode ir para a escala das colunas quando a unidade é a mesma. |
+| **Indicadores** | Medida | Opcional. Uma faixa sob o eixo com o número de cada período (ex.: % abonado). Some no Acumulado. Medida de texto também serve. |
+| **Dicas de ferramenta** | Medidas | Entram na dica de cada período. A dica de ferramenta de página também funciona. |
+
+### Mensal e Acumulado
+
+- O botão **Acumulado** soma colunas e comparações período a período, recomeçando a cada ano (ou nunca, no card **Mensal / Acumulado**).
+- Linhas não acumulam (taxas, percentuais); ligue **Acumular também as linhas** se forem contagens.
+- **Ao abrir** escolhe o modo inicial. Desligando os botões, o visual fica fixo no modo escolhido.
+
+### Comparação
+
+| Estilo | Quando usar |
+|---|---|
+| **Linha tracejada** (padrão) | Ano anterior ao longo do tempo: mostra a tendência das duas séries. |
+| **Traço sobre a coluna** | Meta ou referência por período, sem sugerir continuidade. |
+| **Coluna clara atrás** | Quando o tamanho da comparação importa tanto quanto o do valor. |
+
+A dica mostra a **variação** contra a comparação (%, ou p.p. quando a medida é porcentagem), colorida pelo **Melhor quando** do card **Colunas** (ex.: menor é melhor em desligamentos).
+
+### Rótulos
+
+- **Total em cima da coluna** sempre que cabem; quando não cabem, só o último, o maior e o menor.
+- Rótulos das partes da pilha (desligados por padrão) só aparecem quando cabem dentro da parte.
+- As unidades seguem o maior valor do gráfico: `2.742`, `R$ 286 mil`, `R$ 2,97 Mi` (automático só a partir de 100 mil).
+
+## Modelo semântico e filtros
+
+- **Histórico com mês escolhido na segmentação:** se a segmentação de mês filtra o visual, o eixo fica com um mês só. Use uma tabela de período **desconectada** na segmentação e medidas que mostram os últimos 12 meses até a `[Data Ref]` (ver o [Guia do Cockpit](../../guias/cockpit.md)).
+- **Parâmetros de campo** funcionam no Eixo (ex.: Mês / Trimestre) e em Colunas.
+- O seletor de métrica troca a medida **dentro do visual**, sem filtrar o relatório. Para trocar a medida de vários visuais de uma vez, use um parâmetro de campo numa segmentação.
+- Ordenação por valor existe para eixos que não são tempo; com período, mantenha **Ordem do eixo**.
+
+## Interação e acessibilidade
+
+- Mouse sobre um período: faixa de destaque e dica com todas as séries, total, comparação e variação.
+- Clique filtra os outros visuais pelo período; com Legenda, clique numa parte filtra o período **e** o item. **Ctrl + clique** soma seleções; clique no fundo limpa. O que não está selecionado fica esmaecido.
+- Clique num item da **legenda** esconde ou mostra a série (só neste visual).
+- Botão direito abre o menu de contexto do Power BI (**Analisar**, **Drill through**).
+- **Teclado:** Tab entra no gráfico, setas percorrem os períodos (com a dica e o leitor de tela), Enter filtra (Ctrl + Enter soma), Esc sai. Botões e legenda funcionam com Tab e Enter.
+- **Muitos períodos:** rolagem horizontal, abrindo no período mais recente.
+- **Alto contraste:** só as cores do sistema; partes da pilha alternam cheio e vazado.
+
+## Formatação
+
+- **Geral:** paleta (Padrão, Cockpit, tema do relatório), fonte, cores de texto, fundo, margem, borda, arredondamento, sombra.
+- **Cabeçalho:** título, tamanho, negrito, maiúsculas, cor.
+- **Mensal / Acumulado:** mostrar os botões, modo ao abrir, textos, recomeçar o acumulado, acumular as linhas, cores dos botões.
+- **Seletor de métrica:** botões ou lista suspensa (automático: botões até 4 métricas).
+- **Colunas:** várias medidas (empilhadas / lado a lado / uma por vez), itens da legenda, cor, largura máxima (padrão 32 px), arredondamento do topo, destaque do último período, melhor quando, ordenação.
+- **Cores das séries:** uma cor por item da legenda ou medida, linhas e comparações extras.
+- **Comparação:** estilo, cor, espessura, marcadores.
+- **Linhas:** faixa própria ou mesma escala, altura da faixa, rótulos, espessura, marcadores.
+- **Indicadores, Rótulos de dados, Eixo X, Eixo Y** (desligado por padrão: os rótulos já dão os números), **Legenda**.
+
+## Desenvolvimento
+
+O código compartilhado (variações, paletas, números, controles, dica de ferramenta, seleção, teclado) fica em [`../common`](../common/). O `npm install` deste visual instala também as dependências do `common`.
+
+```bash
+npm install
+npm test            # testes do modelo de dados (Jest)
+npm run lint        # ESLint (este visual e o common)
+npx tsc --noEmit -p .
+npm run package     # gera dist/*.pbiviz
+```

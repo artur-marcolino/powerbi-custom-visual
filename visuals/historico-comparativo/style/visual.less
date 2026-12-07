@@ -1,0 +1,173 @@
+// Visual "Histórico Comparativo". Padrão visual do repositório (DESIGN.md);
+// cores e tamanhos vêm do painel de formatação (aplicados em src/render.ts).
+
+@import "../../common/style/common.less";
+@import "../../common/style/controls.less";
+
+.hc-root {
+    padding: 1px;
+}
+
+.hc-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.hc-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    min-width: 0;
+}
+
+.hc-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hc-controls {
+    flex: 0 1 auto;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-left: auto;
+    min-width: 0;
+}
+
+.hc-legend {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 4px;
+    min-width: 0;
+}
+
+.hc-leg-item {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 220px;
+    margin: 0;
+    padding: 3px 8px 3px 4px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+.hc-leg-item:hover {
+    background: rgba(0, 0, 0, .05);
+}
+
+.hc-leg-item:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+}
+
+.hc-leg-item svg {
+    flex: 0 0 auto;
+}
+
+.hc-leg-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hc-leg-item.hc-off .hc-leg-text {
+    opacity: .5;
+    text-decoration: line-through;
+}
+
+.hc-body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.hc-chart {
+    position: absolute;
+    inset: 0;
+}
+
+.hc-gutter {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
+    overflow: visible;
+}
+
+.hc-scroller {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    overflow-y: hidden;
+}
+
+.hc-scroller:focus {
+    outline: none;
+}
+
+.hc-scroller:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+    border-radius: 6px;
+}
+
+.hc-svg {
+    display: block;
+    overflow: visible;
+}
+
+.hc-hit {
+    cursor: pointer;
+}
+
+.hc-overlay {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.hc-band-name {
+    position: absolute;
+    left: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.2;
+}
+
+.hc-band-dot {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}

@@ -1,0 +1,508 @@
+"use strict";
+
+import powerbi from "powerbi-visuals-api";
+import { FormattingSettingsService, formattingSettings } from "powerbi-visuals-utils-formattingmodel";
+import "./../style/visual.less";
+
+import { contrastColors, themeColor } from "../../common/src/colors";
+import { labelOf } from "../../common/src/format";
+import { Strings, createStrings } from "../../common/src/i18n";
+import { fixedText, numberText, percentText } from "../../common/src/numbers";
+import { PADRAO, PresetColors, presetColors } from "../../common/src/presets";
+import { SelectionHelper } from "../../common/src/selection";
+import { TooltipHelper } from "../../common/src/tooltip";
+import { Polarity, computeDelta, directionOf, isPercentFormat, toneOf } from "../../common/src/variation";
+import { HcConfig, HcContext, HcRenderer, NumText } from "./render";
+import { VisualFormattingSettingsModel, applyPreset, enumValue } from "./settings";
+import {
+    ColumnMode, HcData, HcView, LegendMode, MAX_CATEGORIES, MAX_MEMBERS, ResetMode, Series, SortMode, buildView, readMatrix
+} from "./viewModel";
+
+import VisualConstructorOptions = powerbi.extensibility.visual.VisualConstructorOptions;
+import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
+import IVisual = powerbi.extensibility.visual.IVisual;
+import IVisualHost = powerbi.extensibility.visual.IVisualHost;
+import IVisualEventService = powerbi.extensibility.IVisualEventService;
+import ISelectionId = powerbi.visuals.ISelectionId;
+import DataView = powerbi.DataView;
+import DataViewMetadataColumn = powerbi.DataViewMetadataColumn;
+
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, isFinite(v) ? v : lo));
+
+function fillOf(objects: powerbi.DataViewObjects | undefined): string | undefined {
+    const fill = objects?.["seriesColors"]?.["fill"] as powerbi.Fill | undefined;
+    return fill?.solid?.color || undefined;
+}
+
+export class Visual implements IVisual {
+    private host: IVisualHost;
+    private events: IVisualEventService;
+    private strings: Strings;
+    private formattingSettings: VisualFormattingSettingsModel;
+    private formattingSettingsService: FormattingSettingsService;
+    private renderer: HcRenderer;
+    private selection: SelectionHelper;
+    private preset: PresetColors = PADRAO;
+    private locale = "pt-BR";
+    private dataView: DataView | undefined;
+    private data: HcData | undefined;
+    private view: HcView | undefined;
+    private viewport = { width: 0, height: 0 };
+
+    // Estado da tela (não salvo no relatório): séries escondidas pela legenda, métrica e modo.
+    private hidden = new Set<string>();
+    private metric = 0;
+    private cumulative = false;
+    private startSetting = "";
+
+    private categoryIds: ISelectionId[] = [];
+    private segmentIds = new Map<string, ISelectionId>();
+
+    constructor(options: VisualConstructorOptions) {
+        this.host = options.host;
+        this.events = options.host.eventService;
+        this.strings = createStrings(this.host);
+        this.formattingSettingsService = new FormattingSettingsService(this.host.createLocalizationManager());
+        this.formattingSettings = new VisualFormattingSettingsModel();
+        this.renderer = new HcRenderer(options.element, new TooltipHelper(this.host.tooltipService), this.strings);
+        this.selection = new SelectionHelper(this.host, () => this.draw());
+        this.selection.bindBackground(this.renderer.element,
+            target => !!(target as HTMLElement).closest?.(".hc-hit, .hc-leg-item, .cv-seg, .cv-select"));
+    }
+
+    public update(options: VisualUpdateOptions): void {
+        this.events?.renderingStarted(options);
+        try {
+            this.viewport = { width: options.viewport.width, height: options.viewport.height };
+            const dataView = options.dataViews?.[0];
+            const dataChanged = (options.type & powerbi.VisualUpdateType.Data) !== 0 || dataView !== this.dataView || !this.data;
+            if (dataChanged) {
+                this.dataView = dataView;
+                this.formattingSettings = this.formattingSettingsService.populateFormattingSettingsModel(VisualFormattingSettingsModel, dataView);
+                this.preset = this.resolvePreset();
+                applyPreset(this.formattingSettings, dataView?.metadata?.objects, this.preset);
+                this.locale = this.host.locale || "pt-BR";
+                const start = enumValue(this.formattingSettings.modeCard.start);
+                if (start !== this.startSetting) {
+                    this.startSetting = start;
+                    this.cumulative = start === "cumulative";
+                }
+                if (!this.formattingSettings.modeCard.show.value) {
+                    this.cumulative = this.startSetting === "cumulative";
+                }
+                const locale = this.locale;
+                const blank = this.strings("Blank");
+                const result = readMatrix(dataView?.matrix, (value, source) => labelOf(value, this.formatOf(source), locale, blank));
+                this.data = result.data;
+                this.buildIds();
+                if (!this.data) {
+                    const names: Record<string, string> = { axis: this.strings("Role_Axis"), columns: this.strings("Role_Columns") };
+                    this.renderer.renderEmpty(this.strings("Visual_Name"), result.missing.map(m => names[m] || m));
+                    this.events?.renderingFinished(options);
+                    return;
+                }
+            }
+            this.draw();
+            this.events?.renderingFinished(options);
+        } catch (e) {
+            this.events?.renderingFailed(options, e instanceof Error ? e.message : String(e));
+        }
+    }
+
+    /** Formato do campo: o do nível da matriz ou, se faltar, o da coluna nos metadados (ex.: data abreviada). */
+    private formatOf(source: DataViewMetadataColumn | undefined): string | undefined {
+        if (!source) {
+            return undefined;
+        }
+        if (source.format) {
+            return source.format;
+        }
+        return this.dataView?.metadata?.columns?.find(c => c.queryName === source.queryName && !!c.format)?.format;
+    }
+
+    private resolvePreset(): PresetColors {
+        const name = enumValue(this.formattingSettings.generalCard.preset);
+        if (name !== "tema") {
+            return presetColors(name);
+        }
+        const palette = this.host.colorPalette;
+        const series = PADRAO.series.map((fallback, i) => themeColor(palette, "hc:" + i, fallback));
+        return { ...PADRAO, mark: series[0], spark: series[0], accent: series[0], series };
+    }
+
+    private buildIds(): void {
+        this.categoryIds = [];
+        this.segmentIds.clear();
+        const matrix = this.dataView?.matrix;
+        if (!this.data || !matrix) {
+            return;
+        }
+        const rowLevels = matrix.rows?.levels || [];
+        this.categoryIds = this.data.categories.map(c => this.host.createSelectionIdBuilder().withMatrixNode(c.node, rowLevels).createSelectionId() as ISelectionId);
+    }
+
+    private segmentId(index: number, series: Series): ISelectionId {
+        const member = series.member;
+        const matrix = this.dataView?.matrix;
+        if (!member || !matrix || !this.data) {
+            return this.categoryIds[index];
+        }
+        const key = index + "|" + member.index;
+        let id = this.segmentIds.get(key);
+        if (!id) {
+            id = this.host.createSelectionIdBuilder()
+                .withMatrixNode(this.data.categories[index].node, matrix.rows?.levels || [])
+                .withMatrixNode(member.node, matrix.columns?.levels || [])
+                .createSelectionId() as ISelectionId;
+            this.segmentIds.set(key, id);
+        }
+        return id;
+    }
+
+    private viewOptions(): Parameters<typeof buildView>[1] {
+        const s = this.formattingSettings;
+        return {
+            columnMode: enumValue(s.columnsCard.mode) as ColumnMode,
+            legendMode: enumValue(s.columnsCard.legendMode) as LegendMode,
+            metric: this.metric,
+            cumulative: this.cumulative,
+            reset: enumValue(s.modeCard.reset) as ResetMode,
+            accumulateLines: s.modeCard.accumulateLines.value,
+            hidden: this.hidden,
+            sort: enumValue(s.columnsCard.sort) as SortMode
+        };
+    }
+
+    /** Desenha de novo com o estado atual (legenda, métrica, modo, seleção). */
+    private draw(): void {
+        const data = this.data;
+        if (!data) {
+            return;
+        }
+        const view = buildView(data, this.viewOptions());
+        this.view = view;
+        this.metric = view.metric;
+        const notes: string[] = [];
+        if (data.truncated.categories) {
+            notes.push(this.strings("Note_TruncatedCategories", MAX_CATEGORIES));
+        }
+        if (data.truncated.members) {
+            notes.push(this.strings("Note_TruncatedMembers", MAX_MEMBERS));
+        }
+        this.renderer.render(this.context(data, view), this.viewport.width, this.viewport.height, notes);
+    }
+
+    // ------------------------------------------------------------- cores e números
+
+    /** Cores das colunas em uso (para as linhas não repetirem). */
+    private columnColors(data: HcData, view: HcView): string[] {
+        if (this.singleColumn(data, view)) {
+            return [this.formattingSettings.columnsCard.color.value.value];
+        }
+        return data.columns.filter(s => s.metric === view.metric || !data.hasLegend).map(s => this.savedOrPalette(s, s.member ? s.member.index : s.metric, this.columnPalette(data)));
+    }
+
+    /** Cores das colunas: a paleta sem a cor da comparação (ex.: verde no Cockpit), para não confundir as duas. */
+    private columnPalette(data: HcData): string[] {
+        if (!data.comparisons.length) {
+            return this.preset.series;
+        }
+        const comparison = this.formattingSettings.comparisonCard.color.value.value.toLowerCase();
+        const rest = this.preset.series.filter(c => c.toLowerCase() !== comparison);
+        return rest.length ? rest : this.preset.series;
+    }
+
+    private singleColumn(data: HcData, view: HcView): boolean {
+        return !data.hasLegend && (data.metrics.length <= 1 || view.switchable.length > 1);
+    }
+
+    private savedColor(series: Series): string | undefined {
+        if (series.member) {
+            return fillOf(series.member.node.objects);
+        }
+        const meta = this.dataView?.metadata?.columns?.find(c => c.queryName === series.source.queryName);
+        return fillOf(series.source.objects) || fillOf(meta?.objects);
+    }
+
+    private savedOrPalette(series: Series, position: number, palette: string[]): string {
+        return this.savedColor(series) || palette[((position % palette.length) + palette.length) % palette.length];
+    }
+
+    /** Paleta das linhas e das comparações extras: as cores da série que não estão nas colunas nem na comparação. */
+    private otherPalette(data: HcData, view: HcView): string[] {
+        const used = new Set(this.columnColors(data, view).concat(this.formattingSettings.comparisonCard.color.value.value).map(c => c.toLowerCase()));
+        const rest = this.preset.series.filter(c => !used.has(c.toLowerCase()));
+        return rest.length ? rest : this.preset.series;
+    }
+
+    private colorOf(data: HcData, view: HcView, series: Series, kind: "column" | "comparison" | "line", position: number): string {
+        const s = this.formattingSettings;
+        if (kind === "column") {
+            return this.singleColumn(data, view) ? s.columnsCard.color.value.value : this.savedOrPalette(series, position, this.columnPalette(data));
+        }
+        if (kind === "comparison") {
+            // Lado a lado, cada comparação fica sobre a sua coluna: todas com a cor da Comparação.
+            const ownColumns = view.comparisons.length > 0 && view.comparisons.every(c => c.target >= 0);
+            if (position === 0 || ownColumns) {
+                return s.comparisonCard.color.value.value;
+            }
+            const other = this.otherPalette(data, view);
+            return this.savedOrPalette(series, other.length - position, other);
+        }
+        return this.savedOrPalette(series, position, this.otherPalette(data, view));
+    }
+
+    private context(data: HcData, view: HcView): HcContext {
+        const s = this.formattingSettings;
+        const locale = this.locale;
+        const units = enumValue(s.labelsCard.units);
+        const decimals = Math.round(s.labelsCard.decimals.value);
+        // Rótulos das colunas e comparações com a mesma unidade (a do maior valor do gráfico).
+        let chartMax = 0;
+        for (const t of view.totals) {
+            for (const v of t) {
+                chartMax = Math.max(chartMax, Math.abs(v ?? 0));
+            }
+        }
+        for (const c of view.comparisons) {
+            for (const v of c.values) {
+                chartMax = Math.max(chartMax, Math.abs(v ?? 0));
+            }
+        }
+        const labelCache = new Map<string, NumText>();
+        const exactCache = new Map<string, NumText>();
+        const pct = percentText(locale, 1);
+        const pts = fixedText(locale, 1);
+        const polarity = enumValue(s.columnsCard.polarity) as Polarity;
+        return {
+            data,
+            view,
+            cfg: this.config(),
+            strings: this.strings,
+            cumulative: this.cumulative,
+            colorOf: (series, kind, position) => this.colorOf(data, view, series, kind, position),
+            labelText: series => {
+                let f = labelCache.get(series.key);
+                if (!f) {
+                    const own = view.lines.find(l => l.series === series)?.values ?? series.values;
+                    const basis = series.kind === "column" || series.kind === "comparison"
+                        ? chartMax : own.reduce<number>((m, v) => Math.max(m, Math.abs(v ?? 0)), 0);
+                    const fmt = numberText(series.source.format, units, decimals, locale, basis);
+                    f = v => fmt(v);
+                    labelCache.set(series.key, f);
+                }
+                return f;
+            },
+            exactText: series => {
+                let f = exactCache.get(series.key);
+                if (!f) {
+                    const fmt = numberText(series.source.format, "none", -1, locale, undefined, "—");
+                    f = v => fmt(v);
+                    exactCache.set(series.key, f);
+                }
+                return f;
+            },
+            delta: (series, current, base) => {
+                const percentMeasure = isPercentFormat(series.source.format);
+                const d = computeDelta(current, base, percentMeasure ? "pts" : "pct", percentMeasure);
+                if (d === null) {
+                    return null;
+                }
+                const direction = directionOf(d);
+                const sign = direction > 0 ? "+" : direction < 0 ? "−" : "";
+                const magnitude = Math.abs(d);
+                return { text: sign + (percentMeasure ? pts(magnitude) + " p.p." : pct(magnitude)), tone: toneOf(direction, polarity) };
+            },
+            categoryId: index => this.categoryIds[index],
+            segmentId: (index, series) => this.segmentId(index, series),
+            isSelected: id => this.selection.isSelected(id),
+            hasSelection: this.selection.hasSelection,
+            select: (ids, multi) => this.selection.select(ids, multi),
+            contextMenu: (id, e) => this.selection.contextMenu(id, e),
+            toggleSeries: key => {
+                if (this.hidden.has(key)) {
+                    this.hidden.delete(key);
+                } else {
+                    this.hidden.add(key);
+                }
+                this.draw();
+            },
+            setMetric: metric => {
+                this.metric = metric;
+                this.draw();
+            },
+            setCumulative: on => {
+                this.cumulative = on;
+                this.draw();
+            }
+        };
+    }
+
+    private config(): HcConfig {
+        const s = this.formattingSettings;
+        const g = s.generalCard;
+        const style = enumValue(s.metricCard.style);
+        return {
+            font: g.fontFamily.value,
+            text: g.textColor.value.value,
+            muted: g.mutedColor.value.value,
+            panel: this.preset.panel,
+            card: {
+                background: g.background.value.value,
+                padding: clamp(g.padding.value, 0, 80),
+                radius: clamp(g.radius.value, 0, 60),
+                borderWidth: clamp(g.borderWidth.value, 0, 10),
+                borderColor: g.borderColor.value.value,
+                shadow: g.shadow.value
+            },
+            header: {
+                text: s.headerCard.text.value || "",
+                fontSize: clamp(s.headerCard.fontSize.value, 6, 40),
+                bold: s.headerCard.bold.value,
+                uppercase: s.headerCard.uppercase.value,
+                color: s.headerCard.color.value.value
+            },
+            mode: {
+                show: s.modeCard.show.value,
+                monthlyText: s.modeCard.monthlyText.value || "",
+                cumulativeText: s.modeCard.cumulativeText.value || "",
+                fontSize: clamp(s.modeCard.fontSize.value, 6, 30),
+                background: s.modeCard.background.value.value,
+                activeBackground: s.modeCard.activeBackground.value.value,
+                activeColor: s.modeCard.activeColor.value.value
+            },
+            metric: { style: (style === "buttons" || style === "dropdown" ? style : "auto"), label: s.metricCard.label.value || "" },
+            columns: {
+                maxWidth: clamp(s.columnsCard.maxWidth.value, 2, 400),
+                ratio: clamp(s.columnsCard.widthRatio.value, 5, 100) / 100,
+                radius: clamp(s.columnsCard.radius.value, 0, 40),
+                highlightLast: s.columnsCard.highlightLast.value
+            },
+            comparison: {
+                style: enumValue(s.comparisonCard.style) as HcConfig["comparison"]["style"],
+                width: clamp(s.comparisonCard.width.value, 0.5, 10),
+                markers: s.comparisonCard.markers.value
+            },
+            lines: {
+                placement: enumValue(s.linesCard.placement) === "same" ? "same" : "band",
+                bandHeight: clamp(s.linesCard.bandHeight.value, 24, 600),
+                labels: enumValue(s.linesCard.labels) as HcConfig["lines"]["labels"],
+                width: clamp(s.linesCard.width.value, 0.5, 10),
+                markers: s.linesCard.markers.value,
+                showName: s.linesCard.showName.value
+            },
+            indicators: {
+                show: s.indicatorsCard.show.value,
+                fontSize: clamp(s.indicatorsCard.fontSize.value, 6, 30),
+                color: s.indicatorsCard.color.value.value,
+                background: s.indicatorsCard.background.value.value
+            },
+            labels: {
+                totals: s.labelsCard.totals.value,
+                segments: s.labelsCard.segments.value,
+                fontSize: clamp(s.labelsCard.fontSize.value, 6, 30),
+                color: s.labelsCard.color.value.value
+            },
+            xAxis: { fontSize: clamp(s.xAxisCard.fontSize.value, 6, 30), color: s.xAxisCard.color.value.value, groups: s.xAxisCard.groups.value },
+            yAxis: {
+                show: s.yAxisCard.show.value,
+                grid: s.yAxisCard.grid.value,
+                fontSize: clamp(s.yAxisCard.fontSize.value, 6, 30),
+                color: s.yAxisCard.color.value.value,
+                gridColor: s.yAxisCard.gridColor.value.value
+            },
+            legend: {
+                show: s.legendCard.show.value,
+                top: enumValue(s.legendCard.position) !== "bottom",
+                fontSize: clamp(s.legendCard.fontSize.value, 6, 30),
+                color: s.legendCard.color.value.value
+            },
+            hc: contrastColors(this.host.colorPalette)
+        };
+    }
+
+    // ------------------------------------------------------------- painel de formatação
+
+    public getFormattingModel(): powerbi.visuals.FormattingModel {
+        const s = this.formattingSettings;
+        const data = this.data;
+        const view = this.view;
+        const hasLegend = !!data?.hasLegend;
+        const metrics = data?.metrics.length ?? 0;
+        s.metricCard.visible = !!view && view.switchable.length > 1;
+        s.columnsCard.mode.visible = !hasLegend && metrics > 1;
+        s.columnsCard.legendMode.visible = hasLegend;
+        s.columnsCard.color.visible = !data || !view || this.singleColumn(data, view);
+        s.comparisonCard.visible = !!data?.comparisons.length;
+        s.comparisonCard.markers.visible = enumValue(s.comparisonCard.style) === "line";
+        s.linesCard.visible = !!data?.lines.length;
+        s.linesCard.bandHeight.visible = s.linesCard.showName.visible = enumValue(s.linesCard.placement) !== "same";
+        s.indicatorsCard.visible = !!data?.indicators.length;
+        s.modeCard.monthlyText.visible = s.modeCard.cumulativeText.visible = s.modeCard.fontSize.visible =
+            s.modeCard.background.visible = s.modeCard.activeBackground.visible = s.modeCard.activeColor.visible = s.modeCard.show.value;
+        s.yAxisCard.gridColor.visible = s.yAxisCard.grid.value;
+
+        const cards = s.cards.slice();
+        const colors = data && view ? this.seriesColorsCard(data, view) : undefined;
+        if (colors) {
+            const at = cards.indexOf(s.columnsCard) + 1;
+            s.cards = [...cards.slice(0, at), colors, ...cards.slice(at)];
+        }
+        const model = this.formattingSettingsService.buildFormattingModel(s);
+        s.cards = cards;
+        return model;
+    }
+
+    /** Uma cor por série: itens da legenda (ou medidas lado a lado), linhas e comparações extras. */
+    private seriesColorsCard(data: HcData, view: HcView): formattingSettings.SimpleCard | undefined {
+        const matrix = this.dataView?.matrix;
+        const slices: formattingSettings.ColorPicker[] = [];
+        const metadataSelector = (source: DataViewMetadataColumn): powerbi.data.Selector => ({ metadata: source.queryName || source.displayName });
+        if (!this.singleColumn(data, view)) {
+            if (data.hasLegend) {
+                for (const member of data.members) {
+                    const series = data.columns.find(c => c.member === member);
+                    if (!series) {
+                        continue;
+                    }
+                    const selector = this.host.createSelectionIdBuilder().withMatrixNode(member.node, matrix?.columns?.levels || []).createSelectionId().getSelector();
+                    slices.push(new formattingSettings.ColorPicker({
+                        name: "fill", displayName: member.label,
+                        value: { value: this.colorOf(data, view, series, "column", member.index) }, selector
+                    }));
+                }
+            } else {
+                for (const series of data.columns) {
+                    slices.push(new formattingSettings.ColorPicker({
+                        name: "fill", displayName: series.name,
+                        value: { value: this.colorOf(data, view, series, "column", series.metric) }, selector: metadataSelector(series.source)
+                    }));
+                }
+            }
+        }
+        data.comparisons.forEach((series, k) => {
+            if (k > 0) {
+                slices.push(new formattingSettings.ColorPicker({
+                    name: "fill", displayName: series.name,
+                    value: { value: this.colorOf(data, view, series, "comparison", k) }, selector: metadataSelector(series.source)
+                }));
+            }
+        });
+        for (const series of data.lines) {
+            slices.push(new formattingSettings.ColorPicker({
+                name: "fill", displayName: series.name,
+                value: { value: this.colorOf(data, view, series, "line", series.metric) }, selector: metadataSelector(series.source)
+            }));
+        }
+        if (!slices.length) {
+            return undefined;
+        }
+        const title = this.strings("Card_SeriesColors");
+        class SeriesColorsCard extends formattingSettings.SimpleCard {
+            name = "seriesColors";
+            displayName = title;
+            slices = slices;
+        }
+        return new SeriesColorsCard();
+    }
+}
