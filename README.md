@@ -27,11 +27,18 @@ Coleção de **visuais personalizados para Power BI**, feitos em TypeScript + HT
 | [**Matriz Diagnóstica**](visuals/matriz-diagnostica/) | Matriz como a nativa, feita para explorar padrões (ex.: turnover) com linhas e colunas escolhidas por parâmetro de campo: mapa de calor contra uma referência (total geral, mediana, faixa típica, média da própria linha ou metas, mesmo que só algumas diretorias tenham meta) e botão ⓘ que explica o cálculo, nº de saídas entre parênteses (24,2% (18)), base mínima (amostra pequena), pontos de atenção clicáveis, filtro "acima da referência", tendência, pesquisa e ordenação por clique. | [`.pbiviz`](https://artur-marcolino.github.io/powerbi-custom-visual/downloads/matriz-diagnostica.pbiviz) |
 | [**Barras com Comparação**](visuals/barras-comparacao/) | Barras por categoria com marcadores de comparação (ano anterior, meta), linha de referência, cor por regra (acima/abaixo, sinalizador, gradiente) e barras de baixa confiança hachuradas. Vertical, horizontal ou modo cartão. | [`.pbiviz`](https://artur-marcolino.github.io/powerbi-custom-visual/downloads/barras-comparacao.pbiviz) |
 | [**Curvas com Incerteza**](visuals/curvas-incerteza/) | Curvas por coorte (ou qualquer eixo ordenado) em degrau, reta ou suave, com faixa de intervalo, trechos de baixa confiança tracejados, janelas destacadas, marcos com tabela e referência. | [`.pbiviz`](https://artur-marcolino.github.io/powerbi-custom-visual/downloads/curvas-incerteza.pbiviz) |
+| [**Painel de KPIs**](visuals/painel-kpi/) | Os números de destaque de qualquer página: um bloco por medida com nome, número, linha de detalhe e pílulas de variação (%, diferença, p.p.) coloridas pelo sentido de melhor. Com um eixo de meses, cada bloco ganha um minigráfico; tem medidor de faixas (NPS), título dinâmico e paleta Cockpit. | [`.pbiviz`](https://artur-marcolino.github.io/powerbi-custom-visual/downloads/painel-kpi.pbiviz) |
+| [**Histórico Comparativo**](visuals/historico-comparativo/) | Colunas por período contra o ano anterior ou a meta (linha tracejada, traço ou coluna atrás), legenda empilhada ou lado a lado, linhas como turnover numa faixa própria (sem eixo duplo), indicadores sob o eixo, seletor de métrica e botões Mensal / Acumulado. | [`.pbiviz`](https://artur-marcolino.github.io/powerbi-custom-visual/downloads/historico-comparativo.pbiviz) |
+| [**Mapa de Calor**](visuals/mapa-calor/) | Tabela de linhas × períodos com cor pela intensidade (escala perceptual, divergente com negativos), coluna de total com barras, colunas de resumo com variação, grupos que abrem e fecham, ordenação ao clicar, várias medidas lado a lado ou uma por vez e cabeçalho fixo ao rolar. | [`.pbiviz`](https://artur-marcolino.github.io/powerbi-custom-visual/downloads/mapa-calor.pbiviz) |
 
 <p align="center">
   <img src="visuals/filtro-popup/docs/1-fechado.png" width="300" alt="Botão Abrir Filtros">
   <img src="visuals/filtro-popup/docs/3-aninhado.png" width="300" alt="Pop-up com filtros aninhados">
 </p>
+
+## Cockpit de Operações e Estruturas
+
+O **Painel de KPIs**, o **Histórico Comparativo** e o **Mapa de Calor** foram feitos juntos para montar todas as páginas de um cockpit de RH (admissão, efetivação, estruturas, desligamentos, certificações, folha, exames, licenças e horas extras) com **três visuais só**, trocando os campos. O [Guia do Cockpit](guias/cockpit.md) mostra qual visual usar em cada página, o modelo semântico (tabela de período desconectada, `[Data Ref]`, medidas de janela e de comparação) e como os filtros e parâmetros interagem.
 
 ## Como importar um visual no Power BI
 
@@ -67,6 +74,9 @@ powerbi-custom-visual/
 │   ├── matriz-diagnostica/
 │   ├── barras-comparacao/
 │   ├── curvas-incerteza/
+│   ├── painel-kpi/
+│   ├── historico-comparativo/
+│   ├── mapa-calor/
 │   ├── common/              # código compartilhado pelos visuais de gráfico (não é um visual)
 │   └── <visual>/
 │       ├── src/             # código TypeScript
@@ -77,6 +87,7 @@ powerbi-custom-visual/
 │       ├── capabilities.json
 │       ├── pbiviz.json
 │       └── README.md
+├── guias/                   # guias de montagem (ex.: Cockpit de Operações e Estruturas)
 ├── site/                    # página de download (GitHub Pages) e página de exportação (site/exportar)
 ├── DESIGN.md                # padrão visual (cores, formas, opções) para todos os visuais
 └── .github/workflows/       # build de todos os visuais + publicação do site

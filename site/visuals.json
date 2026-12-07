@@ -350,5 +350,63 @@
       "3-previsao.png",
       "4-serie-destaque.png"
     ]
+  },
+  {
+    "id": "painel-kpi",
+    "name": "Painel de KPIs",
+    "summary": "Os números de destaque de qualquer página: um bloco por medida, com pílulas de variação coloridas pelo sentido de melhor e minigráfico.",
+    "features": [
+      "Um bloco por medida (até 12), em grade ou lista, com linha de detalhe",
+      "Pílulas de variação (%, diferença, p.p.) com texto dinâmico (ex.: vs out/26)",
+      "Minigráfico com eixo de meses e medidor de faixas (ex.: NPS)",
+      "Paletas Padrão e Cockpit, título dinâmico, teclado e alto contraste"
+    ],
+    "cover": "1-admissao.png",
+    "images": [
+      "2-minigraficos.png",
+      "3-nps-medidor.png",
+      "4-lista-vertical.png",
+      "5-paleta-cockpit.png"
+    ]
+  },
+  {
+    "id": "historico-comparativo",
+    "name": "Histórico Comparativo",
+    "summary": "Todo histórico por período: colunas contra o ano anterior ou a meta, linhas numa faixa própria e os botões Mensal / Acumulado.",
+    "features": [
+      "Comparação em linha tracejada, traço ou coluna clara atrás",
+      "Legenda empilhada ou lado a lado e seletor de métrica no cabeçalho",
+      "Linhas (ex.: turnover) numa faixa própria, sem eixo duplo, e indicadores sob o eixo",
+      "Acumulado que recomeça a cada ano, drill through e dica de página"
+    ],
+    "cover": "1-admissoes.png",
+    "images": [
+      "2-legenda-e-linha.png",
+      "3-seletor-e-indicadores.png",
+      "4-acumulado.png",
+      "5-coluna-atras-e-destaque.png",
+      "6-lado-a-lado.png",
+      "7-paleta-cockpit.png"
+    ]
+  },
+  {
+    "id": "mapa-calor",
+    "name": "Mapa de Calor",
+    "summary": "Tabela de linhas × períodos com cor pela intensidade, coluna de total com barras e colunas de resumo com variação.",
+    "features": [
+      "Escala de cor perceptual por tabela, linha ou coluna; divergente com negativos",
+      "Grupos que abrem e fecham (ex.: Diretoria › Área) e ordenação ao clicar no título",
+      "Várias medidas lado a lado ou uma por vez, com estilo e cor por medida",
+      "Cabeçalho e total fixos ao rolar, teclado, drill through e alto contraste"
+    ],
+    "cover": "1-horas-extras.png",
+    "images": [
+      "2-hierarquia.png",
+      "3-medidas-como-colunas.png",
+      "4-divergente.png",
+      "5-ordenar-e-dica.png",
+      "6-lado-a-lado.png",
+      "7-paleta-cockpit.png"
+    ]
   }
 ]
