@@ -408,5 +408,26 @@
       "6-lado-a-lado.png",
       "7-paleta-cockpit.png"
     ]
+  },
+  {
+    "id": "nps",
+    "name": "Painel de NPS",
+    "summary": "NPS completo a partir da coluna de nota: medidor em arco com faixas e meta, composição, distribuição das notas, tendência com margem de erro e comparações.",
+    "features": [
+      "Calcula o NPS pela Nota (0 a 10) + Respostas, por promotores e detratores ou usa uma medida pronta",
+      "Medidor em arco ou faixa com o progresso na cor da faixa, régua das faixas, meta e trilha da variação",
+      "Detratores · neutros · promotores com a conta que fecha, distribuição das notas e margem de erro (95%)",
+      "Tendência mês a mês, pílulas de comparação, filtro por mês, grupo ou nota, teclado e alto contraste"
+    ],
+    "cover": "1-cartao-completo.png",
+    "images": [
+      "2-largo.png",
+      "3-faixa-compacta.png",
+      "4-percentuais.png",
+      "5-poucas-respostas.png",
+      "6-dica-tendencia.png",
+      "7-modo-faixas.png",
+      "8-paleta-cockpit.png"
+    ]
   }
 ]

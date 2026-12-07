@@ -1,0 +1,387 @@
+// Visual "Painel de NPS". Padrão visual do repositório (DESIGN.md);
+// cores e tamanhos vêm do painel de formatação (aplicados em src/render.ts).
+
+@import "../../common/style/common.less";
+
+@np-primary: #6CBEEB;
+@np-text: #0F2B45;
+@np-panel: #F1F8FD;
+
+.np-root {
+    padding: 1px;
+    outline: none;
+
+    &:focus-visible .np-card {
+        box-shadow: 0 0 0 2px @np-primary;
+    }
+}
+
+.np-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.np-shadow {
+    box-shadow: 0 1px 2px rgba(15, 43, 69, .08), 0 4px 14px rgba(15, 43, 69, .06);
+}
+
+.np-accent {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+}
+
+.np-title {
+    flex: 0 0 auto;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.np-body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    // Nada passa por cima do rodapé (com folga para o anel de foco e a sombra do marcador).
+    overflow: clip;
+    overflow-clip-margin: 6px;
+
+    &.np-centered {
+        justify-content: center;
+    }
+
+    &.np-wide {
+        flex-direction: row;
+        align-items: stretch;
+    }
+}
+
+.np-main {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+}
+
+.np-divider {
+    flex: 0 0 1px;
+    align-self: stretch;
+}
+
+.np-side {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.np-gauge {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.np-svg {
+    display: block;
+    overflow: visible;
+
+    text {
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.np-center {
+    position: absolute;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: auto;
+    line-height: 1;
+}
+
+.np-caption {
+    font-size: 11px;
+    line-height: 1.2;
+    margin-bottom: 4px;
+    white-space: nowrap;
+}
+
+.np-caption-inline {
+    margin: 0 0 0 auto;
+    align-self: center;
+}
+
+.np-number {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 0.92;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.np-badge-holder {
+    position: absolute;
+    transform: translateX(-50%);
+}
+
+.np-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.np-badge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+}
+
+.np-hero-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.np-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.np-body:not(.np-wide) .np-pills {
+    justify-content: flex-start;
+}
+
+.np-body:not(.np-wide) .np-gauge + .np-pills {
+    justify-content: center;
+}
+
+.np-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.np-pill-outline {
+    background: transparent;
+    border: 1px solid;
+    font-weight: 500;
+}
+
+.np-nodata {
+    font-style: italic;
+}
+
+// ---- composição
+
+.np-comp {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.np-comp-bar {
+    display: flex;
+    gap: 2px;
+    height: 12px;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.np-seg {
+    height: 100%;
+    transition: opacity .15s;
+}
+
+.np-comp-legend {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+.np-leg {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    transition: opacity .15s;
+
+    strong {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.np-leg-sw {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex: 0 0 auto;
+}
+
+.np-leg-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.np-formula {
+    font-variant-numeric: tabular-nums;
+}
+
+.np-comp-bar:hover .np-seg:not(:hover),
+.np-has-selection .np-seg:not(.np-on) {
+    opacity: .45;
+}
+
+.np-has-selection .np-leg:not(.np-on) {
+    opacity: .6;
+}
+
+// ---- gráficos
+
+.np-chart {
+    flex: 0 0 auto;
+    min-width: 0;
+}
+
+.np-dot {
+    transition: r .12s;
+}
+
+.np-dot-hover {
+    r: 5px;
+}
+
+.np-dim {
+    opacity: .35;
+}
+
+.np-col {
+    transition: opacity .15s;
+}
+
+.np-hit {
+    cursor: default;
+}
+
+.np-item {
+    cursor: pointer;
+}
+
+.np-knob {
+    filter: drop-shadow(0 1px 2px rgba(15, 43, 69, .28));
+}
+
+.np-focus {
+    outline: 2px solid @np-primary;
+    outline-offset: 2px;
+}
+
+circle.np-focus, path.np-focus {
+    stroke: @np-text;
+    stroke-width: 2.5px;
+}
+
+// ---- rodapé
+
+.np-foot {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 14px;
+    flex-wrap: wrap;
+    line-height: 1.35;
+}
+
+.np-foot-info {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.np-warn {
+    font-weight: 600;
+}
+
+.np-link, .np-foot-text {
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.np-link {
+    font: inherit;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.np-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+// ---- alto contraste: faixas e colunas viram contornos
+
+.np-hc {
+    .np-zone-hc {
+        stroke-opacity: 1;
+    }
+
+    .np-shadow, .np-knob {
+        filter: none;
+        box-shadow: none;
+    }
+
+    .np-seg {
+        outline: 1px solid currentColor;
+        outline-offset: -1px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .np-seg, .np-leg, .np-col, .np-dot {
+        transition: none;
+    }
+}

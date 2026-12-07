@@ -53,6 +53,8 @@ Detalhes e comparações vão para os blocos **pela ordem**, enchendo cada bloco
 
 Para índices com faixas (NPS, satisfação, aderência). No card **Medidor de faixas**: escala (padrão −100 a 100), limites (`0;50;75`), nomes (`Crítica;Aperfeiçoamento;Qualidade;Excelência`) e a cor de cada faixa. Cada faixa aparece com a sua cor, cheia até o valor e clara depois dele; o nome da faixa atual fica ao lado do número.
 
+Para um cartão de NPS completo, calculado pela coluna de nota (composição, distribuição das notas, tendência com margem de erro), use o [Painel de NPS](../nps/).
+
 ### Números
 
 - Saem no **formato da medida** e no idioma do relatório.

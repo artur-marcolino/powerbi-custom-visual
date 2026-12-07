@@ -1,18 +1,19 @@
 # Guia do Cockpit de Operações e Estruturas
 
-Como montar as páginas do Cockpit (Admissão, Efetivação, Estruturas, Desligamentos, Certificações, Folha de Pagamento, Exames, Licenças e Ausências, Horas Extras) com **três visuais que servem para todas as páginas**. Junto com eles entram alguns visuais que já existiam no repositório. O guia mostra também o modelo semântico e as medidas DAX que fazem tudo funcionar com os filtros.
+Como montar as páginas do Cockpit (Admissão, Efetivação, Estruturas, Desligamentos, Certificações, Folha de Pagamento, Exames, Licenças e Ausências, Horas Extras) com **três visuais que servem para todas as páginas**, mais o **Painel de NPS** para o cartão de satisfação. Junto com eles entram alguns visuais que já existiam no repositório. O guia mostra também o modelo semântico e as medidas DAX que fazem tudo funcionar com os filtros.
 
-## Os três visuais
+## Os visuais do Cockpit
 
-As páginas do mockup repetem três padrões. Cada padrão virou **um** visual genérico: nenhum nome de medida fica no código, e a mesma instância serve em qualquer página trocando só os campos.
+As páginas do mockup repetem três padrões, e o cartão de NPS é um quarto. Cada padrão virou **um** visual genérico: nenhum nome de medida fica no código, e a mesma instância serve em qualquer página trocando só os campos.
 
 | Padrão no mockup | Visual | O que ele resolve |
 |---|---|---|
-| Cartões de número com mês, YTD, variações e minigráfico; NPS com faixas; listas de indicadores | [**Painel de KPIs**](../visuals/painel-kpi/) | Um bloco por medida, com detalhe, pílulas de variação coloridas pelo "melhor quando", minigráfico de 12 meses e medidor de faixas. Grade, linha ou lista vertical. |
+| Cartões de número com mês, YTD, variações e minigráfico; listas de indicadores | [**Painel de KPIs**](../visuals/painel-kpi/) | Um bloco por medida, com detalhe, pílulas de variação coloridas pelo "melhor quando", minigráfico de 12 meses e medidor de faixas. Grade, linha ou lista vertical. |
 | Colunas mês a mês contra o ano anterior, partes por tipo, taxa por cima, "% abonado" embaixo, Mensal / Acumulado | [**Histórico Comparativo**](../visuals/historico-comparativo/) | Colunas por período com a comparação (tracejado, traço ou coluna atrás), linhas numa faixa própria (sem eixo duplo), indicadores sob o eixo, seletor de métrica e acumulado que recomeça a cada ano. |
 | Tabelas por área × mês com cor, total e variação | [**Mapa de Calor**](../visuals/mapa-calor/) | Tabela linhas × períodos com cor pela intensidade, coluna de total com barras, resumo com seta e cor, grupos que abrem e fecham, ordenação e seletor de métrica. |
+| Cartão de NPS (Índice de Satisfação) com faixas, meta e link para o acompanhamento | [**Painel de NPS**](../visuals/nps/) | NPS calculado pela coluna de nota: medidor em arco com o progresso na cor da faixa e a meta, pílulas de comparação, detratores · neutros · promotores com a conta, distribuição das notas, tendência com margem de erro e aviso de poucas respostas. |
 
-Nos três, a **Paleta** do card **Geral** tem a opção **Cockpit (grafite e verde)**, igual ao mockup. A **Padrão (azul)** segue o [DESIGN.md](../DESIGN.md), e **Cores do tema do relatório** usa o tema. Toda cor continua editável.
+Em todos eles, a **Paleta** do card **Geral** tem a opção **Cockpit (grafite e verde)**, igual ao mockup. A **Padrão (azul)** segue o [DESIGN.md](../DESIGN.md), e **Cores do tema do relatório** usa o tema. Toda cor continua editável.
 
 ### O que já existe no repositório
 
@@ -178,9 +179,38 @@ Turnover = DIVIDE ( [Desligamentos], AVERAGEX ( VALUES ( dCalendario[Fim do Mês
 
 No Histórico, taxas vão em **Linhas** (faixa própria) ou em **Indicadores**. Taxas não acumulam no modo Acumulado, a menos que se peça.
 
+### NPS
+
+O Painel de NPS calcula tudo com a **Nota** de cada resposta e uma contagem. Com a janela de 12 meses até a `[Data Ref]`, o número principal é o do mês de referência e a tendência mostra os 12 meses:
+
+```dax
+Respostas = COUNTROWS ( fNPS )
+
+Respostas 12m =
+VAR fim = [Data Ref]
+VAR ini = EOMONTH ( fim, -12 ) + 1
+RETURN CALCULATE ( [Respostas], KEEPFILTERS ( DATESBETWEEN ( dCalendario[Data], ini, fim ) ) )
+
+NPS =
+DIVIDE ( CALCULATE ( [Respostas], fNPS[Nota] >= 9 ) - CALCULATE ( [Respostas], fNPS[Nota] <= 6 ), [Respostas] ) * 100
+
+-- Comparações e textos: vazios fora da janela, para não trazer os outros meses do calendário
+NPS Mês Anterior =
+IF ( NOT ISBLANK ( [Respostas 12m] ), CALCULATE ( [NPS], DATEADD ( dCalendario[Data], -1, MONTH ) ) )
+NPS Ano Anterior =
+IF ( NOT ISBLANK ( [Respostas 12m] ), CALCULATE ( [NPS], SAMEPERIODLASTYEAR ( dCalendario[Data] ) ) )
+Texto NPS vs Mês =
+IF ( NOT ISBLANK ( [Respostas 12m] ), "vs " & FORMAT ( EDATE ( MAX ( dCalendario[Data] ), -1 ), "mmm/yy" ) )
+Texto NPS vs Ano =
+IF ( NOT ISBLANK ( [Respostas 12m] ), "vs " & FORMAT ( EDATE ( MAX ( dCalendario[Data] ), -12 ), "mmm/yy" ) )
+Meta NPS = IF ( NOT ISBLANK ( [Respostas 12m] ), 85 )
+```
+
+No visual: `Ano` e `Mês` do `dCalendario` em **Período**, `fNPS[Nota]` em **Nota**, `[Respostas 12m]` em **Respostas**, as duas comparações em **Comparação**, os dois textos em **Texto da comparação** e `[Meta NPS]` em **Meta**. O link "↗ Deep dive" do mockup fica em **Rodapé → Texto do link** e **Link**. Detalhes no [README do Painel de NPS](../visuals/nps/).
+
 ## Filtros e interação
 
-- **Segmentações de estrutura** (Diretoria, Unidade, Cargo) filtram tudo normalmente: os três visuais respeitam o contexto.
+- **Segmentações de estrutura** (Diretoria, Unidade, Cargo) filtram tudo normalmente: todos os visuais respeitam o contexto.
 - **Segmentação de mês** (`dPeriodoRef`) não filtra nada sozinha; as medidas leem a `[Data Ref]`. Para sincronizar o mês entre páginas, use **Exibir → Sincronizar segmentações**.
 - **Clique nos visuais:**
   - Clicar num mês do Histórico ou numa célula do Mapa de Calor filtra os outros visuais por aquele mês e linha.
@@ -190,6 +220,7 @@ No Histórico, taxas vão em **Linhas** (faixa própria) ou em **Indicadores**. 
   - Para trocar a medida de **vários** visuais juntos (ex.: Horas ↔ Valor em toda a página), crie um parâmetro de campo e coloque-o em Valores ou Colunas.
   - Para trocar só dentro de um visual, o seletor de métrica dele já basta e não filtra o relatório.
 - **Drill through:** botão direito num período do Histórico ou numa célula do Mapa de Calor abre o menu do Power BI com aquele mês (e linha): Analisar e Drill through para uma página de detalhe.
+- **Painel de NPS:** clicar num mês da tendência, num grupo da composição (ex.: detratores) ou numa nota filtra os outros visuais por aquele mês ou pelas notas. Uma tabela de comentários das respostas na mesma página mostra só os detratores com um clique.
 - **Dica de ferramenta de página:** o Histórico e o Mapa de Calor passam a identidade do ponto. Uma página de dica (ex.: lista dos colaboradores) funciona em cima de um mês ou de uma célula. No Painel de KPIs, os blocos são medidas e mostram a dica com os campos de Dicas de ferramenta.
 
 ## Do simples ao completo
@@ -201,5 +232,5 @@ No Histórico, taxas vão em **Linhas** (faixa própria) ou em **Indicadores**. 
    - fotos de estoque;
    - parâmetros de campo para trocar métricas e dimensões;
    - páginas de drill through e de dica;
-   - a Paleta Cockpit nos três visuais;
+   - a Paleta Cockpit em todos os visuais;
    - "melhor quando" por medida (horas extras, ausências e desligamentos com "menor é melhor").
