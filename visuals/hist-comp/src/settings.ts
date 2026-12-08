@@ -49,6 +49,9 @@ export const LINE_LABEL_ITEMS = enumItems(
     ["auto", "Todos quando cabem (senão último, maior e menor)"], ["last", "Só o último"], ["none", "Nenhum"]
 );
 export const LEGEND_POSITION_ITEMS = enumItems(["top", "Em cima"], ["bottom", "Embaixo"]);
+export const LABEL_POSITION_ITEMS = enumItems(
+    ["outside", "Acima da coluna"], ["insideEnd", "Dentro, no topo"], ["insideCenter", "Dentro, no meio"], ["insideBase", "Dentro, na base"]
+);
 
 class GeneralCard extends FormattingSettingsCard {
     preset = dropdown("preset", "Paleta", enumItems(...PRESET_ITEMS), 0);
@@ -119,6 +122,7 @@ class ColumnsCard extends FormattingSettingsCard {
     widthRatio = num("widthRatio", "Largura da coluna (% do espaço)", 60);
     radius = num("radius", "Arredondamento do topo (px)", 4);
     highlightLast = toggle("highlightLast", "Destacar o último período", false);
+    hoverColor = pcolor("hoverColor", "Fundo ao passar o mouse", "panel");
     polarity = dropdown("polarity", "Melhor quando (variação na dica)", POLARITY_ITEMS, 0);
     sort = dropdown("sort", "Ordenar", SORT_ITEMS, 0);
 
@@ -126,7 +130,7 @@ class ColumnsCard extends FormattingSettingsCard {
     displayName = "Colunas";
     slices: FormattingSettingsSlice[] = [
         this.mode, this.legendMode, this.color, this.maxWidth, this.widthRatio, this.radius, this.highlightLast,
-        this.polarity, this.sort
+        this.hoverColor, this.polarity, this.sort
     ];
 }
 
@@ -135,10 +139,12 @@ class ComparisonCard extends FormattingSettingsCard {
     color = pcolor("color", "Cor", "comparison");
     width = num("width", "Espessura (px)", 2);
     markers = toggle("markers", "Marcadores na linha", true);
+    labels = toggle("labels", "Rótulos de dados", false);
+    labelColor = pcolor("labelColor", "Cor do rótulo", "muted");
 
     name = "comparison";
     displayName = "Comparação";
-    slices: FormattingSettingsSlice[] = [this.style, this.color, this.width, this.markers];
+    slices: FormattingSettingsSlice[] = [this.style, this.color, this.width, this.markers, this.labels, this.labelColor];
 }
 
 class LinesCard extends FormattingSettingsCard {
@@ -166,16 +172,21 @@ class IndicatorsCard extends FormattingSettingsCard {
 }
 
 class LabelsCard extends FormattingSettingsCard {
-    totals = toggle("totals", "Total em cima da coluna", true);
-    segments = toggle("segments", "Valor dentro das partes (quando couber)", false);
+    totals = toggle("totals", "Valor da coluna (total da pilha)", true);
+    position = dropdown("position", "Posição", LABEL_POSITION_ITEMS, 0);
+    segments = toggle("segments", "Valor dentro das partes da pilha (quando couber)", false);
     fontSize = num("fontSize", "Tamanho da fonte", 11);
     color = pcolor("color", "Cor", "text");
+    insideAuto = toggle("insideAuto", "Cor automática dentro da coluna", true);
+    insideColor = pcolor("insideColor", "Cor dentro da coluna", "surface");
     units = dropdown("units", "Unidades de exibição", enumItems(...UNIT_ITEMS), 0);
     decimals = num("decimals", "Casas decimais (−1 = do formato)", -1);
 
     name = "labels";
     displayName = "Rótulos de dados";
-    slices: FormattingSettingsSlice[] = [this.totals, this.segments, this.fontSize, this.color, this.units, this.decimals];
+    slices: FormattingSettingsSlice[] = [
+        this.totals, this.position, this.segments, this.fontSize, this.color, this.insideAuto, this.insideColor, this.units, this.decimals
+    ];
 }
 
 class XAxisCard extends FormattingSettingsCard {
@@ -204,11 +215,12 @@ class LegendCard extends FormattingSettingsCard {
     show = toggle("show", "Mostrar (com 2 ou mais séries)", true);
     position = dropdown("position", "Posição", LEGEND_POSITION_ITEMS, 0);
     fontSize = num("fontSize", "Tamanho da fonte", 10);
+    seriesColor = toggle("seriesColor", "Texto na cor da série", false);
     color = pcolor("color", "Cor", "muted");
 
     name = "legend";
     displayName = "Legenda";
-    slices: FormattingSettingsSlice[] = [this.show, this.position, this.fontSize, this.color];
+    slices: FormattingSettingsSlice[] = [this.show, this.position, this.fontSize, this.seriesColor, this.color];
 }
 
 export class VisualFormattingSettingsModel extends FormattingSettingsModel {

@@ -15,7 +15,7 @@ import { Polarity, computeDelta, directionOf, isPercentFormat, toneOf } from "..
 import { HcConfig, HcContext, HcRenderer, NumText } from "./render";
 import { VisualFormattingSettingsModel, applyPreset, enumValue } from "./settings";
 import {
-    ColumnMode, HcData, HcView, LegendMode, MAX_CATEGORIES, MAX_MEMBERS, ResetMode, Series, SortMode, buildView, readMatrix
+    ColumnMode, HcData, HcView, LegendMember, LegendMode, MAX_CATEGORIES, MAX_MEMBERS, ResetMode, Series, SortMode, buildView, readMatrix
 } from "./viewModel";
 
 import VisualConstructorOptions = powerbi.extensibility.visual.VisualConstructorOptions;
@@ -29,9 +29,17 @@ import DataViewMetadataColumn = powerbi.DataViewMetadataColumn;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, isFinite(v) ? v : lo));
 
+const labelPosition = (value: string): HcConfig["labels"]["position"] =>
+    value === "insideEnd" ? "end" : value === "insideCenter" ? "center" : value === "insideBase" ? "base" : "outside";
+
 function fillOf(objects: powerbi.DataViewObjects | undefined): string | undefined {
     const fill = objects?.["seriesColors"]?.["fill"] as powerbi.Fill | undefined;
     return fill?.solid?.color || undefined;
+}
+
+function nameIn(objects: powerbi.DataViewObjects | undefined): string | undefined {
+    const name = objects?.["seriesColors"]?.["name"];
+    return typeof name === "string" && name.trim() ? name : undefined;
 }
 
 export class Visual implements IVisual {
@@ -92,7 +100,8 @@ export class Visual implements IVisual {
                 }
                 const locale = this.locale;
                 const blank = this.strings("Blank");
-                const result = readMatrix(dataView?.matrix, (value, source) => labelOf(value, this.formatOf(source), locale, blank));
+                const result = readMatrix(dataView?.matrix, (value, source) => labelOf(value, this.formatOf(source), locale, blank),
+                    (source, member) => this.customName(source, member));
                 this.data = result.data;
                 this.buildIds();
                 if (!this.data) {
@@ -118,6 +127,15 @@ export class Visual implements IVisual {
             return source.format;
         }
         return this.dataView?.metadata?.columns?.find(c => c.queryName === source.queryName && !!c.format)?.format;
+    }
+
+    /** Nome escolhido no cartão Séries: no item da legenda ou na medida. */
+    private customName(source: DataViewMetadataColumn, member?: LegendMember): string | undefined {
+        if (member) {
+            return nameIn(member.node.objects);
+        }
+        const meta = this.dataView?.metadata?.columns?.find(c => c.queryName === source.queryName);
+        return nameIn(source.objects) || nameIn(meta?.objects);
     }
 
     private resolvePreset(): PresetColors {
@@ -376,12 +394,15 @@ export class Visual implements IVisual {
                 maxWidth: clamp(s.columnsCard.maxWidth.value, 2, 400),
                 ratio: clamp(s.columnsCard.widthRatio.value, 5, 100) / 100,
                 radius: clamp(s.columnsCard.radius.value, 0, 40),
-                highlightLast: s.columnsCard.highlightLast.value
+                highlightLast: s.columnsCard.highlightLast.value,
+                hoverColor: s.columnsCard.hoverColor.value.value
             },
             comparison: {
                 style: enumValue(s.comparisonCard.style) as HcConfig["comparison"]["style"],
                 width: clamp(s.comparisonCard.width.value, 0.5, 10),
-                markers: s.comparisonCard.markers.value
+                markers: s.comparisonCard.markers.value,
+                labels: s.comparisonCard.labels.value,
+                labelColor: s.comparisonCard.labelColor.value.value
             },
             lines: {
                 placement: enumValue(s.linesCard.placement) === "same" ? "same" : "band",
@@ -399,9 +420,12 @@ export class Visual implements IVisual {
             },
             labels: {
                 totals: s.labelsCard.totals.value,
+                position: labelPosition(enumValue(s.labelsCard.position)),
                 segments: s.labelsCard.segments.value,
                 fontSize: clamp(s.labelsCard.fontSize.value, 6, 30),
-                color: s.labelsCard.color.value.value
+                color: s.labelsCard.color.value.value,
+                insideAuto: s.labelsCard.insideAuto.value,
+                insideColor: s.labelsCard.insideColor.value.value
             },
             xAxis: { fontSize: clamp(s.xAxisCard.fontSize.value, 6, 30), color: s.xAxisCard.color.value.value, groups: s.xAxisCard.groups.value },
             yAxis: {
@@ -415,7 +439,8 @@ export class Visual implements IVisual {
                 show: s.legendCard.show.value,
                 top: enumValue(s.legendCard.position) !== "bottom",
                 fontSize: clamp(s.legendCard.fontSize.value, 6, 30),
-                color: s.legendCard.color.value.value
+                color: s.legendCard.color.value.value,
+                seriesColor: s.legendCard.seriesColor.value
             },
             hc: contrastColors(this.host.colorPalette)
         };
@@ -435,6 +460,15 @@ export class Visual implements IVisual {
         s.columnsCard.color.visible = !data || !view || this.singleColumn(data, view);
         s.comparisonCard.visible = !!data?.comparisons.length;
         s.comparisonCard.markers.visible = enumValue(s.comparisonCard.style) === "line";
+        s.comparisonCard.labelColor.visible = s.comparisonCard.labels.value;
+        const stacks = !!data && (hasLegend ? enumValue(s.columnsCard.legendMode) === "stack"
+            : enumValue(s.columnsCard.mode) === "stack" && metrics > 1);
+        s.labelsCard.position.visible = s.labelsCard.totals.value;
+        s.labelsCard.segments.visible = !data || stacks;
+        const inside = s.labelsCard.totals.value && enumValue(s.labelsCard.position) !== "outside" || s.labelsCard.segments.value && stacks;
+        s.labelsCard.insideAuto.visible = inside;
+        s.labelsCard.insideColor.visible = inside && !s.labelsCard.insideAuto.value;
+        s.legendCard.color.visible = !s.legendCard.seriesColor.value;
         s.linesCard.visible = !!data?.lines.length;
         s.linesCard.bandHeight.visible = s.linesCard.showName.visible = enumValue(s.linesCard.placement) !== "same";
         s.indicatorsCard.visible = !!data?.indicators.length;
@@ -443,7 +477,7 @@ export class Visual implements IVisual {
         s.yAxisCard.gridColor.visible = s.yAxisCard.grid.value;
 
         const cards = s.cards.slice();
-        const colors = data && view ? this.seriesColorsCard(data, view) : undefined;
+        const colors = data && view ? this.seriesCard(data, view) : undefined;
         if (colors) {
             const at = cards.indexOf(s.columnsCard) + 1;
             s.cards = [...cards.slice(0, at), colors, ...cards.slice(at)];
@@ -453,56 +487,63 @@ export class Visual implements IVisual {
         return model;
     }
 
-    /** Uma cor por série: itens da legenda (ou medidas lado a lado), linhas e comparações extras. */
-    private seriesColorsCard(data: HcData, view: HcView): formattingSettings.SimpleCard | undefined {
+    /**
+     * Cartão Séries: um grupo por série com o nome (legenda, dica e seletor) e, quando a cor não vem de outro
+     * cartão, a cor. Itens da legenda (ou medidas), medidas do seletor (com Legenda), comparações e linhas.
+     */
+    private seriesCard(data: HcData, view: HcView): formattingSettings.CompositeCard | undefined {
         const matrix = this.dataView?.matrix;
-        const slices: formattingSettings.ColorPicker[] = [];
+        const groups: formattingSettings.Group[] = [];
         const metadataSelector = (source: DataViewMetadataColumn): powerbi.data.Selector => ({ metadata: source.queryName || source.displayName });
-        if (!this.singleColumn(data, view)) {
-            if (data.hasLegend) {
-                for (const member of data.members) {
-                    const series = data.columns.find(c => c.member === member);
-                    if (!series) {
-                        continue;
-                    }
-                    const selector = this.host.createSelectionIdBuilder().withMatrixNode(member.node, matrix?.columns?.levels || []).createSelectionId().getSelector();
-                    slices.push(new formattingSettings.ColorPicker({
-                        name: "fill", displayName: member.label,
-                        value: { value: this.colorOf(data, view, series, "column", member.index) }, selector
-                    }));
+        const ownColors = !this.singleColumn(data, view);
+        const add = (field: string, name: string, selector: powerbi.data.Selector, color?: string): void => {
+            const slices: formattingSettings.Slice[] = [
+                new formattingSettings.TextInput({
+                    name: "name", displayName: this.strings("Field_Name"), placeholder: field,
+                    value: name === field ? "" : name, selector
+                })
+            ];
+            if (color) {
+                slices.push(new formattingSettings.ColorPicker({ name: "fill", displayName: this.strings("Field_Color"), value: { value: color }, selector }));
+            }
+            groups.push(new formattingSettings.Group({ name: "series" + groups.length, displayName: field, slices }));
+        };
+        if (data.hasLegend) {
+            for (const member of data.members) {
+                const series = data.columns.find(c => c.member === member);
+                if (!series) {
+                    continue;
                 }
-            } else {
-                for (const series of data.columns) {
-                    slices.push(new formattingSettings.ColorPicker({
-                        name: "fill", displayName: series.name,
-                        value: { value: this.colorOf(data, view, series, "column", series.metric) }, selector: metadataSelector(series.source)
-                    }));
-                }
+                const selector = this.host.createSelectionIdBuilder().withMatrixNode(member.node, matrix?.columns?.levels || []).createSelectionId().getSelector();
+                add(series.field, series.name, selector, this.colorOf(data, view, series, "column", member.index));
+            }
+            if (data.metrics.length > 1) {
+                data.metrics.forEach((source, i) => add(source.displayName, data.metricNames[i], metadataSelector(source)));
+            }
+        } else {
+            for (const series of data.columns) {
+                add(series.field, series.name, metadataSelector(series.source),
+                    ownColors ? this.colorOf(data, view, series, "column", series.metric) : undefined);
             }
         }
+        // Cor própria só para as comparações extras desenhadas juntas numa pilha (as outras usam a cor do cartão Comparação).
+        const extraComparisonColors = view.comparisons.length > 1 && !view.comparisons.every(c => c.target >= 0);
         data.comparisons.forEach((series, k) => {
-            if (k > 0) {
-                slices.push(new formattingSettings.ColorPicker({
-                    name: "fill", displayName: series.name,
-                    value: { value: this.colorOf(data, view, series, "comparison", k) }, selector: metadataSelector(series.source)
-                }));
-            }
+            add(series.field, series.name, metadataSelector(series.source),
+                k > 0 && extraComparisonColors ? this.colorOf(data, view, series, "comparison", k) : undefined);
         });
         for (const series of data.lines) {
-            slices.push(new formattingSettings.ColorPicker({
-                name: "fill", displayName: series.name,
-                value: { value: this.colorOf(data, view, series, "line", series.metric) }, selector: metadataSelector(series.source)
-            }));
+            add(series.field, series.name, metadataSelector(series.source), this.colorOf(data, view, series, "line", series.metric));
         }
-        if (!slices.length) {
+        if (!groups.length) {
             return undefined;
         }
         const title = this.strings("Card_SeriesColors");
-        class SeriesColorsCard extends formattingSettings.SimpleCard {
+        class SeriesCard extends formattingSettings.CompositeCard {
             name = "seriesColors";
             displayName = title;
-            slices = slices;
+            groups = groups;
         }
-        return new SeriesColorsCard();
+        return new SeriesCard();
     }
 }

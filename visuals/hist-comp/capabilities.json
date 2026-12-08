@@ -350,6 +350,15 @@
                         "bool": true
                     }
                 },
+                "hoverColor": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
                 "polarity": {
                     "type": {
                         "enumeration": [
@@ -398,6 +407,11 @@
                             }
                         }
                     }
+                },
+                "name": {
+                    "type": {
+                        "text": true
+                    }
                 }
             }
         },
@@ -438,6 +452,20 @@
                 "markers": {
                     "type": {
                         "bool": true
+                    }
+                },
+                "labels": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "labelColor": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
                     }
                 }
             }
@@ -537,6 +565,28 @@
                         "bool": true
                     }
                 },
+                "position": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "outside",
+                                "displayName": "Acima da coluna"
+                            },
+                            {
+                                "value": "insideEnd",
+                                "displayName": "Dentro, no topo"
+                            },
+                            {
+                                "value": "insideCenter",
+                                "displayName": "Dentro, no meio"
+                            },
+                            {
+                                "value": "insideBase",
+                                "displayName": "Dentro, na base"
+                            }
+                        ]
+                    }
+                },
                 "segments": {
                     "type": {
                         "bool": true
@@ -548,6 +598,20 @@
                     }
                 },
                 "color": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "insideAuto": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "insideColor": {
                     "type": {
                         "fill": {
                             "solid": {
@@ -673,6 +737,11 @@
                 "fontSize": {
                     "type": {
                         "numeric": true
+                    }
+                },
+                "seriesColor": {
+                    "type": {
+                        "bool": true
                     }
                 },
                 "color": {

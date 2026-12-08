@@ -27,5 +27,7 @@
     "Tone_Bad": "unfavorable",
     "Note_TruncatedCategories": "Showing only the first {0} periods",
     "Note_TruncatedMembers": "Legend with the first {0} items",
-    "Card_SeriesColors": "Series colors"
+    "Card_SeriesColors": "Series: name and color",
+    "Field_Name": "Name (legend and tooltip)",
+    "Field_Color": "Color"
 }

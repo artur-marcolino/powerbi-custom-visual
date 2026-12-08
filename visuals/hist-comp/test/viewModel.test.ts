@@ -1,5 +1,6 @@
 import powerbi from "powerbi-visuals-api";
 
+import { Box, insideSpot, polylineBand, stackAbove, stackBelow } from "../src/labels";
 import { HcData, ViewOptions, buildView, labelStep, readMatrix, selectiveLabels } from "../src/viewModel";
 
 import DataViewMatrix = powerbi.DataViewMatrix;
@@ -183,7 +184,7 @@ describe("vista", () => {
         const view = buildView(threeMeasures(), options({ columnMode: "switch", metric: 1 }));
         expect(view.columns.map(c => c.series.name)).toEqual(["Desligamentos"]);
         expect(view.comparisons.map(c => c.series.name)).toEqual(["Desligamentos LY"]);
-        expect(view.switchable.map(s => s.displayName)).toEqual(["Admissões", "Desligamentos"]);
+        expect(view.switchable).toEqual(["Admissões", "Desligamentos"]);
     });
 
     it("lado a lado: cada comparação com a sua coluna", () => {
@@ -233,5 +234,86 @@ describe("rótulos", () => {
         expect(labelStep(40, 30)).toBe(1);
         expect(labelStep(20, 30)).toBe(2);
         expect(labelStep(10, 30)).toBe(4);
+    });
+});
+
+describe("nomes personalizados", () => {
+    const matrix = (): DataViewMatrix => fakeMatrix([["jan"]], [
+        { role: "columns", name: "Admissões" }, { role: "columns", name: "Valor" },
+        { role: "comparison", name: "Admissões LY" }, { role: "lines", name: "Turnover" }
+    ], undefined, (_, __, m) => m + 1);
+
+    it("trocam o nome na legenda e no seletor; o original fica em field", () => {
+        const names: Record<string, string> = { "m.Admissões": "Entradas", "m.Admissões LY": "Ano passado", "m.Turnover": "  " };
+        const result = readMatrix(matrix(), label, source => names[source.queryName!]);
+        const data = result.data!;
+        expect(data.columns.map(c => c.name)).toEqual(["Entradas", "Valor"]);
+        expect(data.columns.map(c => c.field)).toEqual(["Admissões", "Valor"]);
+        expect(data.comparisons[0].name).toBe("Ano passado");
+        expect(data.lines[0].name).toBe("Turnover");
+        expect(data.metricNames).toEqual(["Entradas", "Valor"]);
+        const view = buildView(data, options({ columnMode: "switch" }));
+        expect(view.switchable).toEqual(["Entradas", "Valor"]);
+        expect(view.legend.map(l => l.name)).toEqual(["Entradas", "Ano passado", "Turnover"]);
+    });
+
+    it("item da legenda: nome pelo item", () => {
+        const m = fakeMatrix([["jan"]], [{ role: "columns", name: "Qtd" }], ["A", "B"], () => 1);
+        const data = readMatrix(m, label, (_, member) => (member?.label === "B" ? "Bê" : undefined)).data!;
+        expect(data.columns.map(c => c.name)).toEqual(["A", "Bê"]);
+        expect(data.columns.map(c => c.field)).toEqual(["A", "B"]);
+    });
+});
+
+describe("posição dos rótulos de dados", () => {
+    const tick = (y: number): Box => ({ x0: 0, x1: 40, y0: y - 2.5, y1: y + 2.5 });
+
+    it("acima: encosta na coluna e sobe acima do traço que estaria por baixo do rótulo", () => {
+        const column: Box = { x0: 10, x1: 30, y0: 100, y1: 200 };
+        expect(stackAbove(12, 28, 100, 11, [column])).toEqual({ x0: 12, x1: 28, y0: 86, y1: 97 });
+        const box = stackAbove(12, 28, 100, 11, [column, tick(92)]);
+        expect(box.y1).toBeLessThanOrEqual(92 - 2.5 - 3);
+    });
+
+    it("abaixo: coluna negativa", () => {
+        const column: Box = { x0: 10, x1: 30, y0: 200, y1: 260 };
+        expect(stackBelow(12, 28, 260, 11, [column]).y0).toBe(263);
+    });
+
+    it("obstáculo fora do alcance horizontal não empurra", () => {
+        const far: Box = { x0: 100, x1: 140, y0: 80, y1: 100 };
+        expect(stackAbove(0, 20, 100, 11, [far]).y1).toBe(100);
+    });
+
+    it("dentro, no topo: sem traço fica no topo; com o traço no topo, logo abaixo dele", () => {
+        expect(insideSpot(12, 28, 103, 197, 11, "end", true, [])).toBe(103);
+        const spot = insideSpot(12, 28, 103, 197, 11, "end", true, [tick(108)])!;
+        expect(spot).toBeCloseTo(108 + 2.5 + 3);
+    });
+
+    it("dentro, no meio e na base desviam do traço", () => {
+        const mid = insideSpot(12, 28, 100, 200, 11, "center", true, [tick(150)])!;
+        expect(mid + 11 <= 150 - 2.5 - 3 || mid >= 150 + 2.5 + 3).toBe(true);
+        const base = insideSpot(12, 28, 100, 200, 11, "base", true, [tick(195)])!;
+        expect(base + 11).toBeLessThanOrEqual(195 - 2.5 - 3);
+    });
+
+    it("coluna negativa: a ponta é embaixo", () => {
+        expect(insideSpot(12, 28, 100, 200, 11, "end", false, [])).toBe(189);
+        expect(insideSpot(12, 28, 100, 200, 11, "base", false, [])).toBe(100);
+    });
+
+    it("não cabe dentro: null", () => {
+        expect(insideSpot(12, 28, 100, 108, 11, "end", true, [])).toBeNull();
+        expect(insideSpot(12, 28, 100, 115, 11, "end", true, [tick(107)])).toBeNull();
+    });
+
+    it("faixa da linha tracejada: ponto e trechos até os vizinhos", () => {
+        const points = [{ x: 0, y: 100 }, { x: 50, y: 80 }, { x: 100, y: 120 }];
+        expect(polylineBand(points, 1, 40, 60, 0)).toEqual({ y0: 80, y1: 88 });
+        expect(polylineBand(points, 1, 40, 60, 4)).toEqual({ y0: 76, y1: 92 });
+        expect(polylineBand([null, { x: 50, y: 80 }, null], 1, 40, 60, 0)).toEqual({ y0: 80, y1: 80 });
+        expect(polylineBand(points, 1, 40, 60, 0)!.y1).toBeCloseTo(88);
+        expect(polylineBand([null, null], 0, 0, 10, 0)).toBeNull();
     });
 });

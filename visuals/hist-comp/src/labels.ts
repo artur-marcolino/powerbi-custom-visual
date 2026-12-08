@@ -1,0 +1,113 @@
+"use strict";
+
+// Posição dos rótulos de dados sem sobreposição: o rótulo da coluna (acima ou dentro) e o da comparação
+// fogem do traço, da linha tracejada, do topo da coluna clara atrás e dos outros rótulos.
+// Coordenadas do SVG: y cresce para baixo. Sem DOM: testado com Jest.
+
+/** Retângulo ocupado (rótulo, coluna, marca da comparação). */
+export interface Box {
+    x0: number;
+    x1: number;
+    y0: number;
+    y1: number;
+}
+
+/** Onde fica o rótulo dentro da coluna: na ponta (topo, ou embaixo nas negativas), no meio ou na base. */
+export type InsidePlace = "end" | "center" | "base";
+
+export const LABEL_GAP = 3;
+
+const overlapX = (a: Box, b: Box): boolean => a.x0 < b.x1 && a.x1 > b.x0;
+const touches = (a: Box, b: Box, gap: number): boolean => overlapX(a, b) && a.y0 < b.y1 + gap && a.y1 > b.y0 - gap;
+
+/** Caixa de altura `h` com a base em `bottom`, subindo até não encostar em nenhum obstáculo. */
+export function stackAbove(x0: number, x1: number, bottom: number, h: number, blockers: Box[], gap = LABEL_GAP): Box {
+    let b = bottom;
+    for (let i = 0; i <= blockers.length; i++) {
+        const box = { x0, x1, y0: b - h, y1: b };
+        const hit = blockers.find(o => touches(box, o, gap));
+        if (!hit) {
+            return box;
+        }
+        b = hit.y0 - gap;
+    }
+    return { x0, x1, y0: b - h, y1: b };
+}
+
+/** Caixa de altura `h` com o topo em `top`, descendo até não encostar em nenhum obstáculo. */
+export function stackBelow(x0: number, x1: number, top: number, h: number, blockers: Box[], gap = LABEL_GAP): Box {
+    let t = top;
+    for (let i = 0; i <= blockers.length; i++) {
+        const box = { x0, x1, y0: t, y1: t + h };
+        const hit = blockers.find(o => touches(box, o, gap));
+        if (!hit) {
+            return box;
+        }
+        t = hit.y1 + gap;
+    }
+    return { x0, x1, y0: t, y1: t + h };
+}
+
+/**
+ * Topo do rótulo dentro da coluna (`top`..`bottom`, já sem a folga das bordas) na posição pedida.
+ * Se uma marca da comparação passa por ali, o rótulo encosta nela (logo abaixo ou logo acima),
+ * no lugar livre mais perto do pedido. `up` = coluna positiva. `null` quando não cabe.
+ */
+export function insideSpot(
+    x0: number, x1: number, top: number, bottom: number, h: number, place: InsidePlace, up: boolean, blockers: Box[], gap = LABEL_GAP
+): number | null {
+    if (bottom - top < h) {
+        return null;
+    }
+    const endTop = up ? top : bottom - h;
+    const baseTop = up ? bottom - h : top;
+    const want = place === "end" ? endTop : place === "base" ? baseTop : (top + bottom - h) / 2;
+    const free = (t: number): boolean => t >= top - 0.01 && t + h <= bottom + 0.01 &&
+        !blockers.some(o => touches({ x0, x1, y0: t, y1: t + h }, o, gap));
+    if (free(want)) {
+        return want;
+    }
+    let best: number | null = null;
+    for (const o of blockers) {
+        for (const t of [o.y1 + gap, o.y0 - gap - h]) {
+            if (free(t) && (best === null || Math.abs(t - want) < Math.abs(best - want))) {
+                best = t;
+            }
+        }
+    }
+    return best;
+}
+
+/**
+ * Faixa vertical de uma linha (pontos por posição, `null` = sem valor) entre x0 e x1, ao redor do ponto
+ * `pos`: o ponto e os trechos até os vizinhos, mais `pad` (espessura, marcador). `null` sem ponto.
+ */
+export function polylineBand(
+    points: Array<{ x: number; y: number } | null>, pos: number, x0: number, x1: number, pad: number
+): { y0: number; y1: number } | null {
+    const p = points[pos];
+    if (!p) {
+        return null;
+    }
+    const ys: number[] = [];
+    if (p.x >= x0 && p.x <= x1) {
+        ys.push(p.y);
+    }
+    for (const q of [points[pos - 1], points[pos + 1]]) {
+        if (!q || q.x === p.x) {
+            continue;
+        }
+        const lo = Math.max(Math.min(p.x, q.x), x0);
+        const hi = Math.min(Math.max(p.x, q.x), x1);
+        if (lo > hi) {
+            continue;
+        }
+        for (const x of [lo, hi]) {
+            ys.push(p.y + ((q.y - p.y) * (x - p.x)) / (q.x - p.x));
+        }
+    }
+    if (!ys.length) {
+        return null;
+    }
+    return { y0: Math.min(...ys) - pad, y1: Math.max(...ys) + pad };
+}

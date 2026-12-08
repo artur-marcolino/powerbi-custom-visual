@@ -16,9 +16,13 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 |---|---|---|
 | ![Coluna atrás](docs/5-coluna-atras-e-destaque.png) | ![Lado a lado](docs/6-lado-a-lado.png) | ![Cockpit](docs/7-paleta-cockpit.png) |
 
+| Rótulos da comparação (ano anterior) | Rótulo dentro da coluna, desviando do traço | Nomes personalizados e legenda na cor da série |
+|---|---|---|
+| ![Rótulos da comparação](docs/8-rotulos-da-comparacao.png) | ![Dentro da coluna](docs/9-rotulos-dentro-e-traco.png) | ![Nomes e legenda](docs/10-nomes-e-legenda.png) |
+
 ## Como usar
 
-1. Baixe [`dist/histComp.1.0.2.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/histComp.1.1.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste os campos. **Eixo** e **Colunas** (ou **Linhas**) são obrigatórios.
 
 | Campo | Tipo | Comportamento |
@@ -45,12 +49,18 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 | **Traço sobre a coluna** | Meta ou referência por período, sem sugerir continuidade. |
 | **Coluna clara atrás** | Quando o tamanho da comparação importa tanto quanto o do valor. |
 
+**Rótulos de dados** (card **Comparação**, desligados por padrão) mostram o valor da comparação em cada período, em cinza e sem negrito para não confundir com o da coluna. Valem para os três estilos: o número fica logo acima da marca (ponto da linha, traço ou topo da coluna clara); quando a marca está dentro da coluna, ele vai para cima do rótulo da coluna. Assim o valor da comparação fica sempre por cima e o da coluna sempre mais perto dela.
+
 A dica mostra a **variação** contra a comparação (%, ou p.p. quando a medida é porcentagem), colorida pelo **Melhor quando** do card **Colunas** (ex.: menor é melhor em desligamentos).
 
 ### Rótulos
 
-- **Total em cima da coluna** sempre que cabem; quando não cabem, só o último, o maior e o menor.
-- Rótulos das partes da pilha (desligados por padrão) só aparecem quando cabem dentro da parte.
+- **Valor da coluna** em todos os períodos quando cabem; quando não cabem, só o último, o maior e o menor (os rótulos da comparação acompanham os mesmos períodos).
+- **Posição:** acima da coluna (padrão) ou dentro dela, no topo, no meio ou na base. Dentro, o número nunca fica embaixo do traço ou da linha da comparação: encosta logo abaixo (ou logo acima) da marca. Se a coluna é baixa demais, aquele número vai para cima dela.
+- Dentro da coluna só quando **todos os números cabem na largura dela**; senão, todos ficam acima (misturar fica irregular). Para números largos (ex.: `3.410 h`), aumente a **Largura máxima da coluna** no card **Colunas**.
+- Em pilhas com duas ou mais partes, o total fica sempre acima; os valores das partes vão dentro delas com **Valor dentro das partes da pilha**, também desviando do traço.
+- Dentro da coluna, a cor do texto é automática (escura ou branca, a de maior contraste); desligue **Cor automática dentro da coluna** para escolher uma.
+- Acima da coluna, o rótulo também foge do traço e da linha: sobe até não ficar por cima deles.
 - As unidades seguem o maior valor do gráfico: `2.742`, `R$ 286 mil`, `R$ 2,97 Mi` (automático só a partir de 100 mil).
 
 ## Modelo semântico e filtros
@@ -62,7 +72,7 @@ A dica mostra a **variação** contra a comparação (%, ou p.p. quando a medida
 
 ## Interação e acessibilidade
 
-- Mouse sobre um período: faixa de destaque e dica com todas as séries, total, comparação e variação.
+- Mouse sobre um período: faixa de destaque (cor em **Colunas → Fundo ao passar o mouse**) e dica com todas as séries, total, comparação e variação.
 - Clique filtra os outros visuais pelo período; com Legenda, clique numa parte filtra o período **e** o item. **Ctrl + clique** soma seleções; clique no fundo limpa. O que não está selecionado fica esmaecido.
 - Clique num item da **legenda** esconde ou mostra a série (só neste visual).
 - Botão direito abre o menu de contexto do Power BI (**Analisar**, **Drill through**).
@@ -76,11 +86,13 @@ A dica mostra a **variação** contra a comparação (%, ou p.p. quando a medida
 - **Cabeçalho:** título, tamanho, negrito, maiúsculas, cor.
 - **Mensal / Acumulado:** mostrar os botões, modo ao abrir, textos, recomeçar o acumulado, acumular as linhas, cores dos botões.
 - **Seletor de métrica:** botões ou lista suspensa (automático: botões até 4 métricas).
-- **Colunas:** várias medidas (empilhadas / lado a lado / uma por vez), itens da legenda, cor, largura máxima (padrão 32 px), arredondamento do topo, destaque do último período, melhor quando, ordenação.
-- **Cores das séries:** uma cor por item da legenda ou medida, linhas e comparações extras.
-- **Comparação:** estilo, cor, espessura, marcadores.
+- **Colunas:** várias medidas (empilhadas / lado a lado / uma por vez), itens da legenda, cor, largura máxima (padrão 32 px), arredondamento do topo, destaque do último período, fundo ao passar o mouse, melhor quando, ordenação.
+- **Séries: nome e cor:** um grupo por série (item da legenda ou medida, comparações e linhas) com o **nome** mostrado na legenda, na dica e no seletor de métrica (vazio = o nome do campo) e a cor, quando ela não vem de outro card.
+- **Comparação:** estilo, cor, espessura, marcadores, rótulos de dados e a cor deles.
 - **Linhas:** faixa própria ou mesma escala, altura da faixa, rótulos, espessura, marcadores.
-- **Indicadores, Rótulos de dados, Eixo X, Eixo Y** (desligado por padrão: os rótulos já dão os números), **Legenda**.
+- **Rótulos de dados:** valor da coluna, posição (acima ou dentro: topo, meio, base), valores das partes da pilha, fonte, cor, cor dentro da coluna, unidades, casas decimais.
+- **Legenda:** mostrar, posição, tamanho da fonte, **texto na cor da série** (em seminegrito, para cores claras continuarem legíveis) ou uma cor só.
+- **Indicadores, Eixo X, Eixo Y** (desligado por padrão: os rótulos já dão os números).
 
 ## Desenvolvimento
 

@@ -374,8 +374,9 @@
     "name": "Histórico Comparativo",
     "summary": "Todo histórico por período: colunas contra o ano anterior ou a meta, linhas numa faixa própria e os botões Mensal / Acumulado.",
     "features": [
-      "Comparação em linha tracejada, traço ou coluna clara atrás",
-      "Legenda empilhada ou lado a lado e seletor de métrica no cabeçalho",
+      "Comparação em linha tracejada, traço ou coluna clara atrás, com rótulo do valor do ano anterior",
+      "Rótulos acima ou dentro da coluna, sem ficar embaixo do traço ou da linha",
+      "Legenda empilhada ou lado a lado, nomes personalizados e texto na cor da série",
       "Linhas (ex.: turnover) numa faixa própria, sem eixo duplo, e indicadores sob o eixo",
       "Acumulado que recomeça a cada ano, drill through e dica de página"
     ],
@@ -386,7 +387,10 @@
       "4-acumulado.png",
       "5-coluna-atras-e-destaque.png",
       "6-lado-a-lado.png",
-      "7-paleta-cockpit.png"
+      "7-paleta-cockpit.png",
+      "8-rotulos-da-comparacao.png",
+      "9-rotulos-dentro-e-traco.png",
+      "10-nomes-e-legenda.png"
     ]
   },
   {

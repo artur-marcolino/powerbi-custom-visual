@@ -48,7 +48,10 @@ export interface LegendMember {
 export interface Series {
     key: string;
     kind: SeriesKind;
+    /** Nome mostrado (legenda, dica): o personalizado no painel ou o do campo. */
     name: string;
+    /** Nome original (da medida ou do item da legenda), para o painel de formatação. */
+    field: string;
     source: DataViewMetadataColumn;
     /** Posição da medida dentro do seu campo (Colunas, Comparação, …). */
     metric: number;
@@ -67,8 +70,10 @@ export interface HcData {
     members: LegendMember[];
     /** Com Legenda: medida × item da legenda; sem Legenda: uma por medida. */
     columns: Series[];
-    /** Medidas de coluna, na ordem do campo (nomes do seletor). */
+    /** Medidas de coluna, na ordem do campo. */
     metrics: DataViewMetadataColumn[];
+    /** Nomes das medidas de coluna no seletor de métrica (personalizados ou do campo). */
+    metricNames: string[];
     comparisons: Series[];
     lines: Series[];
     indicators: Series[];
@@ -82,6 +87,8 @@ export interface ReadResult {
 }
 
 export type LabelOf = (value: PrimitiveValue | undefined, source: DataViewMetadataColumn | undefined) => string;
+/** Nome personalizado no painel: da medida ou, com `member`, do item da legenda. Vazio = o original. */
+export type NameOf = (source: DataViewMetadataColumn, member?: LegendMember) => string | undefined;
 
 const SEP = "\u001f";
 
@@ -102,7 +109,7 @@ function nodeValue(node: DataViewMatrixNode): PrimitiveValue | undefined {
 }
 
 /** Lê a matriz. `labelOf` formata os valores do eixo e da legenda (idioma e formato do campo). */
-export function readMatrix(matrix: DataViewMatrix | undefined, labelOf: LabelOf): ReadResult {
+export function readMatrix(matrix: DataViewMatrix | undefined, labelOf: LabelOf, nameOf: NameOf = () => undefined): ReadResult {
     const sources = matrix?.valueSources || [];
     const rowRoot = matrix?.rows?.root;
     const rowLevels = matrix?.rows?.levels || [];
@@ -233,13 +240,18 @@ export function readMatrix(matrix: DataViewMatrix | undefined, labelOf: LabelOf)
         return sum;
     };
     const textOf = (v: PrimitiveValue | undefined): string | null => (typeof v === "string" && v !== "" ? v : null);
+    const named = (source: DataViewMetadataColumn, original: string, member?: LegendMember): string => {
+        const custom = nameOf(source, member)?.trim();
+        return custom ? custom : original;
+    };
     const measuresFor = (role: string): number[] => sources.map((_, i) => i).filter(i => !!sources[i].roles?.[role]);
     const wholeSeries = (role: string, kind: SeriesKind): Series[] => measuresFor(role).map((measure, metric) => {
         const raw = rowNodes.map(row => whole(row, measure));
         return {
             key: `${kind}:${sources[measure].queryName || sources[measure].displayName}`,
             kind,
-            name: sources[measure].displayName,
+            name: named(sources[measure], sources[measure].displayName),
+            field: sources[measure].displayName,
             source: sources[measure],
             metric,
             values: raw.map(toNumber),
@@ -257,7 +269,8 @@ export function readMatrix(matrix: DataViewMatrix | undefined, labelOf: LabelOf)
                 columns.push({
                     key: `column:${metric}:${member.key}`,
                     kind: "column",
-                    name: member.label,
+                    name: named(sources[measure], member.label, member),
+                    field: member.label,
                     source: sources[measure],
                     metric,
                     member,
@@ -281,6 +294,7 @@ export function readMatrix(matrix: DataViewMatrix | undefined, labelOf: LabelOf)
             members,
             columns,
             metrics: columnMeasures.map(m => sources[m]),
+            metricNames: columnMeasures.map(m => named(sources[m], sources[m].displayName)),
             comparisons: wholeSeries("comparison", "comparison"),
             lines: wholeSeries("lines", "line"),
             indicators: wholeSeries("indicators", "indicator"),
@@ -332,8 +346,8 @@ export interface HcView {
     indicators: Series[];
     /** Total de cada coluna lado a lado (só séries visíveis): totals[slot][categoria]. */
     totals: Array<Array<number | null>>;
-    /** Medidas que o seletor alterna (vazio = sem seletor). */
-    switchable: DataViewMetadataColumn[];
+    /** Nomes das medidas que o seletor alterna (vazio = sem seletor). */
+    switchable: string[];
     metric: number;
     /** Itens da legenda, na ordem. */
     legend: Array<{ key: string; name: string; kind: SeriesKind; colorIndex: number; hidden: boolean }>;
@@ -428,7 +442,7 @@ export function buildView(data: HcData, options: ViewOptions): HcView {
         lines,
         indicators: options.cumulative ? [] : data.indicators,
         totals,
-        switchable: switching ? data.metrics : [],
+        switchable: switching ? data.metricNames : [],
         metric,
         legend,
         sorted

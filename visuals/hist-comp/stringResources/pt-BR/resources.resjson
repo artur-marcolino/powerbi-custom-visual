@@ -27,5 +27,7 @@
     "Tone_Bad": "desfavorável",
     "Note_TruncatedCategories": "Mostrando só os primeiros {0} períodos",
     "Note_TruncatedMembers": "Legenda com os primeiros {0} itens",
-    "Card_SeriesColors": "Cores das séries"
+    "Card_SeriesColors": "Séries: nome e cor",
+    "Field_Name": "Nome (legenda e dica)",
+    "Field_Color": "Cor"
 }

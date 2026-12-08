@@ -16,6 +16,7 @@ import { tint } from "../../common/src/presets";
 import { KeyboardTarget, bindKeyboard } from "../../common/src/selection";
 import { TooltipHelper } from "../../common/src/tooltip";
 import { Tone } from "../../common/src/variation";
+import { Box, InsidePlace, insideSpot, polylineBand, stackAbove, stackBelow } from "./labels";
 import { HcData, HcView, Series, ViewComparison, ViewSeries, labelStep, selectiveLabels } from "./viewModel";
 
 import ISelectionId = powerbi.visuals.ISelectionId;
@@ -30,14 +31,17 @@ export interface HcConfig {
     header: { text: string; fontSize: number; bold: boolean; uppercase: boolean; color: string };
     mode: { show: boolean; monthlyText: string; cumulativeText: string; fontSize: number; background: string; activeBackground: string; activeColor: string };
     metric: { style: "auto" | "buttons" | "dropdown"; label: string };
-    columns: { maxWidth: number; ratio: number; radius: number; highlightLast: boolean };
-    comparison: { style: "line" | "tick" | "ghost"; width: number; markers: boolean };
+    columns: { maxWidth: number; ratio: number; radius: number; highlightLast: boolean; hoverColor: string };
+    comparison: { style: "line" | "tick" | "ghost"; width: number; markers: boolean; labels: boolean; labelColor: string };
     lines: { placement: "band" | "same"; bandHeight: number; labels: "auto" | "last" | "none"; width: number; markers: boolean; showName: boolean };
     indicators: { show: boolean; fontSize: number; color: string; background: string };
-    labels: { totals: boolean; segments: boolean; fontSize: number; color: string };
+    labels: {
+        totals: boolean; position: "outside" | InsidePlace; segments: boolean; fontSize: number; color: string;
+        insideAuto: boolean; insideColor: string;
+    };
     xAxis: { fontSize: number; color: string; groups: boolean };
     yAxis: { show: boolean; grid: boolean; fontSize: number; color: string; gridColor: string };
-    legend: { show: boolean; top: boolean; fontSize: number; color: string };
+    legend: { show: boolean; top: boolean; fontSize: number; color: string; seriesColor: boolean };
     hc: ContrastColors;
 }
 
@@ -77,6 +81,37 @@ interface Segment {
 }
 
 const BOLD = 600;
+/** Linha de base do texto a partir do topo da caixa do rótulo (altura = tamanho da fonte). */
+const BASE = 0.78;
+
+interface LabelArgs {
+    n: number;
+    slot: number;
+    slots: number;
+    subW: number;
+    y0: number;
+    lf: number;
+    clf: number;
+    geo: ColumnGeo[][];
+    cmpPoints: Array<Array<{ x: number; y: number; v: number } | null>>;
+    markBoxes(pos: number, x0: number, x1: number, inside: boolean): Box[];
+    fade(pos: number, index: number): number;
+    insideInk(fill: string): string;
+    haloAt(pos: number, x: number, y: number): string;
+    center(pos: number): number;
+    yLabel: NumText;
+    cmpLabelsOn: boolean;
+}
+
+interface ColumnGeo {
+    x: number;
+    /** Topo da parte positiva (= linha do zero quando não há) e base da parte negativa. */
+    posTop: number;
+    negBottom: number;
+    parts: number;
+    /** Cor da parte da ponta (rótulo dentro da coluna). */
+    fill: string;
+}
 
 function barPath(x: number, y: number, w: number, h: number, rTop: number, rBottom: number): string {
     const rt = Math.max(0, Math.min(rTop, w / 2, h));
@@ -202,7 +237,7 @@ export class HcRenderer {
             activeText: hc.on ? hc.background : cfg.mode.activeColor
         };
         if (view.switchable.length > 1) {
-            const options = view.switchable.map((s, i) => ({ value: String(i), label: s.displayName }));
+            const options = view.switchable.map((name, i) => ({ value: String(i), label: name }));
             const onChange = (v: string): void => ctx.setMetric(Number(v));
             const active = String(view.metric);
             const label = cfg.metric.label;
@@ -259,7 +294,13 @@ export class HcRenderer {
                 }
             }
             button.appendChild(sw);
-            button.appendChild(el("span", "hc-leg-text", item.name));
+            const label = el("span", "hc-leg-text", item.name);
+            if (cfg.legend.seriesColor && !hc.on) {
+                // Texto na cor da série (opção): seminegrito para a cor clara continuar legível.
+                label.style.color = color;
+                label.style.fontWeight = String(BOLD);
+            }
+            button.appendChild(label);
             button.style.fontFamily = cfg.font;
             button.addEventListener("click", e => {
                 e.stopPropagation();
@@ -372,13 +413,20 @@ export class HcRenderer {
         const nameRow = showBandName ? xf + 6 : 0;
         const bandHeight = bandCount ? Math.max(30, Math.min(cfg.lines.bandHeight, (H * 0.42) / bandCount)) : 0;
         const bandsBottom = bandCount * bandHeight;
-        const totalsRoom = cfg.labels.totals ? lf + 8 : 6;
+        const clf = Math.max(8, lf - 1);
+        const cmpLabelsOn = cfg.comparison.labels && view.comparisons.length > 0;
+        // Rótulos da comparação ficam acima do da coluna: reserva uma linha para cada um que se empilha.
+        const cmpStack = cmpLabelsOn ? (view.slots > 1 ? 1 : view.comparisons.length) : 0;
+        const totalsRoom = Math.max(6, (cfg.labels.totals ? lf + 8 : 0) + cmpStack * (clf + 4));
         const sameLineRoom = !lineBand && view.lines.length && cfg.lines.labels !== "none" ? lf + 8 : 0;
         const axisRoom = xf + 8 + (showGroups ? xf + 10 : 0);
         const indRow = cfg.indicators.fontSize + 10;
         const indRoom = indicators.length ? indicators.length * indRow + 6 : 0;
         const colTop = bandsBottom + (bandCount ? 6 : 0) + Math.max(totalsRoom, sameLineRoom);
-        const colBottom = Math.max(colTop + 20, H - axisRoom - indRoom);
+        // Com negativos, os rótulos podem ir para baixo das colunas: espaço entre elas e o eixo.
+        const belowRoom = lo < 0 ? (cfg.labels.totals ? lf + 6 : 0) + cmpStack * (clf + 4) : 0;
+        const colBottom = Math.max(colTop + 20, H - axisRoom - indRoom - belowRoom);
+        const axisTop = colBottom + belowRoom;
         const yOf = (v: number): number => colBottom - ((v - lo) / (hi - lo)) * (colBottom - colTop);
         const y0 = yOf(0);
 
@@ -438,6 +486,40 @@ export class HcRenderer {
         // Destaque do último período: os anteriores ficam numa versão clara da cor (sem transparência).
         const muted = (pos: number, color: string): string =>
             cfg.columns.highlightLast && !view.sorted && pos !== currentPos && !hc.on ? tint(color, 0.5) : color;
+        /** Texto dentro da coluna: contraste automático com a cor da coluna ou a cor escolhida. */
+        const insideInk = (fill: string): string => (cfg.labels.insideAuto ? readableText(fill, cfg.labels.color) : cfg.labels.insideColor);
+
+        // ---- marcas da comparação (para os rótulos não ficarem por cima delas)
+        const cmpStyle = cfg.comparison.style;
+        const markPad = (Math.max(1, cfg.comparison.width) + 3) / 2;
+        const cmpPoints = view.comparisons.map(cmp => view.order.map((index, pos) => {
+            const v = cmp.values[index];
+            return v === null ? null : { x: targetX(pos, cmp.target), y: yOf(v), v };
+        }));
+        /** Marcas da comparação no período `pos` entre x0 e x1. Dentro da coluna, a coluna clara atrás não atrapalha. */
+        const markBoxes = (pos: number, x0: number, x1: number, inside: boolean): Box[] => {
+            const out: Box[] = [];
+            view.comparisons.forEach((cmp, k) => {
+                const p = cmpPoints[k][pos];
+                if (!p) {
+                    return;
+                }
+                if (cmpStyle === "line") {
+                    const band = polylineBand(cmpPoints[k], pos, x0, x1, cfg.comparison.markers ? Math.max(markPad, 5) : markPad);
+                    if (band) {
+                        out.push({ x0, x1, y0: band.y0, y1: band.y1 });
+                    }
+                    return;
+                }
+                if (cmpStyle === "ghost" && inside) {
+                    return;
+                }
+                const half = targetW(cmp.target) / 2 + 4;
+                const t = cmpStyle === "tick" ? markPad : 1;
+                out.push({ x0: p.x - half, x1: p.x + half, y0: p.y - t, y1: p.y + t });
+            });
+            return out;
+        };
 
         // ---- grade e eixo Y
         if (yTicksAll.length) {
@@ -456,6 +538,20 @@ export class HcRenderer {
 
         // ---- comparação atrás (coluna clara)
         const comparisonColors = view.comparisons.map(cmp => (hc.on ? hc.foreground : ctx.colorOf(cmp.series, "comparison", this.comparisonPosition(ctx, cmp.series))));
+        /** Contorno do rótulo: a cor do fundo ou, sobre a coluna clara atrás, a cor dela (sem "adesivo" branco). */
+        const haloAt = (pos: number, x: number, y: number): string => {
+            if (cmpStyle !== "ghost" || hc.on) {
+                return surface;
+            }
+            for (let k = 0; k < view.comparisons.length; k++) {
+                const p = cmpPoints[k][pos];
+                const half = (targetW(view.comparisons[k].target) + 8) / 2;
+                if (p && Math.abs(x - p.x) <= half && y >= Math.min(p.y, y0) && y <= Math.max(p.y, y0)) {
+                    return tint(comparisonColors[k], 0.78);
+                }
+            }
+            return surface;
+        };
         if (cfg.comparison.style === "ghost") {
             view.comparisons.forEach((cmp, k) => {
                 for (const index of view.order) {
@@ -480,6 +576,7 @@ export class HcRenderer {
 
         // ---- colunas
         const segments: Segment[][] = data.categories.map(() => []);
+        const geo: ColumnGeo[][] = view.order.map(() => []);
         const columnColor = (c: ViewSeries): string => (hc.on ? hc.foreground : ctx.colorOf(c.series, "column", c.colorIndex));
         for (const index of view.order) {
             const pos = positionOf.get(index)!;
@@ -511,10 +608,17 @@ export class HcRenderer {
                             g.appendChild(svgEl("line", { x1: x, x2: x + subW, y1: to, y2: to, stroke: surface, "stroke-width": 2 }));
                         }
                         if (cfg.labels.segments && list.length > 1) {
+                            // Valor dentro da parte: no meio, desviando do traço ou da linha da comparação.
                             const t = ctx.labelText(c.series)(v);
-                            if (h >= lf + 4 && textWidth(t, lf, cfg.font) + 4 <= subW) {
-                                text(g, x + subW / 2, top + h / 2 + lf * 0.35, t, {
-                                    "text-anchor": "middle", "font-size": lf, fill: hc.on ? hc.background : readableText(columnColor(c), cfg.text)
+                            const half = textWidth(t, lf, cfg.font) / 2 + 2;
+                            const cx = x + subW / 2;
+                            const spot = half * 2 + 2 <= subW
+                                ? insideSpot(cx - half, cx + half, top + 2, top + h - 2, lf, "center", up, markBoxes(pos, cx - half, cx + half, true))
+                                : null;
+                            if (spot !== null) {
+                                text(g, cx, spot + lf * BASE, t, {
+                                    "text-anchor": "middle", "font-size": lf,
+                                    fill: hc.on ? (k % 2 ? hc.foreground : hc.background) : insideInk(muted(pos, columnColor(c)))
                                 });
                             }
                         }
@@ -522,51 +626,23 @@ export class HcRenderer {
                 };
                 stack(positives, true);
                 stack(negatives, false);
+                const [neg, posSum] = stackRange(index, s);
+                const end = positives.length ? positives[positives.length - 1] : negatives[negatives.length - 1];
+                geo[pos][s] = {
+                    x, posTop: yOf(posSum), negBottom: yOf(neg), parts: inSlot.length,
+                    fill: end ? muted(pos, columnColor(end)) : surface
+                };
             }
         }
 
         // ---- comparações: linha tracejada ou traço sobre a coluna
         view.comparisons.forEach((cmp, k) => this.comparison(ctx, cmp, comparisonColors[k], comparisonLayer, positionOf, targetX, targetW, yOf, surface, fade));
 
-        // ---- rótulos de total (seletivos quando não cabem)
-        if (cfg.labels.totals && view.columns.length) {
-            for (let s = 0; s < slots; s++) {
-                const values = view.order.map(index => view.totals[s][index]);
-                const ranges = view.order.map(index => stackRange(index, s));
-                const texts = values.map(v => (v === null ? "" : yLabel(v)));
-                const room = slots > 1 ? subW + 4 : slot - 4;
-                const fits = texts.every(t => textWidth(t, lf, cfg.font, true) <= room);
-                const shown = selectiveLabels(values, fits);
-                values.forEach((v, pos) => {
-                    if (v === null || !shown.has(pos)) {
-                        return;
-                    }
-                    const index = view.order[pos];
-                    const [neg, posSum] = ranges[pos];
-                    const below = v < 0 && posSum === 0;
-                    let y = below ? yOf(neg) + lf + 3 : yOf(posSum) - 5;
-                    if (!below) {
-                        // A comparação logo acima da coluna empurra o rótulo para cima dela (não se sobrepõem).
-                        const top = yOf(posSum);
-                        for (const cmp of view.comparisons) {
-                            const cv = cmp.target === s || (cmp.target < 0 && slots === 1) ? cmp.values[index] : null;
-                            if (cv === null) {
-                                continue;
-                            }
-                            const cy = yOf(cv);
-                            if (cy >= y - lf - 2 && cy <= top + 3) {
-                                y = Math.min(y, cy - 8);
-                            }
-                        }
-                    }
-                    text(labelLayer, slots > 1 ? subX(pos, s) + subW / 2 : center(pos), y, texts[pos], {
-                        "text-anchor": "middle", "font-size": lf, "font-weight": BOLD, fill: hc.on ? hc.foreground : cfg.labels.color,
-                        stroke: surface, "stroke-width": 3, "stroke-linejoin": "round", "paint-order": "stroke",
-                        opacity: fade(pos, index)
-                    });
-                });
-            }
-        }
+        // ---- rótulos de dados (coluna e comparação), seletivos quando não cabem
+        this.dataLabels(ctx, labelLayer, {
+            n, slot, slots, subW, y0, lf, clf, geo, cmpPoints, markBoxes, fade, insideInk, haloAt,
+            center, yLabel, cmpLabelsOn
+        });
 
         // ---- linha de base
         axisLayer.appendChild(svgEl("line", { x1: 0, x2: contentWidth, y1: y0, y2: y0, stroke: hc.on ? hc.foreground : cfg.yAxis.gridColor, "stroke-width": 1 }));
@@ -610,7 +686,7 @@ export class HcRenderer {
         });
         const widest = labels.reduce((m, t) => Math.max(m, textWidth(t, xf, cfg.font)), 0);
         const step = labelStep(slot, widest);
-        const axisY = colBottom + xf + 4;
+        const axisY = axisTop + xf + 4;
         labels.forEach((label, pos) => {
             if ((lastPos - pos) % step !== 0) {
                 return;
@@ -637,7 +713,7 @@ export class HcRenderer {
                     text(axisLayer, (x0 + x1) / 2, gy, label, { "text-anchor": "middle", "font-size": xf, "font-weight": BOLD, fill: hc.on ? hc.foreground : cfg.xAxis.color });
                 }
                 if (start > 0) {
-                    axisLayer.appendChild(svgEl("line", { x1: x0, x2: x0, y1: colBottom + 4, y2: gy + 3, stroke: hc.on ? hc.foreground : cfg.yAxis.gridColor, "stroke-width": 1 }));
+                    axisLayer.appendChild(svgEl("line", { x1: x0, x2: x0, y1: axisTop + 4, y2: gy + 3, stroke: hc.on ? hc.foreground : cfg.yAxis.gridColor, "stroke-width": 1 }));
                 }
                 start = pos;
             }
@@ -645,7 +721,7 @@ export class HcRenderer {
 
         // ---- indicadores (faixas sob o eixo)
         indicators.forEach((ind, r) => {
-            const top = colBottom + axisRoom + 4 + r * indRow;
+            const top = axisTop + axisRoom + 4 + r * indRow;
             const h = indRow - 4;
             const fill = hc.on ? hc.background : cfg.indicators.background;
             indicatorLayer.appendChild(svgEl("rect", { x: 0, y: top, width: contentWidth, height: h, rx: 6, fill, stroke: hc.on ? hc.foreground : "none" }));
@@ -668,7 +744,7 @@ export class HcRenderer {
         });
 
         // ---- interação: área de cada período (dica, clique, menu de contexto, teclado)
-        const hover = svgEl("rect", { class: "hc-hover-band", x: 0, y: colTop - totalsRoom + 2, width: Math.max(0, slot - 2), height: Math.max(0, colBottom - colTop + totalsRoom + xf + 6), rx: 6, fill: hc.on ? "none" : cfg.panel, stroke: hc.on ? hc.foreground : "none" });
+        const hover = svgEl("rect", { class: "hc-hover-band", x: 0, y: colTop - totalsRoom + 2, width: Math.max(0, slot - 2), height: Math.max(0, axisTop - colTop + totalsRoom + xf + 6), rx: 6, fill: hc.on ? "none" : cfg.columns.hoverColor, stroke: hc.on ? hc.foreground : "none" });
         hover.style.display = "none";
         hoverLayer.appendChild(hover);
         const live = el("div", "cv-sr-only");
@@ -758,6 +834,134 @@ export class HcRenderer {
             this.scrollLeft = undefined;
         }
         this.categoryCount = n;
+    }
+
+    /**
+     * Rótulos de dados de cada período. O da coluna fica acima dela ou dentro (topo, meio ou base); dentro,
+     * encosta no traço ou na linha da comparação em vez de ficar embaixo deles, e vai para cima quando não cabe.
+     * O da comparação fica logo acima da sua marca ou, se a marca está dentro da coluna, acima do rótulo da coluna.
+     */
+    private dataLabels(ctx: HcContext, parent: SVGGElement, a: LabelArgs): void {
+        const { cfg, view } = ctx;
+        const hc = cfg.hc;
+        const columnsOn = cfg.labels.totals && view.columns.length > 0;
+        if (!columnsOn && !a.cmpLabelsOn) {
+            return;
+        }
+        const { lf, clf, slots, subW } = a;
+        const ink = hc.on ? hc.foreground : cfg.labels.color;
+        const cmpInk = hc.on ? hc.foreground : cfg.comparison.labelColor;
+        const halo = (pos: number, x: number, box: Box): Record<string, string | number> =>
+            ({ stroke: a.haloAt(pos, x, (box.y0 + box.y1) / 2), "stroke-width": 3, "stroke-linejoin": "round", "paint-order": "stroke" });
+
+        // Textos e quais períodos mostram rótulo: todos quando cabem; senão o último, o maior e o menor
+        // (a comparação acompanha os períodos escolhidos para as colunas).
+        const colTexts = view.totals.map(t => view.order.map(index => (t[index] === null ? "" : a.yLabel(t[index]))));
+        const cmpTexts = view.comparisons.map(cmp => {
+            const f = ctx.labelText(cmp.series);
+            return view.order.map(index => (cmp.values[index] === null ? "" : f(cmp.values[index])));
+        });
+        const room = slots > 1 ? subW + 4 : a.slot - 4;
+        let fits = true;
+        if (columnsOn) {
+            fits = colTexts.every(ts => ts.every(t => textWidth(t, lf, cfg.font, true) <= room));
+        }
+        if (a.cmpLabelsOn) {
+            fits = fits && view.comparisons.every((cmp, k) =>
+                cmpTexts[k].every(t => textWidth(t, clf, cfg.font) <= (cmp.target < 0 ? a.slot - 4 : room)));
+        }
+        const colShown = view.totals.map(t => selectiveLabels(view.order.map(index => t[index]), fits));
+        const cmpShown = view.comparisons.map(cmp => {
+            const values = view.order.map(index => cmp.values[index]);
+            if (fits || !columnsOn) {
+                return selectiveLabels(values, fits);
+            }
+            const shown = new Set<number>();
+            colShown.forEach((set, s) => {
+                if (cmp.target < 0 || cmp.target === s) {
+                    set.forEach(pos => shown.add(pos));
+                }
+            });
+            return shown;
+        });
+        // Dentro da coluna só quando todos os números mostrados cabem na largura dela (senão, todos acima:
+        // misturar dentro e fora pela largura do texto fica irregular). Coluna baixa demais vai para cima sozinha.
+        const fitsInside = colTexts.every((ts, s) => ts.every((t, pos) =>
+            !colShown[s].has(pos) || a.geo[pos][s]?.parts !== 1 || textWidth(t, lf, cfg.font, true) + 6 <= subW));
+        const inside = cfg.labels.position !== "outside" && fitsInside ? cfg.labels.position : undefined;
+
+        for (let pos = 0; pos < a.n; pos++) {
+            const index = view.order[pos];
+            const opacity = a.fade(pos, index);
+            const placed: Box[] = [];
+            const bodies: Box[] = [];
+            for (let s = 0; s < slots; s++) {
+                const g = a.geo[pos][s];
+                if (!g) {
+                    continue;
+                }
+                if (g.posTop < a.y0 - 0.01) {
+                    bodies.push({ x0: g.x, x1: g.x + subW, y0: g.posTop, y1: a.y0 });
+                }
+                if (g.negBottom > a.y0 + 0.01) {
+                    bodies.push({ x0: g.x, x1: g.x + subW, y0: a.y0, y1: g.negBottom });
+                }
+            }
+
+            // ---- coluna
+            for (let s = 0; columnsOn && s < slots; s++) {
+                const v = view.totals[s][index];
+                const g = a.geo[pos][s];
+                if (v === null || !g || !colShown[s].has(pos)) {
+                    continue;
+                }
+                const t = colTexts[s][pos];
+                const half = textWidth(t, lf, cfg.font, true) / 2 + 2;
+                const cx = slots > 1 ? g.x + subW / 2 : a.center(pos);
+                const x0 = cx - half;
+                const x1 = cx + half;
+                // Dentro: só com uma parte na coluna (numa pilha, o total fica acima e as partes têm o próprio valor).
+                if (inside && g.parts === 1) {
+                    const up = v >= 0;
+                    const top = up ? g.posTop : a.y0;
+                    const bottom = up ? a.y0 : g.negBottom;
+                    const spot = insideSpot(x0, x1, top + 3, bottom - 3, lf, inside, up, a.markBoxes(pos, x0, x1, true));
+                    if (spot !== null) {
+                        text(parent, cx, spot + lf * BASE, t, {
+                            "text-anchor": "middle", "font-size": lf, "font-weight": BOLD,
+                            fill: hc.on ? hc.background : a.insideInk(g.fill), opacity
+                        });
+                        placed.push({ x0, x1, y0: spot, y1: spot + lf });
+                        continue;
+                    }
+                }
+                const blockers = a.markBoxes(pos, x0, x1, false).concat(bodies, placed);
+                const below = v < 0 && g.posTop >= a.y0 - 0.01;
+                const box = below ? stackBelow(x0, x1, g.negBottom, lf, blockers) : stackAbove(x0, x1, g.posTop, lf, blockers);
+                text(parent, cx, box.y0 + lf * BASE, t, {
+                    "text-anchor": "middle", "font-size": lf, "font-weight": BOLD, fill: ink, ...halo(pos, cx, box), opacity
+                });
+                placed.push(box);
+            }
+
+            // ---- comparação: acima da sua marca (abaixo, se negativa), sem cobrir coluna, marca nem rótulo
+            for (let k = 0; a.cmpLabelsOn && k < view.comparisons.length; k++) {
+                const p = a.cmpPoints[k][pos];
+                if (!p || !cmpShown[k].has(pos)) {
+                    continue;
+                }
+                const t = cmpTexts[k][pos];
+                const half = textWidth(t, clf, cfg.font) / 2 + 2;
+                const x0 = p.x - half;
+                const x1 = p.x + half;
+                const blockers = a.markBoxes(pos, x0, x1, false).concat(bodies, placed);
+                const box = p.v < 0 ? stackBelow(x0, x1, p.y, clf, blockers) : stackAbove(x0, x1, p.y, clf, blockers);
+                text(parent, p.x, box.y0 + clf * BASE, t, {
+                    "text-anchor": "middle", "font-size": clf, fill: cmpInk, ...halo(pos, p.x, box), opacity
+                });
+                placed.push(box);
+            }
+        }
     }
 
     private comparison(
