@@ -67,7 +67,7 @@
     ]
   },
   {
-    "id": "card-comparativo",
+    "id": "card-comp",
     "name": "Card Comparativo",
     "summary": "Card de KPI com valor principal, período do calendário e comparações com outras medidas.",
     "features": [
@@ -83,7 +83,7 @@
     ]
   },
   {
-    "id": "barras-ranking",
+    "id": "barras-rank",
     "name": "Barras com Insight",
     "summary": "Barras horizontais com trilho, valor e detalhe ao lado e uma frase de insight automática.",
     "features": [
@@ -100,7 +100,7 @@
     ]
   },
   {
-    "id": "exportar-pagina",
+    "id": "exportar-pag",
     "name": "Exportar Página",
     "summary": "Botão que exporta a página do relatório para PDF, PNG ou JPG, sem configuração do administrador.",
     "features": [
@@ -118,7 +118,7 @@
     ]
   },
   {
-    "id": "motivos-expansiveis",
+    "id": "motivos-exp",
     "name": "Motivos Expansíveis",
     "summary": "Motivos principais à esquerda e, ao clicar, o detalhamento ao lado, ligado por faixas proporcionais ao valor.",
     "features": [
@@ -155,7 +155,7 @@
     ]
   },
   {
-    "id": "tabela-avaliacao",
+    "id": "tabela-aval",
     "name": "Tabela de Avaliação",
     "summary": "Tabela com notas de pesquisa (1 a 5) em estrelas, com várias medidas, respostas e média.",
     "features": [
@@ -219,7 +219,7 @@
     ]
   },
   {
-    "id": "botao-navegacao",
+    "id": "botao-nav",
     "name": "Botão de Navegação",
     "summary": "Botão caprichado para ir a outra página do relatório ou abrir um link.",
     "features": [
@@ -235,7 +235,7 @@
     ]
   },
   {
-    "id": "popup-explicativo",
+    "id": "popup-exp",
     "name": "Pop-up Explicativo",
     "summary": "Botão que se expande, na hora, num cartão com um texto explicativo.",
     "features": [
@@ -252,7 +252,7 @@
     ]
   },
   {
-    "id": "colunas-linha",
+    "id": "col-linha",
     "name": "Colunas Empilhadas e Linha",
     "summary": "Colunas empilhadas e linha como o nativo, com legenda interativa para mostrar e esconder séries.",
     "features": [
@@ -276,7 +276,7 @@
     ]
   },
   {
-    "id": "colunas-agrupadas-linha",
+    "id": "col-agrup",
     "name": "Colunas Agrupadas e Linha",
     "summary": "Colunas agrupadas (lado a lado) e linha como o nativo, com legenda interativa para mostrar e esconder séries.",
     "features": [
@@ -297,7 +297,7 @@
     ]
   },
   {
-    "id": "matriz-diagnostica",
+    "id": "matriz-diag",
     "name": "Matriz Diagnóstica",
     "summary": "Matriz como a nativa, feita para explorar e diagnosticar padrões (ex.: turnover) com linhas e colunas por parâmetro de campo.",
     "features": [
@@ -318,7 +318,7 @@
     ]
   },
   {
-    "id": "barras-comparacao",
+    "id": "barras-comp",
     "name": "Barras com Comparação",
     "summary": "Barras por categoria com marcadores de comparação, linha de referência e cor por regra.",
     "features": [
@@ -335,7 +335,7 @@
     ]
   },
   {
-    "id": "curvas-incerteza",
+    "id": "curvas-inc",
     "name": "Curvas com Incerteza",
     "summary": "Curvas por coorte (ou qualquer eixo ordenado) com faixa de intervalo e trechos de baixa confiança.",
     "features": [

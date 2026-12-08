@@ -1,14 +1,14 @@
 {
-		"version": "1.0.4.0",
+		"version": "1.0.5.0",
 		"author": {"name":"Artur Marcolino","email":"73591601+artur-marcolino@users.noreply.github.com"},
 		"resources": [
 			{
 				"resourceId": "rId0",
 				"sourceType": 5,
-				"file": "resources/painelKpi14CF58CDE8EB40E992A31553CE93EAE0.pbiviz.json"
+				"file": "resources/painelKpi.pbiviz.json"
 			}
 		],
-		"visual": {"name":"painelKpi","displayName":"Painel de KPIs","guid":"painelKpi14CF58CDE8EB40E992A31553CE93EAE0","visualClassName":"Visual","version":"1.0.4.0","description":"Blocos de KPI com valor, detalhes, comparações coloridas pelo sentido de melhor, minigráfico e medidor de faixas (NPS).","supportUrl":"https://github.com/artur-marcolino/powerbi-custom-visual/issues","gitHubUrl":"https://github.com/artur-marcolino/powerbi-custom-visual"},
+		"visual": {"name":"painelKpi","displayName":"Painel de KPIs","guid":"painelKpi","visualClassName":"Visual","version":"1.0.5.0","description":"Blocos de KPI com valor, detalhes, comparações coloridas pelo sentido de melhor, minigráfico e medidor de faixas (NPS).","supportUrl":"https://github.com/artur-marcolino/powerbi-custom-visual/issues","gitHubUrl":"https://github.com/artur-marcolino/powerbi-custom-visual"},
 		"metadata": {
 			"pbivizjson": {
 				"resourceId": "rId0"

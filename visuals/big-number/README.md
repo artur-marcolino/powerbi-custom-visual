@@ -8,7 +8,7 @@ Card de **Big Number**: um título, o número em destaque e até **3 comparaçõ
 
 ## Como usar
 
-1. Baixe [`dist/bigNumber84F7DBE5AD19445FA94E34EF0E0FCA42.1.0.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/bigNumber.1.0.1.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste as medidas:
    - **Big Number**: o número em destaque (ex.: Receita).
    - **Comparação 1**, **Comparação 2** e **Comparação 3**: as medidas comparadas com ele (ex.: Receita mês anterior, Receita ano anterior, Meta). Todas são opcionais.

@@ -14,7 +14,7 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 
 ## Como usar
 
-1. Baixe [`dist/painelKpi14CF58CDE8EB40E992A31553CE93EAE0.1.0.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/painelKpi.1.0.5.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste as medidas. Só **Valor** é obrigatório.
 
 | Campo | Tipo | Comportamento |

@@ -1,0 +1,17 @@
+{
+		"version": "1.0.2.0",
+		"author": {"name":"Artur Marcolino","email":"73591601+artur-marcolino@users.noreply.github.com"},
+		"resources": [
+			{
+				"resourceId": "rId0",
+				"sourceType": 5,
+				"file": "resources/botaoNav.pbiviz.json"
+			}
+		],
+		"visual": {"name":"botaoNav","displayName":"Botão de Navegação","guid":"botaoNav","visualClassName":"Visual","version":"1.0.2.0","description":"Botão bonito para navegar: texto, subtítulo, ícone, seta animada, efeitos de hover e clique, abre um link ou a página do relatório.","supportUrl":"https://github.com/artur-marcolino/powerbi-custom-visual/issues","gitHubUrl":"https://github.com/artur-marcolino/powerbi-custom-visual"},
+		"metadata": {
+			"pbivizjson": {
+				"resourceId": "rId0"
+			}
+		}
+	}

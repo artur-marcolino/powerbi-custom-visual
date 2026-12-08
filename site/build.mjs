@@ -30,7 +30,7 @@ function findPbiviz(id, guid) {
         if (!existsSync(dir)) {
             continue;
         }
-        const file = readdirSync(dir).find((f) => f.startsWith(guid) && f.endsWith(".pbiviz"));
+        const file = readdirSync(dir).find((f) => f.startsWith(guid + ".") && f.endsWith(".pbiviz"));
         if (file) {
             return join(dir, file);
         }

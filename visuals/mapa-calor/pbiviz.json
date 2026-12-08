@@ -2,9 +2,9 @@
     "visual": {
         "name": "mapaCalor",
         "displayName": "Mapa de Calor",
-        "guid": "mapaCalor79CE708E2D9743658B575ACD99886CC3",
+        "guid": "mapaCalor",
         "visualClassName": "Visual",
-        "version": "1.0.0.0",
+        "version": "1.0.1.0",
         "description": "Matriz linhas × períodos com mapa de calor, coluna de total, colunas de resumo com variação e seletor de métrica.",
         "supportUrl": "https://github.com/artur-marcolino/powerbi-custom-visual/issues",
         "gitHubUrl": "https://github.com/artur-marcolino/powerbi-custom-visual"
@@ -22,5 +22,5 @@
     "capabilities": "capabilities.json",
     "dependencies": null,
     "stringResources": [],
-    "version": "1.0.0.0"
+    "version": "1.0.1.0"
 }

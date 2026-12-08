@@ -1,0 +1,17 @@
+{
+		"version": "1.0.1.0",
+		"author": {"name":"Artur Marcolino","email":"73591601+artur-marcolino@users.noreply.github.com"},
+		"resources": [
+			{
+				"resourceId": "rId0",
+				"sourceType": 5,
+				"file": "resources/tabelaAval.pbiviz.json"
+			}
+		],
+		"visual": {"name":"tabelaAval","displayName":"Tabela de Avaliação","guid":"tabelaAval","visualClassName":"Visual","version":"1.0.1.0","description":"Tabela com notas de pesquisa (1 a 5) em estrelas: várias medidas, nº de respostas, média, ordenação por coluna e cores por faixa.","supportUrl":"https://github.com/artur-marcolino/powerbi-custom-visual/issues","gitHubUrl":"https://github.com/artur-marcolino/powerbi-custom-visual"},
+		"metadata": {
+			"pbivizjson": {
+				"resourceId": "rId0"
+			}
+		}
+	}

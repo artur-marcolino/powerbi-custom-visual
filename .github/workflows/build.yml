@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        visual: [filtro-popup, segmentacao, matriz, piramide, card-comparativo, barras-ranking, exportar-pagina, motivos-expansiveis, big-number, tabela-avaliacao, padroes-saida, barras-base, botao-navegacao, popup-explicativo, colunas-linha, colunas-agrupadas-linha, matriz-diagnostica, barras-comparacao, curvas-incerteza, painel-kpi, hist-comp, mapa-calor, nps]
+        visual: [filtro-popup, segmentacao, matriz, piramide, card-comp, barras-rank, exportar-pag, motivos-exp, big-number, tabela-aval, padroes-saida, barras-base, botao-nav, popup-exp, col-linha, col-agrup, matriz-diag, barras-comp, curvas-inc, painel-kpi, hist-comp, mapa-calor, nps]
     defaults:
       run:
         working-directory: visuals/${{ matrix.visual }}

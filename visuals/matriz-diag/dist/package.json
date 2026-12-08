@@ -1,0 +1,17 @@
+{
+		"version": "1.3.1.0",
+		"author": {"name":"Artur Marcolino","email":"73591601+artur-marcolino@users.noreply.github.com"},
+		"resources": [
+			{
+				"resourceId": "rId0",
+				"sourceType": 5,
+				"file": "resources/matrizDiag.pbiviz.json"
+			}
+		],
+		"visual": {"name":"matrizDiag","displayName":"Matriz Diagnóstica","guid":"matrizDiag","visualClassName":"Visual","version":"1.3.1.0","description":"Matriz para explorar padrões (ex.: turnover): mapa de calor contra a referência, desvio, base mínima, tendência, pontos de atenção, pesquisa e ordenação.","supportUrl":"https://github.com/artur-marcolino/powerbi-custom-visual/issues","gitHubUrl":"https://github.com/artur-marcolino/powerbi-custom-visual"},
+		"metadata": {
+			"pbivizjson": {
+				"resourceId": "rId0"
+			}
+		}
+	}

@@ -1,6 +1,6 @@
 # common
 
-Código compartilhado pelos visuais de gráfico [Barras com Comparação](../barras-comparacao/) e [Curvas com Incerteza](../curvas-incerteza/) e pelos visuais do Cockpit: [Painel de KPIs](../painel-kpi/), [Histórico Comparativo](../hist-comp/), [Mapa de Calor](../mapa-calor/) e [Painel de NPS](../nps/). Não é um visual: não gera `.pbiviz`.
+Código compartilhado pelos visuais de gráfico [Barras com Comparação](../barras-comp/) e [Curvas com Incerteza](../curvas-inc/) e pelos visuais do Cockpit: [Painel de KPIs](../painel-kpi/), [Histórico Comparativo](../hist-comp/), [Mapa de Calor](../mapa-calor/) e [Painel de NPS](../nps/). Não é um visual: não gera `.pbiviz`.
 
 | Arquivo | O que tem |
 |---|---|

@@ -1,10 +1,10 @@
 {
     "visual": {
-        "name": "piramideSegmentada",
+        "name": "piramide",
         "displayName": "Pirâmide Segmentada",
-        "guid": "piramideSegmentadaBE8E71986FB04C009D1469C42B38D203",
+        "guid": "piramide",
         "visualClassName": "Visual",
-        "version": "1.1.0.0",
+        "version": "1.1.1.0",
         "description": "Gráfico de pirâmide/funil com barras segmentadas por legenda.",
         "supportUrl": "https://github.com/artur-marcolino/powerbi-custom-visual/issues",
         "gitHubUrl": "https://github.com/artur-marcolino/powerbi-custom-visual"
@@ -22,5 +22,5 @@
     "capabilities": "capabilities.json",
     "dependencies": null,
     "stringResources": [],
-    "version": "1.1.0.0"
+    "version": "1.1.1.0"
 }

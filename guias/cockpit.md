@@ -20,10 +20,10 @@ Em todos eles, a **Paleta** do card **Geral** tem a opção **Cockpit (grafite e
 | Padrão no mockup | Visual |
 |---|---|
 | Barra de filtros no topo (Período, Diretoria, Unidade…) | [Segmentação Estilizada](../visuals/segmentacao/) (estilo suspenso ou blocos) ou [Filtro em Pop-up](../visuals/filtro-popup/) para muitos filtros. O "Limpar filtros" é o botão nativo **Limpar todas as segmentações**. |
-| Barras horizontais de ranking e alertas (motivos, áreas com mais casos) | [Barras com Insight](../visuals/barras-ranking/) |
-| Navegação lateral entre as páginas | [Botão de Navegação](../visuals/botao-navegacao/) ou o navegador de páginas nativo |
-| Explicação de um indicador ("como é calculado") | [Pop-up Explicativo](../visuals/popup-explicativo/) |
-| Exportar a página | [Exportar Página](../visuals/exportar-pagina/) |
+| Barras horizontais de ranking e alertas (motivos, áreas com mais casos) | [Barras com Insight](../visuals/barras-rank/) |
+| Navegação lateral entre as páginas | [Botão de Navegação](../visuals/botao-nav/) ou o navegador de páginas nativo |
+| Explicação de um indicador ("como é calculado") | [Pop-up Explicativo](../visuals/popup-exp/) |
+| Exportar a página | [Exportar Página](../visuals/exportar-pag/) |
 | Títulos de página e de seção | Caixa de texto nativa |
 
 ## Montagem sugerida por página

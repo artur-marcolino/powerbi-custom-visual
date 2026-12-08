@@ -27,7 +27,7 @@ Segue o padrão visual do repositório ([DESIGN.md](../../DESIGN.md)).
 
 ## Como usar
 
-1. Baixe [`dist/npsA14A2D52ADAB425DB6C1C5DD1D94AAF9.1.0.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/painelNps.1.0.1.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Ligue os campos de **um** destes jeitos, do mais completo ao mais simples:
 
 | Jeito | Campos | O que aparece |

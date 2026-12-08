@@ -17,7 +17,7 @@ Tudo é recalculado com os **filtros da página** (ano, empresa, gestor etc.). S
 
 ## Como usar
 
-1. Baixe [`dist/padroesSaidaA60F1C0244064A00B5604B4C1557A0AE.1.1.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/padroesSaida.1.1.1.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste os campos:
    - **Atributos** (até 6): as características a investigar (ex.: *Senioridade*, *Liderança (Sim/Não)*, *Faixa de tempo de casa*, *Área*). Para números contínuos, como tempo de casa em meses, use uma coluna de **faixas**.
    - **Saídas**: medida com a **contagem** de saídas (ex.: `Desligados = COUNTROWS(Desligamentos)`).

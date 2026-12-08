@@ -1,0 +1,17 @@
+{
+		"version": "1.2.1.0",
+		"author": {"name":"Artur Marcolino","email":"73591601+artur-marcolino@users.noreply.github.com"},
+		"resources": [
+			{
+				"resourceId": "rId0",
+				"sourceType": 5,
+				"file": "resources/colAgrup.pbiviz.json"
+			}
+		],
+		"visual": {"name":"colAgrup","displayName":"Colunas Agrupadas e Linha","guid":"colAgrup","visualClassName":"Visual","version":"1.2.1.0","description":"Gráfico de colunas agrupadas (clusterizadas) e linha com legenda interativa para mostrar e esconder colunas e linhas, eixo secundário, rótulos e formatação completa.","supportUrl":"https://github.com/artur-marcolino/powerbi-custom-visual/issues","gitHubUrl":"https://github.com/artur-marcolino/powerbi-custom-visual"},
+		"metadata": {
+			"pbivizjson": {
+				"resourceId": "rId0"
+			}
+		}
+	}

@@ -16,7 +16,7 @@ Gráfico de **barras empilhadas** (colunas ou barras horizontais) com legenda e,
 
 ## Como usar
 
-1. Baixe [`dist/barrasBase8FC090A640FA4FB18B23DCC0577A38CF.1.5.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/barrasBase.1.5.1.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste os campos:
    - **Eixo**: cada valor vira uma barra (ex.: Região, Cargo).
    - **Legenda** (opcional): divide as barras em segmentos coloridos (ex.: Status).

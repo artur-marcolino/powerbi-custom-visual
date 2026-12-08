@@ -1,7 +1,7 @@
 {
   "name": "big-number-visual",
   "description": "Card de Big Number com até 3 comparações para Power BI.",
-  "version": "1.0.0.0",
+  "version": "1.0.1.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/artur-marcolino/powerbi-custom-visual"

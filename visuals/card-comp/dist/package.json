@@ -1,0 +1,17 @@
+{
+		"version": "1.0.1.0",
+		"author": {"name":"Artur Marcolino","email":"73591601+artur-marcolino@users.noreply.github.com"},
+		"resources": [
+			{
+				"resourceId": "rId0",
+				"sourceType": 5,
+				"file": "resources/cardComp.pbiviz.json"
+			}
+		],
+		"visual": {"name":"cardComp","displayName":"Card Comparativo","guid":"cardComp","visualClassName":"Visual","version":"1.0.1.0","description":"Card de KPI com valor principal, período e comparações com outras medidas.","supportUrl":"https://github.com/artur-marcolino/powerbi-custom-visual/issues","gitHubUrl":"https://github.com/artur-marcolino/powerbi-custom-visual"},
+		"metadata": {
+			"pbivizjson": {
+				"resourceId": "rId0"
+			}
+		}
+	}

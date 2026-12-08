@@ -1,14 +1,14 @@
 {
-		"version": "1.4.2.0",
-		"author": {"name":"Artur Marcolino","email":"73591601+zLanchus@users.noreply.github.com"},
+		"version": "1.4.3.0",
+		"author": {"name":"Artur Marcolino","email":"73591601+artur-marcolino@users.noreply.github.com"},
 		"resources": [
 			{
 				"resourceId": "rId0",
 				"sourceType": 5,
-				"file": "resources/segmentacaoEstilizada9140412062C0470F98172EC5D1A911C8.pbiviz.json"
+				"file": "resources/segmentacao.pbiviz.json"
 			}
 		],
-		"visual": {"name":"segmentacaoEstilizada","displayName":"Segmentação Estilizada","guid":"segmentacaoEstilizada9140412062C0470F98172EC5D1A911C8","visualClassName":"Visual","version":"1.4.2.0","description":"Substituto da segmentação de dados nativa com layout em blocos, lista vertical ou suspenso.","supportUrl":"https://github.com/zLanchus/powerbi-custom-visual/issues","gitHubUrl":"https://github.com/zLanchus/powerbi-custom-visual"},
+		"visual": {"name":"segmentacao","displayName":"Segmentação Estilizada","guid":"segmentacao","visualClassName":"Visual","version":"1.4.3.0","description":"Substituto da segmentação de dados nativa com layout em blocos, lista vertical ou suspenso.","supportUrl":"https://github.com/artur-marcolino/powerbi-custom-visual/issues","gitHubUrl":"https://github.com/artur-marcolino/powerbi-custom-visual"},
 		"metadata": {
 			"pbivizjson": {
 				"resourceId": "rId0"

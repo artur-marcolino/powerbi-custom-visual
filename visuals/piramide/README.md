@@ -8,7 +8,7 @@ Gráfico de funil/pirâmide como o nativo do Power BI, com um campo de **Legenda
 
 ## Como usar
 
-1. Baixe [`dist/piramideSegmentadaBE8E71986FB04C009D1469C42B38D203.1.1.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/piramide.1.1.1.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste os campos:
    - **Categoria**: cada valor vira uma barra (ex.: Etapa do funil, Faixa etária).
    - **Legenda** (opcional): divide cada barra em segmentos (ex.: Canal, Sexo).
