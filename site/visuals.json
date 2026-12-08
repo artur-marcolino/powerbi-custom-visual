@@ -403,6 +403,7 @@
     "features": [
       "Escala de cor perceptual por tabela, linha ou coluna; divergente com negativos",
       "Grupos que abrem e fecham (ex.: Diretoria › Área) e ordenação ao clicar no título",
+      "Vários campos em Linhas ou Colunas: aninhados ou um por vez, com botões no visual para alternar",
       "Várias medidas lado a lado ou uma por vez, com estilo e cor por medida",
       "Cabeçalho e total fixos ao rolar, teclado, drill through e alto contraste"
     ],
@@ -413,7 +414,8 @@
       "4-divergente.png",
       "5-ordenar-e-dica.png",
       "6-lado-a-lado.png",
-      "7-paleta-cockpit.png"
+      "7-paleta-cockpit.png",
+      "8-um-por-vez.png"
     ]
   },
   {

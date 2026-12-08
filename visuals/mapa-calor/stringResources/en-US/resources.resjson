@@ -1,9 +1,11 @@
 {
     "Visual_Name": "Heat Map Table",
     "Role_Rows": "Rows",
-    "Role_Rows_Desc": "E.g. Department, or Division and Department (groups expand and collapse).",
+    "Role_Rows_Desc": "E.g. Department, or Division and Department (groups expand and collapse). Several fields: nested or one at a time, with buttons in the visual (Rows card).",
     "Role_Columns": "Columns (period)",
-    "Role_Columns_Desc": "Optional: e.g. Year and Month. Without Columns, each measure becomes a column.",
+    "Role_Columns_Desc": "Optional: e.g. Year and Month. Several fields: nested or one at a time, with buttons in the visual (Columns card). Without Columns, each measure becomes a column.",
+    "Switch_Rows": "Rows",
+    "Switch_Columns": "Columns",
     "Role_Values": "Values",
     "Role_Values_Desc": "One or more measures. With Columns, several measures switch with the selector or sit side by side.",
     "Role_Summary": "Summary",

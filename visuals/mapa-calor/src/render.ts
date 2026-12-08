@@ -51,11 +51,20 @@ export interface HmConfig {
     hc: ContrastColors;
 }
 
+/** Botões para alternar os campos de Linhas ou Colunas ("Um por vez"). */
+export interface FieldSwitcher {
+    label: string;
+    options: string[];
+    active: number;
+    onChange(index: number): void;
+}
+
 export interface HmContext {
     data: HmData;
     table: HmTable;
     cfg: HmConfig;
     sort?: { column: string; dir: SortDir };
+    switchers: FieldSwitcher[];
     styleOf(column: TableColumn): CellStyle;
     look(row: RowNode, column: TableColumn): CellLook;
     /** Escala para a legenda (quando todas as colunas de calor usam as mesmas cores). */
@@ -198,22 +207,28 @@ export class HmRenderer {
         if (legend) {
             controls.appendChild(legend);
         }
-        if (table.switchable.length > 1) {
-            const style: ControlStyle = {
-                fontFamily: cfg.font,
-                fontSize: cfg.metric.fontSize,
-                background: hc.on ? hc.background : cfg.metric.background,
-                text: hc.on ? hc.foreground : cfg.muted,
-                activeBackground: hc.on ? hc.foreground : cfg.metric.activeBackground,
-                activeText: hc.on ? hc.background : cfg.metric.activeColor
-            };
-            const options = table.switchable.map((s, i) => ({ value: String(i), label: s.displayName }));
-            const onChange = (v: string): void => ctx.setMetric(Number(v));
-            const active = String(table.metric);
-            const label = cfg.metric.label;
-            controls.appendChild(cfg.metric.style === "buttons" ? segmented(options, active, label, style, onChange)
+        const style: ControlStyle = {
+            fontFamily: cfg.font,
+            fontSize: cfg.metric.fontSize,
+            background: hc.on ? hc.background : cfg.metric.background,
+            text: hc.on ? hc.foreground : cfg.muted,
+            activeBackground: hc.on ? hc.foreground : cfg.metric.activeBackground,
+            activeText: hc.on ? hc.background : cfg.metric.activeColor
+        };
+        const pick = (options: Array<{ value: string; label: string }>, active: string, label: string, onChange: (v: string) => void): HTMLElement =>
+            cfg.metric.style === "buttons" ? segmented(options, active, label, style, onChange)
                 : cfg.metric.style === "dropdown" ? dropdown(options, active, label, style, onChange)
-                    : chooser(options, active, label, style, onChange));
+                    : chooser(options, active, label, style, onChange);
+        // Campos de Linhas/Colunas (um por vez) e depois a métrica.
+        for (const sw of ctx.switchers) {
+            const options = sw.options.map((name, i) => ({ value: String(i), label: name }));
+            const control = pick(options, String(sw.active), sw.label, v => sw.onChange(Number(v)));
+            control.classList.add("mc-fields");
+            controls.appendChild(control);
+        }
+        if (table.switchable.length > 1) {
+            const options = table.switchable.map((s, i) => ({ value: String(i), label: s.displayName }));
+            controls.appendChild(pick(options, String(table.metric), cfg.metric.label, v => ctx.setMetric(Number(v))));
         }
         if (controls.childElementCount) {
             head.appendChild(controls);
@@ -325,7 +340,7 @@ export class HmRenderer {
         }
         const rowHeadWidth = cfg.rows.width > 0
             ? cfg.rows.width
-            : Math.round(Math.max(72, Math.min(Math.max(72, bw * 0.42), labelWidth + 2 * ROW_PAD + (hierarchy ? TOGGLE + 4 : 0))));
+            : Math.ceil(Math.max(72, Math.min(Math.max(72, bw * 0.42), safe(labelWidth) + 2 * ROW_PAD + (hierarchy ? TOGGLE + 4 : 0))));
         const contentH = headTotal + rows.length * rowH + (grand ? rowH : 0);
         const avail = bw - (contentH > bh ? scrollbarWidth() : 0);
         let total = rowHeadWidth + widths.reduce((s, w) => s + w, 0);

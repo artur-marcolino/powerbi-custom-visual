@@ -1,5 +1,5 @@
 {
-		"version": "1.0.1.0",
+		"version": "1.1.0.0",
 		"author": {"name":"Artur Marcolino","email":"73591601+artur-marcolino@users.noreply.github.com"},
 		"resources": [
 			{
@@ -8,7 +8,7 @@
 				"file": "resources/mapaCalor.pbiviz.json"
 			}
 		],
-		"visual": {"name":"mapaCalor","displayName":"Mapa de Calor","guid":"mapaCalor","visualClassName":"Visual","version":"1.0.1.0","description":"Matriz linhas × períodos com mapa de calor, coluna de total, colunas de resumo com variação e seletor de métrica.","supportUrl":"https://github.com/artur-marcolino/powerbi-custom-visual/issues","gitHubUrl":"https://github.com/artur-marcolino/powerbi-custom-visual"},
+		"visual": {"name":"mapaCalor","displayName":"Mapa de Calor","guid":"mapaCalor","visualClassName":"Visual","version":"1.1.0.0","description":"Matriz linhas × períodos com mapa de calor, coluna de total, colunas de resumo com variação e seletor de métrica.","supportUrl":"https://github.com/artur-marcolino/powerbi-custom-visual/issues","gitHubUrl":"https://github.com/artur-marcolino/powerbi-custom-visual"},
 		"metadata": {
 			"pbivizjson": {
 				"resourceId": "rId0"

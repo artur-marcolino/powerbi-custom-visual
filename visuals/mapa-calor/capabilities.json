@@ -3,7 +3,7 @@
         {
             "displayName": "Linhas",
             "displayNameKey": "Role_Rows",
-            "description": "Ex.: Área, ou Diretoria e Área (abre e fecha os grupos).",
+            "description": "Ex.: Área, ou Diretoria e Área (abre e fecha os grupos). Vários campos: aninhados ou um por vez, com botões no visual (card Linhas).",
             "descriptionKey": "Role_Rows_Desc",
             "name": "rows",
             "kind": "Grouping"
@@ -11,7 +11,7 @@
         {
             "displayName": "Colunas (período)",
             "displayNameKey": "Role_Columns",
-            "description": "Opcional: ex.: Ano e Mês. Sem Colunas, cada medida vira uma coluna.",
+            "description": "Opcional: ex.: Ano e Mês. Vários campos: aninhados ou um por vez, com botões no visual (card Colunas). Sem Colunas, cada medida vira uma coluna.",
             "descriptionKey": "Role_Columns_Desc",
             "name": "columns",
             "kind": "Grouping"
@@ -498,6 +498,20 @@
         },
         "rows": {
             "properties": {
+                "fields": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "nested",
+                                "displayName": "Aninhados (grupos que abrem e fecham)"
+                            },
+                            {
+                                "value": "switch",
+                                "displayName": "Um por vez (botões para alternar)"
+                            }
+                        ]
+                    }
+                },
                 "openLevel": {
                     "type": {
                         "numeric": true
@@ -550,6 +564,20 @@
         },
         "columns": {
             "properties": {
+                "fields": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "nested",
+                                "displayName": "Aninhados (ex.: ano sobre os meses)"
+                            },
+                            {
+                                "value": "switch",
+                                "displayName": "Um por vez (botões para alternar)"
+                            }
+                        ]
+                    }
+                },
                 "fontSize": {
                     "type": {
                         "numeric": true
@@ -680,6 +708,20 @@
                     }
                 }
             }
+        },
+        "fieldOptions": {
+            "properties": {
+                "rows": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "columns": {
+                    "type": {
+                        "text": true
+                    }
+                }
+            }
         }
     },
     "dataViewMappings": [
@@ -688,10 +730,10 @@
                 {
                     "rows": {
                         "min": 0,
-                        "max": 3
+                        "max": 6
                     },
                     "columns": {
-                        "max": 2
+                        "max": 4
                     }
                 }
             ],
@@ -738,6 +780,15 @@
             }
         }
     ],
+    "drilldown": {
+        "roles": [
+            "rows",
+            "columns"
+        ],
+        "canDisableDrill": {
+            "disabledByDefault": true
+        }
+    },
     "subtotals": {
         "matrix": {
             "rowSubtotals": {

@@ -1,9 +1,11 @@
 {
     "Visual_Name": "Mapa de Calor",
     "Role_Rows": "Linhas",
-    "Role_Rows_Desc": "Ex.: Área, ou Diretoria e Área (abre e fecha os grupos).",
+    "Role_Rows_Desc": "Ex.: Área, ou Diretoria e Área (abre e fecha os grupos). Vários campos: aninhados ou um por vez, com botões no visual (card Linhas).",
     "Role_Columns": "Colunas (período)",
-    "Role_Columns_Desc": "Opcional: ex.: Ano e Mês. Sem Colunas, cada medida vira uma coluna.",
+    "Role_Columns_Desc": "Opcional: ex.: Ano e Mês. Vários campos: aninhados ou um por vez, com botões no visual (card Colunas). Sem Colunas, cada medida vira uma coluna.",
+    "Switch_Rows": "Linhas",
+    "Switch_Columns": "Colunas",
     "Role_Values": "Valores",
     "Role_Values_Desc": "Uma ou mais medidas. Com Colunas, várias medidas alternam pelo seletor ou ficam lado a lado.",
     "Role_Summary": "Resumo",

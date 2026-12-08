@@ -12,8 +12,11 @@ import { PADRAO, PresetColors, ensureContrast, presetColors, tint } from "../../
 import { SelectionHelper } from "../../common/src/selection";
 import { TooltipHelper } from "../../common/src/tooltip";
 import { Polarity, arrowOf, directionOf, directionWord, toneOf } from "../../common/src/variation";
+import {
+    DrillStep, FieldMode, FieldName, FieldRole, activeIndexes, levelFields, parseFields, planDrill, roleFields, sameFields, shownField, stepLanded
+} from "./fields";
 import { HeatColors, heatColor, mixOklab } from "./heat";
-import { CellLook, CellStyle, HmConfig, HmContext, HmRenderer } from "./render";
+import { CellLook, CellStyle, FieldSwitcher, HmConfig, HmContext, HmRenderer } from "./render";
 import {
     POLARITY_ITEMS, STYLE_ITEMS, VisualFormattingSettingsModel, applyPreset, enumValue
 } from "./settings";
@@ -57,6 +60,17 @@ export class Visual implements IVisual {
     private expanded = new Map<string, boolean>();
     private openLevel = NaN;
 
+    // Vários campos em Linhas/Colunas, um por vez: campos de cada papel (aprendidos com o drill desligado, que
+    // traz todos), campo pedido pelos botões e controle dos pedidos ao Power BI (um passo por atualização).
+    private fields: Record<FieldRole, FieldName[]> = { rows: [], columns: [] };
+    private fieldTarget: Partial<Record<FieldRole, number>> = {};
+    private canDrillAsked: boolean | undefined;
+    private drillAskedAt: string | undefined;
+    private relearn = false;
+    private relearnTries = 0;
+    private lastStep: { role: FieldRole; step: DrillStep; before: number[] } | undefined;
+    private steps = 0;
+
     private parentOf = new Map<RowNode, RowNode>();
     private rowIds = new Map<RowNode, ISelectionId>();
     private cellIds = new Map<string, ISelectionId>();
@@ -90,6 +104,7 @@ export class Visual implements IVisual {
                     this.openLevel = openLevel;
                     this.expanded.clear();
                 }
+                this.syncFields(dataView);
                 const locale = this.locale;
                 const blank = this.strings("Blank");
                 const result = readMatrix(dataView?.matrix, (value, source) => labelOf(value, this.formatOf(source), locale, blank));
@@ -107,6 +122,161 @@ export class Visual implements IVisual {
         } catch (e) {
             this.events?.renderingFailed(options, e instanceof Error ? e.message : String(e));
         }
+    }
+
+    // ------------------------------------------------------------- vários campos (um por vez)
+
+    private fieldMode(role: FieldRole): FieldMode {
+        const card = role === "rows" ? this.formattingSettings.rowsCard : this.formattingSettings.columnsCard;
+        return enumValue(card.fields) === "switch" ? "switch" : "nested";
+    }
+
+    /** O papel alterna campos: "Um por vez" e mais de um campo. */
+    private switching(role: FieldRole): boolean {
+        return this.fieldMode(role) === "switch" && this.fields[role].length > 1;
+    }
+
+    /** Drill ligado agora (o Power BI manda só os campos pedidos). */
+    private drillOn(): boolean {
+        return this.dataView?.metadata?.dataRoles?.isDrillDisabled === false;
+    }
+
+    /**
+     * Acerta o drill com o que o painel pede. Aninhados (padrão): drill desligado, a consulta traz todos os
+     * campos, como sempre (é também a migração dos relatórios feitos antes do drill). Um por vez: drill ligado,
+     * e cada botão anda até o campo escolhido com "subir" e "ir para o próximo nível", um passo por atualização.
+     */
+    private syncFields(dataView: DataView | undefined): void {
+        const host = this.host;
+        const meta = dataView?.metadata;
+        const disabled = meta?.dataRoles?.isDrillDisabled;
+        const active: Record<FieldRole, FieldName[]> = {
+            rows: levelFields(dataView?.matrix?.rows?.levels),
+            columns: levelFields(dataView?.matrix?.columns?.levels)
+        };
+        const saved = meta?.objects?.["fieldOptions"];
+        const roles: FieldRole[] = ["rows", "columns"];
+        if (disabled !== false) {
+            // Drill desligado: a consulta traz todos os campos de cada papel.
+            roles.forEach(role => {
+                if (!sameFields(this.fields[role], active[role])) {
+                    this.fields[role] = active[role];
+                }
+            });
+            this.relearn = false;
+            // Guarda os campos no relatório para abrir já com os botões (com o drill ligado só vem o campo atual).
+            if (roles.some(role => this.switching(role))) {
+                const rows = JSON.stringify(this.fields.rows);
+                const columns = JSON.stringify(this.fields.columns);
+                if (saved?.["rows"] !== rows || saved?.["columns"] !== columns) {
+                    host.persistProperties({ merge: [{ objectName: "fieldOptions", selector: null, properties: { rows, columns } }] });
+                }
+            }
+        } else {
+            roles.forEach(role => {
+                // Metadados com mais campos que a consulta: é a lista completa (vale mais que a salva).
+                const meta = roleFields(dataView?.metadata?.columns, role);
+                if (meta.length > active[role].length && !sameFields(meta, this.fields[role])) {
+                    this.fields[role] = meta;
+                } else if (!this.fields[role].length) {
+                    const list = parseFields(saved?.[role]);
+                    this.fields[role] = list.length ? list : active[role];
+                }
+            });
+        }
+
+        const want = !this.relearn && roles.some(role => this.switching(role));
+        if (disabled === undefined || typeof host.setCanDrill !== "function") {
+            return;
+        }
+        if (!disabled !== want) {
+            if (this.canDrillAsked !== want) {
+                this.canDrillAsked = want;
+                host.setCanDrill(want);
+            }
+            return;
+        }
+        this.canDrillAsked = undefined;
+        if (disabled) {
+            return;
+        }
+
+        // Drill ligado: um passo por vez. Se o último pedido não mudou nada, desiste (sem laço).
+        const signature = JSON.stringify(roles.map(role => active[role].map(f => f.q)));
+        if (this.drillAskedAt === signature) {
+            this.drillAskedAt = undefined;
+            this.lastStep = undefined;
+            this.fieldTarget = {};
+            return;
+        }
+        this.drillAskedAt = undefined;
+        // O passo anterior não levou ao campo esperado, ou passos demais: a lista de campos está velha.
+        const last = this.lastStep;
+        this.lastStep = undefined;
+        const lost = !!last && !stepLanded(last.step, last.before, activeIndexes(this.fields[last.role], active[last.role]));
+        const tooMany = this.steps > 3 * (this.fields.rows.length + this.fields.columns.length) + 4;
+        const ops = meta?.dataRoles?.drillableRoles || {};
+        for (const role of roles) {
+            const plan = planDrill({
+                mode: this.switching(role) ? "switch" : "nested",
+                all: this.fields[role],
+                active: active[role],
+                ops: (ops[role] || []).map(Number),
+                target: this.fieldTarget[role]
+            });
+            if (plan.stale || ((lost || tooMany) && plan.step)) {
+                // Campo novo ou trocado: desliga o drill um instante para reaprender a lista (no máximo 2 vezes seguidas).
+                if (this.relearnTries < 2) {
+                    this.relearnTries++;
+                    this.relearn = true;
+                    this.canDrillAsked = false;
+                    host.setCanDrill(false);
+                    return;
+                }
+                continue;
+            }
+            if (plan.step) {
+                this.drillAskedAt = signature;
+                this.lastStep = { role, step: plan.step, before: activeIndexes(this.fields[role], active[role]) || [] };
+                this.steps++;
+                host.drill({ roleName: role, drillType: plan.step } as powerbi.DrillArgs);
+                return;
+            }
+            if (plan.done) {
+                delete this.fieldTarget[role];
+            }
+        }
+        this.relearnTries = 0;
+        this.steps = 0;
+    }
+
+    /** Botões para alternar os campos de cada papel em "Um por vez". */
+    private fieldSwitchers(): FieldSwitcher[] {
+        if (!this.drillOn()) {
+            return [];
+        }
+        const active: Record<FieldRole, FieldName[]> = {
+            rows: levelFields(this.dataView?.matrix?.rows?.levels),
+            columns: levelFields(this.dataView?.matrix?.columns?.levels)
+        };
+        const roles: FieldRole[] = ["rows", "columns"];
+        return roles.filter(role => this.switching(role)).map(role => ({
+            label: this.strings(role === "rows" ? "Switch_Rows" : "Switch_Columns"),
+            options: this.fields[role].map(f => f.n),
+            active: shownField({ mode: "switch", all: this.fields[role], active: active[role], ops: [], target: this.fieldTarget[role] }),
+            onChange: (k: number) => {
+                this.fieldTarget[role] = k;
+                this.drillAskedAt = undefined;
+                this.relearnTries = 0;
+                this.steps = 0;
+                // A ordenação era de uma coluna que pode não existir no outro campo.
+                if (role === "columns") {
+                    this.sort = undefined;
+                }
+                this.syncFields(this.dataView);
+                this.draw();
+            }
+        }));
     }
 
     /** Formato do campo: o do nível da matriz ou, se faltar, o da coluna nos metadados (ex.: data abreviada). */
@@ -418,6 +588,7 @@ export class Visual implements IVisual {
             table,
             cfg,
             sort: this.sort,
+            switchers: this.fieldSwitchers(),
             styleOf,
             look,
             legend,
@@ -556,9 +727,13 @@ export class Visual implements IVisual {
         const hasColumns = !!data?.hasColumns;
         s.metricCard.multi.visible = measures > 1 && hasColumns;
         const switching = measures > 1 && hasColumns && enumValue(s.metricCard.multi) !== "side";
+        // O estilo e as cores do seletor valem também para os botões de Linhas/Colunas (um por vez).
+        const fieldSwitch = this.switching("rows") || this.switching("columns");
         s.metricCard.style.visible = s.metricCard.label.visible = s.metricCard.fontSize.visible =
-            s.metricCard.background.visible = s.metricCard.activeBackground.visible = s.metricCard.activeColor.visible = switching;
-        s.metricCard.visible = !data || (measures > 1 && hasColumns);
+            s.metricCard.background.visible = s.metricCard.activeBackground.visible = s.metricCard.activeColor.visible = switching || fieldSwitch;
+        s.metricCard.visible = !data || (measures > 1 && hasColumns) || fieldSwitch;
+        s.rowsCard.fields.visible = !data || this.fields.rows.length > 1;
+        s.columnsCard.fields.visible = !data || this.fields.columns.length > 1;
         s.cellsCard.negativeColor.visible = s.cellsCard.diverging.value;
         // Sem Colunas não há coluna de total (o total de cada medida é a própria célula).
         const totalColumn = (!data || hasColumns) && s.grandTotalsCard.showColumn.value;

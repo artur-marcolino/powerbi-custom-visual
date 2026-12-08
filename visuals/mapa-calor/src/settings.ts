@@ -46,6 +46,13 @@ export const STYLE_ITEMS = enumItems(
 export const TOTAL_STYLE_ITEMS = enumItems(["bar", "Barra"], ["heat", "Cor de fundo (calor)"], ["text", "Só o número"]);
 export const POLARITY_ITEMS = enumItems(["higher", "Maior é melhor"], ["lower", "Menor é melhor"], ["neutral", "Neutro (sem cor)"]);
 export const ROW_POSITION_ITEMS = enumItems(["bottom", "Embaixo"], ["top", "Em cima"]);
+/** Vários campos em Linhas ou Colunas: hierarquia (como sempre) ou um por vez, com botões no visual. */
+export const ROW_FIELDS_ITEMS = enumItems(
+    ["nested", "Aninhados (grupos que abrem e fecham)"], ["switch", "Um por vez (botões para alternar)"]
+);
+export const COLUMN_FIELDS_ITEMS = enumItems(
+    ["nested", "Aninhados (ex.: ano sobre os meses)"], ["switch", "Um por vez (botões para alternar)"]
+);
 export const LEGEND_POSITION_ITEMS = enumItems(["top", "No cabeçalho"], ["bottom", "Embaixo da tabela"]);
 
 class GeneralCard extends FormattingSettingsCard {
@@ -138,6 +145,7 @@ class GrandTotalsCard extends FormattingSettingsCard {
 }
 
 class RowsCard extends FormattingSettingsCard {
+    fields = dropdown("fields", "Vários campos em Linhas", ROW_FIELDS_ITEMS, 0);
     openLevel = num("openLevel", "Níveis abertos ao abrir (0 = todos)", 1);
     fontSize = num("fontSize", "Tamanho da fonte", 11);
     color = pcolor("color", "Cor", "text");
@@ -150,11 +158,12 @@ class RowsCard extends FormattingSettingsCard {
     name = "rows";
     displayName = "Linhas";
     slices: FormattingSettingsSlice[] = [
-        this.openLevel, this.fontSize, this.color, this.width, this.height, this.indent, this.boldParents, this.hoverColor
+        this.fields, this.openLevel, this.fontSize, this.color, this.width, this.height, this.indent, this.boldParents, this.hoverColor
     ];
 }
 
 class ColumnsCard extends FormattingSettingsCard {
+    fields = dropdown("fields", "Vários campos em Colunas", COLUMN_FIELDS_ITEMS, 0);
     fontSize = num("fontSize", "Tamanho da fonte", 10);
     color = pcolor("color", "Cor", "muted");
     uppercase = toggle("uppercase", "Maiúsculas", false);
@@ -166,7 +175,7 @@ class ColumnsCard extends FormattingSettingsCard {
     name = "columns";
     displayName = "Colunas";
     slices: FormattingSettingsSlice[] = [
-        this.fontSize, this.color, this.uppercase, this.groups, this.minWidth, this.fit, this.sortable
+        this.fields, this.fontSize, this.color, this.uppercase, this.groups, this.minWidth, this.fit, this.sortable
     ];
 }
 
