@@ -31,7 +31,7 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 
 ## Como usar
 
-1. Baixe [`dist/mapaCalor.1.1.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/mapaCalor.1.1.1.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste os campos. **Linhas** e **Valores** são obrigatórios.
 
 | Campo | Tipo | Comportamento |
@@ -44,7 +44,7 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 
 ### Vários campos: aninhados ou um por vez
 
-Com dois ou mais campos em **Linhas**, a opção **Linhas → Vários campos em Linhas** decide como eles aparecem. Em **Colunas**, a opção **Colunas → Vários campos em Colunas** faz o mesmo.
+A primeira opção do card **Linhas** é **Vários campos em Linhas**. Com dois ou mais campos em Linhas, ela decide como eles aparecem. No card **Colunas**, **Vários campos em Colunas** faz o mesmo.
 
 - **Aninhados** (padrão): hierarquia, como sempre. Em Linhas, grupos que abrem e fecham (Diretoria › Área). Em Colunas, o ano sobre os meses.
 - **Um por vez (botões para alternar)**: aparece um campo só. Botões no cabeçalho do visual trocam o campo (ex.: **Área | Cargo | Unidade**), como um parâmetro de campo, mas sem criar nada no modelo.

@@ -732,8 +732,6 @@ export class Visual implements IVisual {
         s.metricCard.style.visible = s.metricCard.label.visible = s.metricCard.fontSize.visible =
             s.metricCard.background.visible = s.metricCard.activeBackground.visible = s.metricCard.activeColor.visible = switching || fieldSwitch;
         s.metricCard.visible = !data || (measures > 1 && hasColumns) || fieldSwitch;
-        s.rowsCard.fields.visible = !data || this.fields.rows.length > 1;
-        s.columnsCard.fields.visible = !data || this.fields.columns.length > 1;
         s.cellsCard.negativeColor.visible = s.cellsCard.diverging.value;
         // Sem Colunas não há coluna de total (o total de cada medida é a própria célula).
         const totalColumn = (!data || hasColumns) && s.grandTotalsCard.showColumn.value;
