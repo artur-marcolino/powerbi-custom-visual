@@ -5,6 +5,7 @@
     "summary": "Botão \"Abrir Filtros\" que abre um pop-up com todos os filtros do relatório num lugar só.",
     "features": [
       "Filtros simples e filtros aninhados em árvore (ex.: Ano › Mês)",
+      "Filtros em cascata: cada lista mostra só o que existe com os outros filtros",
       "Pesquisa, selecionar tudo, limpar todos e fechar",
       "Copiar/colar e sincronização entre páginas",
       "Fontes, cores, bordas e posição dos botões configuráveis"

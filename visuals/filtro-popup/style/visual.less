@@ -575,6 +575,34 @@
     opacity: 0.7;
 }
 
+// Marcado, mas sem dados com os outros filtros (cascata): continua na lista para poder desmarcar.
+.fp-item-unavailable .fp-item-label {
+    opacity: 0.55;
+    font-style: italic;
+}
+
+// "Mostrar mais" no fim de listas longas.
+.fp-more {
+    display: block;
+    width: 100%;
+    margin-top: 0.2em;
+    padding: 0.45em 0.4em;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.9em;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:hover {
+        background: rgba(0, 0, 0, 0.08);
+    }
+}
+
 .fp-range {
     display: flex;
     flex-wrap: wrap;

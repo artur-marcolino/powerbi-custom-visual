@@ -25,18 +25,21 @@ import {
     allState,
     buildFilter,
     emptyState,
+    filtersSignature,
     formatValue,
     getKind,
     getTarget,
     isActive,
     isChecked,
+    isMarked,
+    rangeTest,
     sameTarget,
     stateFromFilter,
     valueKey
 } from "./filters";
-import { NestedGroup, TreeNode, buildTree, buildTreeFilters, treeStateFromFilters } from "./hierarchy";
-import { SegmentAccumulator } from "./accumulator";
-import { CATALOG_GROUP, buildCatalog, catalogKeys, isCatalogColumn } from "./catalog";
+import { NestedGroup, TreeNode, buildTree, buildTreeFilters, pathId, treeStateFromFilters } from "./hierarchy";
+import { RowStore, columnsSignature } from "./store";
+import { buildCatalog, catalogKeys, isCatalogColumn } from "./catalog";
 
 /** Espaços de dados cujas colunas viram uma árvore, e o espaço de filtros independentes. */
 const NESTED_ROLES = ["nest1", "nest2", "nest3", "nest4"];
@@ -47,10 +50,77 @@ const UPDATE_TYPE_DATA = 2;
 const OPERATION_CREATE = 0;
 /** Espera depois de uma consulta nova antes de pedir as próximas partes (ms). */
 const FETCH_DELAY_MS = 900;
+/**
+ * Depois de uma seleção feita no pop-up, uma consulta nova nesse intervalo cujas linhas respeitam
+ * todas o que está marcado é tratada como consequência da própria seleção (soma ao que já foi
+ * lido, em vez de recomeçar a lista).
+ */
+const ECHO_WINDOW_MS = 5000;
+/**
+ * Depois de uma seleção feita no pop-up, o Power BI ainda pode mandar atualizações com o filtro
+ * anterior. Nesse intervalo, só aceita o filtro do relatório quando ele já é o que foi aplicado.
+ */
+const STALE_FILTERS_MS = 2500;
 
-/** Quantidade máxima de itens desenhados por lista (o resto aparece pela pesquisa). */
+/** Itens desenhados por vez em cada lista ("Mostrar mais" desenha os próximos). */
 const MAX_RENDERED_ITEMS = 300;
 const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** Texto para pesquisa: sem acentos e em minúsculas ("formacao" encontra "Formação"). */
+function fold(text: string): string {
+    return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+}
+
+/** Formatação do visual (sem os filtros), para saber se uma atualização veio só de formatação. */
+function objectsSignature(dataView: DataView | undefined): string {
+    const objects = dataView?.metadata?.objects;
+    if (!objects) {
+        return "";
+    }
+    try {
+        return JSON.stringify(objects, (key, value) => key === "general" ? undefined : value);
+    } catch {
+        return "";
+    }
+}
+
+/** Identifica uma parte dos dados (quantidade e algumas linhas), para reconhecer a mesma parte reenviada. */
+function chunkSignature(categories: DataViewCategoryColumn[]): string {
+    const count = categories[0]?.values.length || 0;
+    const row = (r: number): string => categories.map(c => valueKey(c.values[r])).join(",");
+    return count === 0 ? "0" : count + "|" + row(0) + "|" + row(count >> 1) + "|" + row(count - 1);
+}
+
+function sameSet(a: Set<string> | null | undefined, b: Set<string> | null | undefined): boolean {
+    if (!a || !b) {
+        return !a && !b;
+    }
+    if (a.size !== b.size) {
+        return false;
+    }
+    for (const key of a) {
+        if (!b.has(key)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * Um filtro do pop-up visto nas combinações lidas: o valor (ou caminho da árvore) de cada linha.
+ * Usado na cascata entre os filtros do próprio visual.
+ */
+interface CascadeBlock {
+    field: FieldModel;
+    /** Colunas do filtro nos dados (uma, ou as da árvore). */
+    columns: number[];
+    /** Id do valor em cada linha. */
+    rowIds: Int32Array;
+    /** Chave de cada id (valor do filtro simples ou id da folha da árvore). */
+    keys: string[];
+    /** Valor de cada id (filtros simples; usado no intervalo De/Até). */
+    raws: PrimitiveValue[];
+}
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
     const node = document.createElement(tag);
@@ -118,9 +188,23 @@ export class Visual implements IVisual {
     private collapsed = new Map<string, boolean>();
     private isOpen = false;
     private dataSignature = "";
-    private accumulator = new SegmentAccumulator();
-    /** A leitura parou no limite de combinações (alguma lista pode estar incompleta). */
-    private truncated = false;
+    /** Combinações lidas que o pop-up mostra. */
+    private store: RowStore | undefined;
+    /** Consulta nova (outro filtro da página mudou) sendo lida; substitui `store` quando termina. */
+    private pending: RowStore | undefined;
+    /** Leitura que está pedindo as próximas partes. */
+    private loadingTarget: RowStore | undefined;
+    /** Linhas recebidas na consulta atual (para o limite de leitura). */
+    private queryRows = 0;
+    private lastFiltersSig: string | undefined;
+    private lastObjectsSig: string | undefined;
+    /** Última parte recebida (para reconhecer quando o Power BI reenvia a mesma parte). */
+    private lastChunkSig: string | undefined;
+    /** Quando o visual aplicou um filtro pela última vez. */
+    private lastApplyAt = 0;
+    /** Filtro aplicado pelo visual que o Power BI ainda pode não ter devolvido. */
+    private appliedSig: string | undefined;
+    private appliedUntil = 0;
     private fetchTimer: number | undefined;
     private fieldsKey = "";
     private jsonFilters: Array<IBasicFilter | IAdvancedFilter> = [];
@@ -128,9 +212,21 @@ export class Visual implements IVisual {
     private catalogMode = false;
     private catalogInvalid: string[] = [];
     /** Cascata no modo catálogo: linhas disponíveis na consulta atual (com a medida "Existe" preenchida). */
-    private catalogNow = new SegmentAccumulator();
-    private cascading = false;
+    private catalogNow: RowStore | undefined;
+    private cascadingCatalog = false;
     private selfFilterApplied = false;
+    /** Cascata no modo normal: cada filtro nas combinações lidas. */
+    private blocks: CascadeBlock[] = [];
+    private blocksRows = 0;
+    /**
+     * Valores que cada lista mostra conforme os outros filtros (cascata), por chave do bloco.
+     * Ausente ou null = todos os valores.
+     */
+    private shown = new Map<string, Set<string> | null>();
+    private shownKey = "";
+    /** Quantos itens cada lista desenha ("Mostrar mais"). */
+    private renderLimit = new Map<string, number>();
+    private keysCache = new WeakMap<FieldModel, Set<string>>();
 
     constructor(options: VisualConstructorOptions) {
         this.host = options.host;
@@ -176,45 +272,12 @@ export class Visual implements IVisual {
             this.jsonFilters = (options.jsonFilters || []) as Array<IBasicFilter | IAdvancedFilter>;
 
             // Os dados chegam em partes (janela de linhas definida no capabilities.json). Cada parte é
-            // lida e descartada: só os valores distintos ficam guardados (ver accumulator.ts).
+            // lida e descartada: só as combinações distintas ficam guardadas (ver store.ts).
             const isData = ((options.type as number) & UPDATE_TYPE_DATA) !== 0;
-            if (isData || this.accumulator.rowsRead === 0) {
-                const categories = dataView?.categorical?.categories || [];
-                this.catalogMode = categories.some(isCatalogColumn);
-                const reset = (options.operationKind ?? OPERATION_CREATE) === OPERATION_CREATE;
-                if (reset) {
-                    this.truncated = false;
-                }
-                // Uma parte nova chegou: qualquer pedido agendado ficou para trás.
-                this.cancelPendingFetch();
-                // No modo catálogo a lista é fixa (tabela do modelo): uma consulta nova soma ao que já foi lido
-                // em vez de recomeçar. Assim, se o Power BI devolver o catálogo filtrado pela própria seleção
-                // (ex.: tabela catálogo com relacionamento), os outros filtros não somem do pop-up.
-                this.accumulator.add(categories, reset && !this.catalogMode, c => this.treeRoleOf(c, categories));
-
-                // Cascata: a medida "Existe" diz quais linhas do catálogo valem com os filtros atuais.
-                const exists = dataView?.categorical?.values?.find(v => v.source.roles?.["catExists"]);
-                this.cascading = this.catalogMode && !!exists;
-                if (this.cascading && exists) {
-                    const keep = exists.values.map(v => v !== null && v !== undefined && v !== "" && v !== 0 && v !== false);
-                    const available = categories.map(c => ({ source: c.source, values: c.values.filter((_, i) => keep[i]) } as DataViewCategoryColumn));
-                    this.catalogNow.add(available, reset, c => this.treeRoleOf(c, categories));
-                }
-
-                if (dataView?.metadata?.segment) {
-                    // O catálogo é pequeno por natureza (soma dos valores): lê sempre até o fim.
-                    if (!this.catalogMode && this.accumulator.rowsRead >= this.rowLimit()) {
-                        this.truncated = true;
-                    } else if (reset) {
-                        // Consulta nova (ex.: uma coluna acabou de ser adicionada): espera um instante antes
-                        // de pedir o resto. Se outra coluna chegar logo em seguida, esta leitura é abandonada
-                        // em vez de se acumular com a próxima.
-                        this.scheduleFetch();
-                    } else if (this.requestMore()) {
-                        this.events?.renderingFinished(options);
-                        return;
-                    }
-                }
+            if ((isData || !this.store) && this.receive(dataView, options)) {
+                // Pediu a próxima parte: redesenha quando ela chegar.
+                this.events?.renderingFinished(options);
+                return;
             }
 
             this.present();
@@ -230,6 +293,147 @@ export class Visual implements IVisual {
 
     // ------------------------------------------------------------ leitura em partes
 
+    /**
+     * Junta os dados que chegaram.
+     *
+     * O filtro do visual vale para os outros visuais, não para ele mesmo, e a formatação não muda os
+     * dados. Mesmo assim o Power BI pode refazer a consulta (ou reenviar só uma parte dela) depois de
+     * uma seleção feita aqui. Antes, o visual recomeçava as listas com o que voltava e valores sumiam
+     * do pop-up depois de marcar e desmarcar um item. Agora:
+     * - consulta repetida (seleção feita aqui, indicador/sincronização, formatação, a mesma parte
+     *   reenviada, ou a consulta refeita já filtrada pela própria seleção): soma ao que já foi lido
+     *   (nada some da lista);
+     * - consulta nova porque outro filtro da página mudou: é lida numa área separada e substitui a
+     *   anterior só quando termina (as listas não ficam pela metade enquanto carregam);
+     * - campos adicionados ou removidos: recomeça.
+     * @returns true quando pediu a próxima parte (o pop-up é redesenhado quando ela chegar).
+     */
+    private receive(dataView: DataView | undefined, options: VisualUpdateOptions): boolean {
+        const categories = dataView?.categorical?.categories || [];
+        this.catalogMode = categories.some(isCatalogColumn);
+        const create = (options.operationKind ?? OPERATION_CREATE) === OPERATION_CREATE;
+
+        const filtersSig = filtersSignature(this.jsonFilters);
+        const objectsSig = objectsSignature(dataView);
+        const chunkSig = chunkSignature(categories);
+        // Consulta repetida: o filtro do próprio visual ou a formatação mudou, ou o Power BI reenviou
+        // a mesma parte que já tinha mandado (ele costuma reenviar a última parte lida).
+        const repeated = filtersSig !== this.lastFiltersSig || objectsSig !== this.lastObjectsSig || chunkSig === this.lastChunkSig;
+        this.lastFiltersSig = filtersSig;
+        this.lastObjectsSig = objectsSig;
+        this.lastChunkSig = chunkSig;
+
+        // Uma parte nova chegou: qualquer pedido agendado ficou para trás.
+        this.cancelPendingFetch();
+        if (create) {
+            this.queryRows = 0;
+        }
+        this.queryRows += categories[0]?.values.length || 0;
+
+        let target: RowStore;
+        if (!this.store || this.store.signature !== columnsSignature(categories)) {
+            // Primeira leitura ou campos diferentes: começa do zero e mostra o que for chegando.
+            this.store = new RowStore(categories);
+            this.pending = undefined;
+            target = this.store;
+        } else if (!create || this.catalogMode || repeated || this.isSelfFiltered(categories)) {
+            // Próxima parte da leitura em andamento, ou consulta repetida: soma ao que já foi lido.
+            // (No modo catálogo a lista é fixa — tabela do modelo — e sempre soma.)
+            target = this.pending || this.store;
+        } else {
+            this.pending = new RowStore(categories);
+            target = this.pending;
+        }
+        target.add(categories);
+
+        // Cascata no modo catálogo: a medida "Existe" diz quais linhas do catálogo valem com os filtros atuais.
+        const exists = dataView?.categorical?.values?.find(v => v.source.roles?.["catExists"]);
+        this.cascadingCatalog = this.catalogMode && !!exists;
+        if (this.cascadingCatalog && exists) {
+            const keep = exists.values.map(v => v !== null && v !== undefined && v !== "" && v !== 0 && v !== false);
+            const available = categories.map(c => ({ source: c.source, values: c.values.filter((_, i) => keep[i]) } as DataViewCategoryColumn));
+            if (create || !this.catalogNow || this.catalogNow.signature !== columnsSignature(available)) {
+                this.catalogNow = new RowStore(available);
+            }
+            this.catalogNow.add(available);
+        } else {
+            this.catalogNow = undefined;
+        }
+
+        if (!dataView?.metadata?.segment) {
+            this.finish(target, false);
+            return false;
+        }
+        // O catálogo é pequeno por natureza (soma dos valores): lê sempre até o fim.
+        if (!this.catalogMode && this.queryRows >= this.rowLimit()) {
+            this.finish(target, true);
+            return false;
+        }
+        if (target.complete && !this.cascadingCatalog) {
+            // Repetição de uma consulta já lida inteira: não precisa pedir o resto de novo.
+            return false;
+        }
+        this.loadingTarget = target;
+        if (create) {
+            // Consulta nova (ex.: uma coluna acabou de ser adicionada): espera um instante antes de pedir o
+            // resto. Se outra coluna chegar logo em seguida, esta leitura é abandonada em vez de se acumular.
+            this.scheduleFetch();
+            return false;
+        }
+        if (this.requestMore()) {
+            return true;
+        }
+        this.finish(target, true);
+        return false;
+    }
+
+    /**
+     * Logo depois de uma seleção feita aqui, uma consulta nova em que todas as linhas respeitam o que
+     * está marcado no pop-up é o Power BI refazendo a consulta já filtrada pela própria seleção (não
+     * um filtro de outro visual): os valores que ficaram de fora continuam valendo.
+     */
+    private isSelfFiltered(categories: DataViewCategoryColumn[]): boolean {
+        if (Date.now() - this.lastApplyAt >= ECHO_WINDOW_MS) {
+            return false;
+        }
+        const count = categories[0]?.values.length || 0;
+        const active = this.blocks.filter(b => this.cascadeActive(b.field, this.states.get(b.field.key)));
+        if (count === 0 || active.length === 0) {
+            return false;
+        }
+        const tests = active.map(block => {
+            const state = this.states.get(block.field.key);
+            const inRange = this.useRange(block.field) ? rangeTest(block.field, state) : undefined;
+            const columns = block.columns.map(c => categories[c]?.values || []);
+            return (r: number): boolean => {
+                if (inRange) {
+                    return inRange(columns[0][r]);
+                }
+                const key = columns.length === 1 ? valueKey(columns[0][r]) : pathId(columns.map(c => valueKey(c[r])));
+                return isChecked(state, key);
+            };
+        });
+        for (let r = 0; r < count; r++) {
+            if (!tests.every(test => test(r))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Fim da leitura: a consulta nova (se houver) passa a ser a mostrada. */
+    private finish(target: RowStore, truncated: boolean): void {
+        target.complete = true;
+        target.truncated = target.truncated || truncated;
+        if (target === this.pending) {
+            this.store = target;
+            this.pending = undefined;
+        }
+        if (this.loadingTarget === target) {
+            this.loadingTarget = undefined;
+        }
+    }
+
     private rowLimit(): number {
         return Math.max(10, this.formattingSettings.slicerCard.maxRows.value || 200) * 1000;
     }
@@ -240,7 +444,6 @@ export class Visual implements IVisual {
             this.root.classList.add("fp-loading");
             return true;
         }
-        this.truncated = true;
         return false;
     }
 
@@ -250,6 +453,9 @@ export class Visual implements IVisual {
         this.fetchTimer = window.setTimeout(() => {
             this.fetchTimer = undefined;
             if (!this.requestMore()) {
+                if (this.loadingTarget) {
+                    this.finish(this.loadingTarget, true);
+                }
                 this.present();
             }
         }, FETCH_DELAY_MS);
@@ -269,48 +475,36 @@ export class Visual implements IVisual {
             this.root.classList.remove("fp-loading");
         }
         // Só refaz os filtros quando os dados ou os títulos mudaram (redimensionar ou formatar não refaz).
-        const fieldsKey = this.accumulator.version + "|" + this.titlesSignature() + "|" + this.catalogMode
-            + "|" + this.formattingSettings.slicerCard.catalogFilters.value
-            + (this.cascading ? "|" + this.catalogNow.version + "|" + JSON.stringify(this.jsonFilters) : "");
+        const store = this.store;
+        const fieldsKey = (store ? store.id + "#" + store.version : "") + "|" + this.titlesSignature()
+            + "|" + this.catalogMode + "|" + this.formattingSettings.slicerCard.catalogFilters.value;
         if (fieldsKey !== this.fieldsKey) {
             this.fieldsKey = fieldsKey;
             if (this.catalogMode) {
                 const only = (this.formattingSettings.slicerCard.catalogFilters.value || "").split(/[,;]/);
-                const all = this.accumulator.categories();
-                const catalog = buildCatalog(all, only);
+                const catalog = buildCatalog(store ? store.categories() : [], only);
                 this.fields = catalog.fields;
                 this.nested = catalog.nested;
                 this.catalogInvalid = catalog.invalid;
-                if (this.cascading) {
-                    // Cada lista mostra só o que existe com os outros filtros escolhidos, mais o que já está
-                    // marcado nela (para poder desmarcar). Um filtro sem valores continua aparecendo.
-                    this.syncStateFromHost(this.jsonFilters);
-                    const available = catalogKeys(buildCatalog(this.catalogNow.categories(), []));
-                    const filtered = buildCatalog(all, only, (fieldKey, pathKey) => {
-                        const state = this.states.get(fieldKey);
-                        return !!available.get(fieldKey)?.has(pathKey)
-                            || !!state?.selected.has(pathKey) || !!state?.excluded.has(pathKey);
-                    });
-                    this.fields = filtered.fields;
-                    this.nested = filtered.nested;
-                }
+                this.blocks = [];
             } else {
                 this.catalogInvalid = [];
-                this.readFields(this.accumulator.categories());
+                this.readFields(store);
             }
         }
-        this.syncStateFromHost(this.jsonFilters);
+        this.syncFromHost();
         this.applyStyles();
+        const changed = this.updateShown();
 
         const signature = this.fields
             .map(f => f.key + "#" + f.displayName + "#" + f.values.length + "#" + (this.nested.get(f.key)?.nodes.size ?? 0)).join("|")
-            + "|" + this.useRangeSignature() + "|" + this.truncated + "|" + this.catalogInvalid.join(",")
-            + (this.cascading ? "|" + this.catalogNow.version : "");
+            + "|" + this.useRangeSignature() + "|" + !!store?.truncated + "|" + this.catalogInvalid.join(",");
         if (signature !== this.dataSignature) {
             this.dataSignature = signature;
             this.renderBody();
         } else {
             this.refreshSelection();
+            this.rerenderLists(changed);
         }
         this.refreshButton();
     }
@@ -337,63 +531,106 @@ export class Visual implements IVisual {
     /**
      * Lê as colunas de cada espaço de dados. As colunas de um mesmo espaço
      * "Filtro aninhado N" viram uma árvore (na ordem em que foram adicionadas);
-     * as de "Filtros sem aninhamento" viram um filtro cada.
+     * as de "Filtros sem aninhamento" viram um filtro cada. Também prepara a
+     * cascata: o valor (ou caminho da árvore) de cada filtro em cada combinação lida.
      */
-    private readFields(categories: DataViewCategoryColumn[]): void {
-        const all = categories.map((category, index) => {
-            const column = category.source;
+    private readFields(store: RowStore | undefined): void {
+        this.fields = [];
+        this.nested = new Map();
+        this.blocks = [];
+        this.blocksRows = store?.rowCount || 0;
+        if (!store) {
+            return;
+        }
+        const sources = store.sources;
+        const all = sources.map((column, index) => {
             const kind = getKind(column);
-            const unique = new Map<string, ValueItem>();
-            for (const raw of category.values) {
-                const key = valueKey(raw);
-                if (!unique.has(key)) {
-                    unique.set(key, { key, raw, label: formatValue(raw, kind) });
-                }
-            }
+            const dict = store.dicts[index];
             return {
                 key: (column.queryName || column.displayName) + "@" + index,
                 displayName: column.displayName,
                 kind,
                 target: getTarget(column),
                 // Mantém a ordem enviada pelo Power BI (respeita "Classificar por coluna").
-                values: Array.from(unique.values())
+                values: dict.keys.map((key, id) => ({ key, raw: dict.raws[id], label: formatValue(dict.raws[id], kind) }))
             } as FieldModel;
         });
 
         const inRole = (role: string): number[] => {
-            const indexes = categories.map((c, i) => i).filter(i => categories[i].source.roles?.[role]);
+            const indexes = sources.map((c, i) => i).filter(i => sources[i].roles?.[role]);
             const order = (i: number): number =>
-                (categories[i].source as unknown as { rolesIndex?: Record<string, number[]> }).rolesIndex?.[role]?.[0] ?? i;
+                (sources[i] as unknown as { rolesIndex?: Record<string, number[]> }).rolesIndex?.[role]?.[0] ?? i;
             return indexes.sort((a, b) => order(a) - order(b));
         };
 
-        this.fields = [];
-        this.nested = new Map();
+        const addFlat = (index: number): void => {
+            this.fields.push(all[index]);
+            this.blocks.push({
+                field: all[index],
+                columns: [index],
+                rowIds: store.column(index),
+                keys: store.dicts[index].keys,
+                raws: store.dicts[index].raws
+            });
+        };
+
         for (const role of NESTED_ROLES) {
             const indexes = inRole(role);
             if (indexes.length === 1) {
-                this.fields.push(all[indexes[0]]);
+                addFlat(indexes[0]);
             } else if (indexes.length > 1) {
-                const levels = indexes.map(i => all[i]);
-                const group = buildTree(levels, indexes.map(i => categories[i].values));
-                const leaves = Array.from(group.leafPath.keys()).map(id => {
-                    const node = group.nodes.get(id);
-                    return { key: id, raw: node.item.raw, label: node.item.label };
-                });
-                const field: FieldModel = {
-                    key: role,
-                    displayName: this.nestedTitle(role, levels.map(l => l.displayName)),
-                    kind: "text",
-                    target: levels[0].target,
-                    values: leaves
-                };
-                this.nested.set(field.key, group);
-                this.fields.push(field);
+                this.addTree(role, indexes, all, store);
             }
         }
         for (const i of inRole(FLAT_ROLE)) {
-            this.fields.push(all[i]);
+            addFlat(i);
         }
+    }
+
+    /** Filtro aninhado: caminhos distintos entre as colunas do espaço, montados como árvore. */
+    private addTree(role: string, indexes: number[], all: FieldModel[], store: RowStore): void {
+        const columns = indexes.map(i => store.column(i));
+        const dicts = indexes.map(i => store.dicts[i]);
+        const rows = store.rowCount;
+        const pathOf = new Map<string, number>();
+        const paths: number[][] = [];
+        const rowPath = new Int32Array(rows);
+        for (let r = 0; r < rows; r++) {
+            let key = "";
+            for (let l = 0; l < columns.length; l++) {
+                key += (l ? "," : "") + columns[l][r];
+            }
+            let path = pathOf.get(key);
+            if (path === undefined) {
+                path = paths.length;
+                pathOf.set(key, path);
+                paths.push(columns.map(c => c[r]));
+            }
+            rowPath[r] = path;
+        }
+
+        const levels = indexes.map(i => all[i]);
+        const group = buildTree(levels, levels.map((_, l) => paths.map(p => dicts[l].raws[p[l]])));
+        const leaves = Array.from(group.leafPath.keys()).map(id => {
+            const node = group.nodes.get(id);
+            return { key: id, raw: node.item.raw, label: node.item.label };
+        });
+        const field: FieldModel = {
+            key: role,
+            displayName: this.nestedTitle(role, levels.map(l => l.displayName)),
+            kind: "text",
+            target: levels[0].target,
+            values: leaves
+        };
+        this.nested.set(field.key, group);
+        this.fields.push(field);
+        this.blocks.push({
+            field,
+            columns: indexes,
+            rowIds: rowPath,
+            keys: paths.map(p => pathId(p.map((id, l) => dicts[l].keys[id]))),
+            raws: []
+        });
     }
 
     /** Título de um filtro aninhado conforme "Títulos dos filtros aninhados". */
@@ -416,17 +653,18 @@ export class Visual implements IVisual {
         return names.join(" › ");
     }
 
-    /** Papel de filtro aninhado da coluna, quando a árvore tem mais de uma coluna (precisa das combinações). */
-    private treeRoleOf(column: DataViewCategoryColumn, all: DataViewCategoryColumn[]): string | undefined {
-        if (isCatalogColumn(column)) {
-            // As colunas do catálogo andam juntas: cada linha é um valor de um filtro.
-            return CATALOG_GROUP;
+    /**
+     * Sincroniza com os filtros do relatório, exceto logo depois de uma seleção feita aqui enquanto o
+     * Power BI ainda devolve o filtro anterior (senão um item recém-marcado piscaria desmarcado).
+     */
+    private syncFromHost(): void {
+        if (this.appliedSig !== undefined) {
+            if (filtersSignature(this.jsonFilters) !== this.appliedSig && Date.now() < this.appliedUntil) {
+                return;
+            }
+            this.appliedSig = undefined;
         }
-        const role = NESTED_ROLES.find(r => column.source.roles?.[r]);
-        if (!role) {
-            return undefined;
-        }
-        return all.filter(c => c.source.roles?.[role]).length > 1 ? role : undefined;
+        this.syncStateFromHost(this.jsonFilters);
     }
 
     /** Mantém o estado em sincronia com os filtros salvos no relatório (persistência/bookmarks). */
@@ -459,6 +697,204 @@ export class Visual implements IVisual {
             && (field.kind === "number" || field.kind === "date");
     }
 
+    // --------------------------------------------------------------- cascata
+
+    /** O filtro restringe alguma coisa (para a cascata). */
+    private cascadeActive(field: FieldModel, state: FieldState | undefined): boolean {
+        if (!state) {
+            return false;
+        }
+        if (this.useRange(field)) {
+            return state.rangeFrom !== "" || state.rangeTo !== "";
+        }
+        return state.invert ? state.excluded.size > 0 : state.selected.size > 0;
+    }
+
+    private statesSignature(): string {
+        return this.fields.map(field => {
+            const state = this.states.get(field.key);
+            if (!this.cascadeActive(field, state)) {
+                return "";
+            }
+            if (this.useRange(field)) {
+                return state.rangeFrom + "~" + state.rangeTo;
+            }
+            const keys = Array.from(state.invert ? state.excluded.keys() : state.selected.keys()).sort();
+            return (state.invert ? "!" : "") + keys.join(",");
+        }).join("|");
+    }
+
+    /**
+     * Recalcula o que cada lista mostra (filtros em cascata, como as segmentações nativas: cada lista
+     * respeita o que está marcado nas outras, mas não a si mesma).
+     * @returns chaves dos filtros cuja lista mudou.
+     */
+    private updateShown(): Set<string> {
+        const key = this.fieldsKey + "|" + (this.catalogMode
+            ? (this.catalogNow ? this.catalogNow.id + "#" + this.catalogNow.version : "-")
+            : this.statesSignature());
+        const changed = new Set<string>();
+        if (key === this.shownKey) {
+            return changed;
+        }
+        this.shownKey = key;
+        const next = this.catalogMode ? this.catalogShown() : this.cascadeShown();
+        for (const field of this.fields) {
+            if (!sameSet(this.shown.get(field.key), next.get(field.key))) {
+                changed.add(field.key);
+            }
+        }
+        this.shown = next;
+        return changed;
+    }
+
+    /**
+     * Modo normal: usa as combinações entre as colunas que o Power BI enviou. Um valor aparece na lista
+     * de um filtro quando existe alguma combinação dele com o que está marcado em todos os outros filtros.
+     */
+    private cascadeShown(): Map<string, Set<string> | null> {
+        const result = new Map<string, Set<string> | null>();
+        const blocks = this.blocks;
+        const active = blocks.filter(b => this.cascadeActive(b.field, this.states.get(b.field.key)));
+        if (active.length === 0 || blocks.length < 2) {
+            return result;
+        }
+
+        // Para cada filtro ativo: quais ids passam no filtro.
+        const pass = active.map(block => {
+            const state = this.states.get(block.field.key);
+            const inRange = this.useRange(block.field) ? rangeTest(block.field, state) : undefined;
+            const flags = new Uint8Array(block.keys.length);
+            for (let id = 0; id < flags.length; id++) {
+                flags[id] = (inRange ? inRange(block.raws[id]) : isChecked(state, block.keys[id])) ? 1 : 0;
+            }
+            return flags;
+        });
+        const activeRows = active.map(b => b.rowIds);
+        const activeAt = active.map(b => blocks.indexOf(b));
+        const hits = blocks.map(b => new Uint8Array(b.keys.length));
+
+        // Uma combinação que passa em todos os filtros vale para todas as listas; se falha em só um
+        // filtro, vale para a lista desse filtro (cada lista ignora a própria seleção).
+        for (let r = 0; r < this.blocksRows; r++) {
+            let fails = 0;
+            let failAt = -1;
+            for (let a = 0; a < active.length; a++) {
+                if (!pass[a][activeRows[a][r]]) {
+                    fails++;
+                    failAt = a;
+                    if (fails > 1) {
+                        break;
+                    }
+                }
+            }
+            if (fails === 0) {
+                for (let b = 0; b < blocks.length; b++) {
+                    hits[b][blocks[b].rowIds[r]] = 1;
+                }
+            } else if (fails === 1) {
+                hits[activeAt[failAt]][activeRows[failAt][r]] = 1;
+            }
+        }
+
+        blocks.forEach((block, b) => {
+            const flags = hits[b];
+            if (flags.every(f => f === 1)) {
+                result.set(block.field.key, null);
+                return;
+            }
+            const keys = new Set<string>();
+            for (let id = 0; id < flags.length; id++) {
+                if (flags[id]) {
+                    keys.add(block.keys[id]);
+                }
+            }
+            result.set(block.field.key, keys);
+        });
+        return result;
+    }
+
+    /** Modo catálogo: o que a medida "Existe" devolveu com os filtros atuais (quando ela está no visual). */
+    private catalogShown(): Map<string, Set<string> | null> {
+        const result = new Map<string, Set<string> | null>();
+        if (!this.cascadingCatalog || !this.catalogNow) {
+            return result;
+        }
+        const available = catalogKeys(buildCatalog(this.catalogNow.categories(), []));
+        for (const field of this.fields) {
+            result.set(field.key, available.get(field.key) || new Set());
+        }
+        return result;
+    }
+
+    /**
+     * Valores da lista: os que existem com os outros filtros, mais os que têm marcação própria
+     * (para poder desmarcar), na ordem original. Valores marcados que não vieram nos dados (ex.: outro
+     * filtro da página os tirou) entram no fim da lista, para também poderem ser desmarcados.
+     */
+    private listValues(field: FieldModel): ValueItem[] {
+        const shown = this.shown.get(field.key);
+        const state = this.states.get(field.key);
+        const values = shown ? field.values.filter(v => shown.has(v.key) || isMarked(state, v.key)) : field.values;
+        if (!state || state.invert || state.selected.size === 0 || this.nested.has(field.key) || this.useRange(field)) {
+            return values;
+        }
+        const known = this.valueKeys(field);
+        const missing: ValueItem[] = [];
+        state.selected.forEach((raw, key) => {
+            if (!known.has(key)) {
+                missing.push({ key, raw, label: formatValue(raw, field.kind) });
+            }
+        });
+        return missing.length ? values.concat(missing) : values;
+    }
+
+    private valueKeys(field: FieldModel): Set<string> {
+        let keys = this.keysCache.get(field);
+        if (!keys) {
+            keys = new Set(field.values.map(v => v.key));
+            this.keysCache.set(field, keys);
+        }
+        return keys;
+    }
+
+    /** O valor existe com os filtros atuais (os outros do pop-up e os da página). */
+    private isAvailable(field: FieldModel, key: string): boolean {
+        const shown = this.shown.get(field.key);
+        return shown ? shown.has(key) : this.valueKeys(field).has(key);
+    }
+
+    /** Valores escondidos pela cascata. */
+    private hiddenCount(field: FieldModel): number {
+        const shown = this.shown.get(field.key);
+        if (!shown) {
+            return 0;
+        }
+        const state = this.states.get(field.key);
+        return field.values.filter(v => !shown.has(v.key) && !isMarked(state, v.key)).length;
+    }
+
+    /** Na árvore: o nó tem alguma folha na lista (cascata). */
+    private treeShown(field: FieldModel): ((node: TreeNode) => boolean) | undefined {
+        const shown = this.shown.get(field.key);
+        if (!shown) {
+            return undefined;
+        }
+        const state = this.states.get(field.key);
+        const memo = new Map<string, boolean>();
+        const visit = (node: TreeNode): boolean => {
+            let result = memo.get(node.id);
+            if (result === undefined) {
+                result = node.children.length
+                    ? node.children.some(visit)
+                    : shown.has(node.id) || isMarked(state, node.id);
+                memo.set(node.id, result);
+            }
+            return result;
+        };
+        return visit;
+    }
+
     // --------------------------------------------------------------- filters
 
     /** Envia ao Power BI os filtros de todos os campos (mesma mecânica do slicer nativo). */
@@ -472,6 +908,11 @@ export class Visual implements IVisual {
             })
             .filter(f => !!f);
 
+        // As próximas atualizações podem ser só consequência desta seleção (ver receive e syncFromHost).
+        this.lastApplyAt = Date.now();
+        this.appliedSig = filtersSignature(filters);
+        this.appliedUntil = this.lastApplyAt + STALE_FILTERS_MS;
+
         if (filters.length) {
             this.host.applyJsonFilter(filters, "general", "filter", FilterAction.merge);
         } else {
@@ -479,14 +920,16 @@ export class Visual implements IVisual {
         }
         // Cascata no modo catálogo: o mesmo filtro também vale para o próprio visual, para a medida
         // "Existe" enxergar as seleções feitas aqui (o filtro normal só atinge os outros visuais).
-        if (this.cascading && filters.length) {
+        if (this.cascadingCatalog && filters.length) {
             this.host.applyJsonFilter(filters, "general", "selfFilter", FilterAction.merge);
             this.selfFilterApplied = true;
-        } else if (this.cascading || this.selfFilterApplied) {
+        } else if (this.cascadingCatalog || this.selfFilterApplied) {
             this.host.applyJsonFilter(null, "general", "selfFilter", FilterAction.remove);
             this.selfFilterApplied = false;
         }
+        const changed = this.updateShown();
         this.refreshSelection();
+        this.rerenderLists(changed);
         this.refreshButton();
     }
 
@@ -591,21 +1034,23 @@ export class Visual implements IVisual {
     }
 
     private searchTerm(field: FieldModel): string {
-        return (this.searchText.get(field.key) || "").trim().toLocaleLowerCase("pt-BR");
+        return fold((this.searchText.get(field.key) || "").trim());
     }
 
     private matches(label: string, term: string): boolean {
-        return label.toLocaleLowerCase("pt-BR").includes(term);
+        return fold(label).includes(term);
     }
 
+    /** Valores da lista (cascata) que batem com a pesquisa. */
     private visibleValues(field: FieldModel): ValueItem[] {
+        const values = this.listValues(field);
         const term = this.searchTerm(field);
         if (!term) {
-            return field.values;
+            return values;
         }
         const group = this.nested.get(field.key);
         if (!group) {
-            return field.values.filter(v => this.matches(v.label, term));
+            return values.filter(v => this.matches(v.label, term));
         }
         // Na árvore, uma folha aparece se ela ou algum nível acima dela bater com a pesquisa.
         const keys = new Set<string>();
@@ -620,7 +1065,7 @@ export class Visual implements IVisual {
             }
         };
         walk(group.roots, false);
-        return field.values.filter(v => keys.has(v.key));
+        return values.filter(v => keys.has(v.key));
     }
 
     private activeCount(): number {
@@ -756,11 +1201,11 @@ export class Visual implements IVisual {
             );
             this.popupBody.appendChild(warning);
         }
-        if (this.truncated) {
+        if (this.store?.truncated) {
             const warning = el("div", "fp-warning");
             warning.append(
                 el("strong", undefined, "Muitas combinações entre as colunas deste visual"),
-                el("span", undefined, "Foram lidas " + this.accumulator.rowsRead.toLocaleString("pt-BR")
+                el("span", undefined, "Foram lidas " + this.store.rowCount.toLocaleString("pt-BR")
                     + " combinações e alguma lista pode estar incompleta. Divida os filtros em mais de um visual "
                     + "(principalmente campos com muitos valores, como nomes ou datas) ou aumente o limite em Formatar → Filtros.")
             );
@@ -853,6 +1298,8 @@ export class Visual implements IVisual {
         list.replaceChildren();
         const single = this.formattingSettings.slicerCard.singleSelect.value;
         const term = this.searchTerm(field);
+        const isShown = this.treeShown(field);
+        const limit = this.limitOf(field);
 
         if (!single && this.visibleValues(field).length > 1) {
             const all = this.renderItem("Selecionar tudo", false, true);
@@ -865,23 +1312,26 @@ export class Visual implements IVisual {
         const hasHit = (node: TreeNode): boolean => {
             let hit = subtreeHit.get(node.id);
             if (hit === undefined) {
-                hit = this.matches(node.item.label, term) || node.children.some(hasHit);
+                hit = this.matches(node.item.label, term) || node.children.some(c => (!isShown || isShown(c)) && hasHit(c));
                 subtreeHit.set(node.id, hit);
             }
             return hit;
         };
 
         let rendered = 0;
-        let truncated = false;
+        let more = false;
         const walk = (nodes: TreeNode[], ancestorMatch: boolean): void => {
             for (const node of nodes) {
-                if (rendered >= MAX_RENDERED_ITEMS) {
-                    truncated = true;
-                    return;
+                if (isShown && !isShown(node)) {
+                    continue;
                 }
                 const selfMatch = ancestorMatch || !term || this.matches(node.item.label, term);
                 if (!selfMatch && !hasHit(node)) {
                     continue;
+                }
+                if (rendered >= limit) {
+                    more = true;
+                    return;
                 }
                 const expandKey = field.key + "#" + node.id;
                 // Na pesquisa, abre automaticamente os níveis que têm resultados por dentro.
@@ -890,17 +1340,20 @@ export class Visual implements IVisual {
                 rendered++;
                 if (open) {
                     walk(node.children, selfMatch && !!term);
+                    if (more) {
+                        return;
+                    }
                 }
             }
         };
         walk(group.roots, false);
 
-        if (rendered === 0) {
+        if (rendered === 0 && (term || this.hiddenCount(field) === 0)) {
             list.appendChild(el("div", "fp-list-note", "Nenhum valor encontrado"));
-        } else if (truncated) {
-            list.appendChild(el("div", "fp-list-note",
-                "Mostrando os primeiros " + MAX_RENDERED_ITEMS + " itens. Use a pesquisa para encontrar os demais."));
+        } else if (more) {
+            list.appendChild(this.renderMore(field, list));
         }
+        this.updateHiddenNote(field, list);
         this.refreshTree(field, group, list);
         this.refreshSelectAll(field, list);
         list.scrollTop = scrollTop;
@@ -934,8 +1387,14 @@ export class Visual implements IVisual {
         const single = this.formattingSettings.slicerCard.singleSelect.value;
         const item = this.renderItem(node.item.label, false, !single || node.children.length > 0);
         item.dataset.node = node.id;
+        const shown = this.shown.get(field.key);
         if (node.children.length) {
-            item.appendChild(el("span", "fp-item-count", String(node.leafKeys.length)));
+            // Com a cascata, conta só as folhas que estão na lista.
+            const state = this.states.get(field.key);
+            const count = shown ? node.leafKeys.filter(k => shown.has(k) || isMarked(state, k)).length : node.leafKeys.length;
+            item.appendChild(el("span", "fp-item-count", String(count)));
+        } else if (!this.isAvailable(field, node.id)) {
+            this.markUnavailable(item, node.item.label);
         }
         item.addEventListener("click", () => this.toggleNode(field, group, node));
         row.appendChild(item);
@@ -959,10 +1418,12 @@ export class Visual implements IVisual {
     }
 
     private renderList(field: FieldModel, list: HTMLElement): void {
+        const scrollTop = list.scrollTop;
         list.replaceChildren();
         const state = this.states.get(field.key) || emptyState();
         const single = this.formattingSettings.slicerCard.singleSelect.value;
         const visible = this.visibleValues(field);
+        const limit = this.limitOf(field);
 
         if (!single && visible.length > 1) {
             const all = this.renderItem("Selecionar tudo", false, true);
@@ -971,20 +1432,82 @@ export class Visual implements IVisual {
             list.appendChild(all);
         }
 
-        for (const item of visible.slice(0, MAX_RENDERED_ITEMS)) {
+        for (const item of visible.slice(0, limit)) {
             const row = this.renderItem(item.label, isChecked(state, item.key), !single);
             row.dataset.key = item.key;
+            if (!this.isAvailable(field, item.key)) {
+                this.markUnavailable(row, item.label);
+            }
             row.addEventListener("click", () => this.toggleValue(field, item));
             list.appendChild(row);
         }
 
-        if (visible.length === 0) {
+        if (visible.length === 0 && (this.searchTerm(field) || this.hiddenCount(field) === 0)) {
             list.appendChild(el("div", "fp-list-note", "Nenhum valor encontrado"));
-        } else if (visible.length > MAX_RENDERED_ITEMS) {
-            list.appendChild(el("div", "fp-list-note",
-                "Mostrando " + MAX_RENDERED_ITEMS + " de " + visible.length + " valores. Use a pesquisa para encontrar os demais."));
+        } else if (visible.length > limit) {
+            list.appendChild(this.renderMore(field, list, visible.length - limit));
         }
+        this.updateHiddenNote(field, list);
         this.refreshSelectAll(field, list);
+        list.scrollTop = scrollTop;
+    }
+
+    private limitOf(field: FieldModel): number {
+        return this.renderLimit.get(field.key) || MAX_RENDERED_ITEMS;
+    }
+
+    /** Botão no fim de uma lista longa: desenha os próximos itens. */
+    private renderMore(field: FieldModel, list: HTMLElement, remaining?: number): HTMLElement {
+        const more = el("button", "fp-more", remaining
+            ? "Mostrar mais (" + remaining.toLocaleString("pt-BR") + (remaining === 1 ? " restante)" : " restantes)")
+            : "Mostrar mais");
+        more.type = "button";
+        more.addEventListener("click", () => {
+            this.renderLimit.set(field.key, this.limitOf(field) + MAX_RENDERED_ITEMS);
+            this.renderValues(field, list);
+        });
+        return more;
+    }
+
+    /** Aviso logo abaixo da lista (fora da rolagem) quando a cascata esconde valores. */
+    private updateHiddenNote(field: FieldModel, list: HTMLElement): void {
+        const hidden = this.hiddenCount(field);
+        let note = list.nextElementSibling as HTMLElement | null;
+        if (!note?.classList.contains("fp-hidden-note")) {
+            note = null;
+        }
+        if (hidden === 0) {
+            note?.remove();
+            return;
+        }
+        if (!note) {
+            note = el("div", "fp-list-note fp-hidden-note");
+            list.after(note);
+        }
+        note.textContent = hidden.toLocaleString("pt-BR")
+            + (hidden === 1 ? " valor oculto pelos outros filtros" : " valores ocultos pelos outros filtros");
+    }
+
+    /** Item marcado que não existe com os outros filtros: continua na lista, apagado, para poder desmarcar. */
+    private markUnavailable(row: HTMLElement, label: string): void {
+        row.classList.add("fp-item-unavailable");
+        row.title = label + " — sem dados com os outros filtros";
+    }
+
+    /** Redesenha só as listas indicadas (preserva rolagem e pesquisa). */
+    private rerenderLists(keys: Set<string>): void {
+        if (keys.size === 0) {
+            return;
+        }
+        for (const field of this.fields) {
+            if (!keys.has(field.key)) {
+                continue;
+            }
+            const list = this.popupBody.querySelector<HTMLElement>(`section[data-field="${CSS.escape(field.key)}"] .fp-list`);
+            if (list) {
+                this.renderValues(field, list);
+            }
+        }
     }
 
     private renderItem(label: string, selected: boolean, checkbox: boolean): HTMLButtonElement {

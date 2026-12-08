@@ -16,7 +16,6 @@ import { NestedGroup, buildTree } from "./hierarchy";
  * coluna real indicada em "Coluna".
  */
 export const CATALOG_ROLES = ["catName", "catColumn", "catValue", "catType", "catOrder"];
-export const CATALOG_GROUP = "catalog";
 
 const LEVEL_SEP = "|";
 
@@ -87,11 +86,6 @@ interface Row {
     order: number | undefined;
 }
 
-/**
- * Monta os filtros a partir das colunas do catálogo.
- * @param only nomes dos filtros a mostrar, na ordem desejada (vazio = todos, em ordem alfabética).
- * @param allow quando informado, só entram as linhas aceitas (cascata); o filtro aparece mesmo sem valores.
- */
 /** Chaves (valor ou caminho da árvore) de cada filtro do catálogo, por chave do filtro. */
 export function catalogKeys(result: CatalogResult): Map<string, Set<string>> {
     const keys = new Map<string, Set<string>>();
@@ -102,11 +96,11 @@ export function catalogKeys(result: CatalogResult): Map<string, Set<string>> {
     return keys;
 }
 
-export function buildCatalog(
-    categories: DataViewCategoryColumn[],
-    only: string[],
-    allow?: (fieldKey: string, pathKey: string) => boolean
-): CatalogResult {
+/**
+ * Monta os filtros a partir das colunas do catálogo.
+ * @param only nomes dos filtros a mostrar, na ordem desejada (vazio = todos, em ordem alfabética).
+ */
+export function buildCatalog(categories: DataViewCategoryColumn[], only: string[]): CatalogResult {
     const column = (role: string): PrimitiveValue[] | undefined =>
         categories.find(c => c.source.roles?.[role])?.values as PrimitiveValue[] | undefined;
     const names = column("catName") || [];
@@ -155,7 +149,7 @@ export function buildCatalog(
         const valueParts = levels === 1 ? [text(vals[r])] : text(vals[r]).split(LEVEL_SEP).map(v => v.trim());
         const path = group.kinds.map((kind, i) => parseValue(valueParts[i] ?? "", kind));
         const key = path.map(valueKey).join("\u001f");
-        if (group.seen.has(key) || (allow && !allow("cat:" + name, key))) {
+        if (group.seen.has(key)) {
             continue;
         }
         group.seen.add(key);
