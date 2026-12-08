@@ -189,6 +189,9 @@ export class Visual implements IVisual {
     private isOpen = false;
     /** Filtros em que "Forçar seleção" já mandou o primeiro item e espera o Power BI devolver o filtro. */
     private forcePending = new Set<string>();
+    /** Item padrão de cada filtro com forçar seleção (ver defaultItem), recalculado quando os dados mudam. */
+    private defaults = new Map<string, ValueItem>();
+    private defaultsKey = "";
     private dataSignature = "";
     /** Combinações lidas que o pop-up mostra. */
     private store: RowStore | undefined;
@@ -882,7 +885,9 @@ export class Visual implements IVisual {
      * filtro da página os tirou) entram no fim da lista, para também poderem ser desmarcados.
      */
     private listValues(field: FieldModel): ValueItem[] {
-        const shown = this.shown.get(field.key);
+        // Forçar seleção: a lista mostra tudo (o que não combina com os outros filtros fica apagado), senão
+        // a seleção única de um filtro esconderia as opções do outro e nenhum dos dois poderia mudar.
+        const shown = this.forced(field) ? undefined : this.shown.get(field.key);
         const state = this.states.get(field.key);
         const values = shown ? field.values.filter(v => shown.has(v.key) || isMarked(state, v.key)) : field.values;
         if (!state || state.invert || state.selected.size === 0 || this.nested.has(field.key) || this.useRange(field)) {
@@ -916,7 +921,7 @@ export class Visual implements IVisual {
     /** Valores escondidos pela cascata. */
     private hiddenCount(field: FieldModel): number {
         const shown = this.shown.get(field.key);
-        if (!shown) {
+        if (!shown || this.forced(field)) {
             return 0;
         }
         const state = this.states.get(field.key);
@@ -926,7 +931,7 @@ export class Visual implements IVisual {
     /** Na árvore: o nó tem alguma folha na lista (cascata). */
     private treeShown(field: FieldModel): ((node: TreeNode) => boolean) | undefined {
         const shown = this.shown.get(field.key);
-        if (!shown) {
+        if (!shown || this.forced(field)) {
             return undefined;
         }
         const state = this.states.get(field.key);
@@ -990,22 +995,36 @@ export class Visual implements IVisual {
         return s.singleSelect.value && s.forceSelection.value && !this.useRange(field) && field.values.length > 0;
     }
 
-    /** Primeiro item da lista; com a cascata, o primeiro que existe com os outros filtros. */
-    private firstItem(field: FieldModel): ValueItem {
-        return field.values.find(v => this.isAvailable(field, v.key)) || field.values[0];
-    }
-
-    /** Estado com só o primeiro item marcado. */
-    private defaultState(field: FieldModel): FieldState {
-        const state = emptyState();
-        const first = this.firstItem(field);
-        state.selected.set(first.key, this.nested.has(field.key) ? null : first.raw);
-        return state;
+    /**
+     * Item padrão de cada filtro com forçar seleção: o que o pop-up marca no relatório sem filtros (o
+     * primeiro item e, com a cascata, o primeiro que existe com os padrões dos filtros anteriores).
+     */
+    private defaultItem(field: FieldModel): ValueItem | undefined {
+        const key = this.fieldsKey + "|" + this.fields.map(f => this.forced(f) ? 1 : 0).join("");
+        if (key !== this.defaultsKey) {
+            const saved = this.states;
+            this.states = new Map();
+            const forced = this.fields.filter(f => this.forced(f));
+            this.setDefaults(forced, true);
+            this.defaults = new Map(forced.map(f => {
+                const selected = this.states.get(f.key)?.selected;
+                return [f.key, f.values.find(v => selected?.has(v.key)) || f.values[0]];
+            }));
+            this.states = saved;
+            this.defaultsKey = key;
+        }
+        return this.defaults.get(field.key);
     }
 
     private atDefault(field: FieldModel, state: FieldState | undefined): boolean {
-        return this.forced(field) && !!state && !state.invert && state.selected.size === 1
-            && state.selected.has(this.firstItem(field).key);
+        const item = this.forced(field) ? this.defaultItem(field) : undefined;
+        return !!item && !!state && !state.invert && state.selected.size === 1 && state.selected.has(item.key);
+    }
+
+    private selectOnly(field: FieldModel, item: ValueItem): void {
+        const state = emptyState();
+        state.selected.set(item.key, this.nested.has(field.key) ? null : item.raw);
+        this.states.set(field.key, state);
     }
 
     /**
@@ -1014,7 +1033,7 @@ export class Visual implements IVisual {
      * uma seleção naquele filtro (evita repetir sem fim). Devolve true se mudou algum filtro.
      */
     private enforceSelection(): boolean {
-        let changed = false;
+        const empty: FieldModel[] = [];
         for (const field of this.fields) {
             if (isActive(this.states.get(field.key))) {
                 this.forcePending.delete(field.key);
@@ -1024,15 +1043,62 @@ export class Visual implements IVisual {
                 continue;
             }
             this.forcePending.add(field.key);
-            this.states.set(field.key, this.defaultState(field));
-            changed = true;
+            empty.push(field);
         }
-        return changed;
+        this.setDefaults(empty);
+        return empty.length > 0;
+    }
+
+    /**
+     * Marca o item padrão de cada filtro, um de cada vez e na ordem do pop-up: com a cascata, o primeiro
+     * item que existe com o que já está marcado nos outros filtros (ex.: a tribo A e a primeira squad dela).
+     */
+    private setDefaults(fields: FieldModel[], fromScratch = false): void {
+        for (const field of fields) {
+            this.states.set(field.key, emptyState());
+        }
+        for (const field of fields) {
+            // No modo catálogo a cascata vem da medida "Existe" (consulta do Power BI), não das combinações.
+            const allowed = this.catalogMode
+                ? (fromScratch ? undefined : this.shown.get(field.key))
+                : this.cascadeShown().get(field.key);
+            const first = field.values.find(v => !allowed || allowed.has(v.key)) || field.values[0];
+            this.selectOnly(field, first);
+        }
+    }
+
+    /**
+     * Forçar seleção com cascata: depois de uma escolha, os outros filtros com forçar seleção cujo item não
+     * existe mais com ela passam para o primeiro item que existe (ex.: escolher a tribo B leva a squad para
+     * a primeira squad da tribo B), para o relatório nunca ficar numa combinação vazia.
+     */
+    private reconcileForced(changed: FieldModel): void {
+        if (this.catalogMode) {
+            return;
+        }
+        for (let pass = 0; pass < this.fields.length; pass++) {
+            const shown = this.cascadeShown();
+            const stale = this.fields.find(f => {
+                const state = this.states.get(f.key);
+                const allowed = shown.get(f.key);
+                return f !== changed && this.forced(f) && !!allowed && !!state && !state.invert
+                    && [...state.selected.keys()].some(k => !allowed.has(k));
+            });
+            if (!stale) {
+                return;
+            }
+            this.setDefaults([stale]);
+        }
     }
 
     private clearAll(): void {
         for (const field of this.fields) {
-            this.states.set(field.key, this.forced(field) ? this.defaultState(field) : emptyState());
+            const item = this.forced(field) ? this.defaultItem(field) : undefined;
+            if (item) {
+                this.selectOnly(field, item);
+            } else {
+                this.states.set(field.key, emptyState());
+            }
         }
         this.searchText.clear();
         this.applyFilters();
@@ -1040,7 +1106,14 @@ export class Visual implements IVisual {
     }
 
     private clearField(field: FieldModel): void {
-        this.states.set(field.key, this.forced(field) ? this.defaultState(field) : emptyState());
+        const item = this.forced(field) ? this.defaultItem(field) : undefined;
+        if (item) {
+            // Volta ao item padrão; os outros filtros que não combinam com ele acompanham.
+            this.selectOnly(field, item);
+            this.reconcileForced(field);
+        } else {
+            this.states.set(field.key, emptyState());
+        }
         this.applyFilters();
         this.renderBody();
     }
@@ -1071,6 +1144,9 @@ export class Visual implements IVisual {
             state.selected.set(item.key, item.raw);
         }
         this.states.set(field.key, single ? state : this.normalize(field, state));
+        if (this.forced(field)) {
+            this.reconcileForced(field);
+        }
         this.applyFilters();
     }
 
@@ -1118,6 +1194,9 @@ export class Visual implements IVisual {
             node.leafKeys.forEach(k => state.selected.set(k, null));
         }
         this.states.set(field.key, single ? state : this.normalize(field, state));
+        if (this.forced(field)) {
+            this.reconcileForced(field);
+        }
         this.applyFilters();
     }
 
@@ -1525,7 +1604,7 @@ export class Visual implements IVisual {
         const single = this.formattingSettings.slicerCard.singleSelect.value;
         const item = this.renderItem(node.item.label, false, !single || node.children.length > 0);
         item.dataset.node = node.id;
-        const shown = this.shown.get(field.key);
+        const shown = this.forced(field) ? undefined : this.shown.get(field.key);
         if (node.children.length) {
             // Com a cascata, conta só as folhas que estão na lista.
             const state = this.states.get(field.key);

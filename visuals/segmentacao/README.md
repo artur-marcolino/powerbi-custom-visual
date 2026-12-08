@@ -8,7 +8,7 @@ Substituto mais bonito da **segmentação de dados (slicer) nativa** do Power BI
 
 ## Como usar
 
-1. Baixe [`dist/segmentacao.1.4.3.0.pbiviz`](dist/).
+1. Baixe [`dist/segmentacao.1.6.0.0.pbiviz`](dist/).
 2. No Power BI Desktop: **Visualizações → `…` → Importar um visual de um arquivo**.
 3. Arraste uma coluna para **Campo**. Para uma **hierarquia** (filtro aninhado), coloque o nível de cima em **Campo** e os de baixo em **Níveis abaixo (hierarquia)**, na ordem: por exemplo, *Ano* em Campo e *Mês* em Níveis abaixo.
 4. Em **Formatar visual → Layout → Estilo**, escolha **Blocos (botões)**, **Lista vertical** ou **Suspenso**.
