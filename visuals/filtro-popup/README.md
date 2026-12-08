@@ -19,7 +19,7 @@ Botão **"Abrir Filtros"** (azul-claro, ícone de funil, divisória e seta) que 
 
 ### O que tem no pop-up
 
-- Um bloco por campo, com **pesquisa**, **"Selecionar tudo"** e lista com caixas de seleção (ou botão de opção, se "Seleção única" estiver ligado).
+- Um bloco por campo, com **pesquisa**, **"Selecionar tudo"** e lista com caixas de seleção (ou botão de opção, se "Seleção única" estiver ligado). Na seleção única, **Forçar seleção** (ligado por padrão) mantém sempre um item marcado em cada filtro: **Limpar**, **Redefinir** do Power BI ou um indicador sem seleção voltam para o primeiro item da lista (com a cascata, o primeiro que existe com os outros filtros). Clicar no item marcado não esvazia o filtro.
 - **"Selecionar tudo" funciona como no slicer nativo:** marca tudo e, se depois você desmarcar alguns itens, o filtro enviado é **"tudo exceto X e Y"** (`NotIn`), e não uma lista com os itens marcados. Assim valores que não aparecem na lista agora continuam valendo. Ex.: com uma diretoria escolhida, a lista de especialidades mostra só as deste ano; com "Selecionar tudo" menos X e Y, um gráfico de ano anterior continua contando as especialidades que só existiam no ano passado. O cabeçalho do bloco mostra "Todos exceto …". Clicar de novo em "Selecionar tudo" desmarca tudo. Com a pesquisa preenchida, "Selecionar tudo" vale só para os itens encontrados (lista de marcados, como antes).
 - **Filtros em cascata, como as segmentações nativas:** cada lista mostra só os valores que existem com o que está marcado nos outros filtros do pop-up. Ex.: marcar uma tribo deixa na lista de squads só as squads dessa tribo; marcar uma squad deixa na lista de tribos só a tribo dela. A lista não se limita pela própria seleção, então dá para marcar mais itens nela. Abaixo da lista aparece "N valores ocultos pelos outros filtros". Vale para filtros simples, filtros aninhados e intervalos De/Até. As outras segmentações da página também contam (o Power BI já manda os dados filtrados por elas).
 - **Item marcado nunca some:** se um item marcado deixa de existir com os outros filtros (ou outro filtro da página o tira dos dados), ele continua na lista, apagado e em itálico, para poder ser desmarcado.
@@ -28,7 +28,7 @@ Botão **"Abrir Filtros"** (azul-claro, ícone de funil, divisória e seta) que 
 - Resumo do que está selecionado no cabeçalho de cada bloco e botão de borracha para **limpar só aquele filtro**. Os blocos abrem **retraídos** ao abrir o pop-up; clique no título para expandir.
 - **Filtros aninhados:** cada espaço "Filtro aninhado N" vira uma árvore, com setas para expandir/recolher, marcação parcial no nível de cima e contador de itens.
 - Opcional: modo **intervalo (De/Até)** para campos numéricos e de data.
-- **Limpar todos os filtros** e **Fechar** no rodapé; também fecha com `Esc`, no `X`, clicando fora do pop-up ou, sozinho, **ao tirar o mouse de cima do visual** (pode ser desligado em Formatar visual → Pop-up).
+- **Limpar todos os filtros** e **Fechar** no rodapé; também fecha com `Esc`, no `X`, clicando fora do pop-up, **clicando em qualquer lugar fora do visual** (opção **Fechar ao clicar fora do visual**) ou, sozinho, **ao tirar o mouse de cima do visual** (opção **Fechar ao tirar o mouse**, com uma espera curta; não fecha enquanto um campo de pesquisa ou de data está em uso). As duas vêm ligadas e podem ser desligadas em Formatar visual → Pop-up.
 - O botão mostra um contador com quantos campos estão filtrados.
 - **Copiar e colar:** clique no visual e use `Ctrl+C` / `Ctrl+V`, ou o **menu do botão direito** do Power BI.
 - **Sincronizar entre páginas:** o visual aparece no painel **Exibir → Sincronizar segmentações**, como a segmentação nativa. Ao colar em outra página, o Power BI pergunta se quer sincronizar.
@@ -42,9 +42,9 @@ Com a tribo *Formação e Unique* marcada, a lista de **Squad** mostra só as sq
 ### Formatação (painel "Formatar visual")
 
 - **Botão:** texto, cor de fundo, cor do texto/ícones, fonte, tamanho da fonte do texto, arredondamento, altura, espessura e cor da borda, ícone e contador.
-- **Pop-up:** título, tamanho da fonte do título, tamanho da fonte do título dos filtros, tamanho da fonte dos valores, cor de fundo, cor dos painéis, cor do texto, espessura e cor da borda, abrir abaixo do botão ou por cima dele, fechar ao tirar o mouse (ligado por padrão) e espera antes de fechar (padrão 400 ms; se o mouse voltar nesse tempo, o pop-up continua aberto).
+- **Pop-up:** título, tamanho da fonte do título, tamanho da fonte do título dos filtros, tamanho da fonte dos valores, cor de fundo, cor dos painéis, cor do texto, espessura e cor da borda, abrir abaixo do botão ou por cima dele, fechar ao clicar fora do visual (ligado por padrão), fechar ao tirar o mouse (ligado por padrão) e espera antes de fechar (padrão 400 ms; se o mouse voltar nesse tempo, o pop-up continua aberto).
 - **Botões do pop-up** ("Limpar todos os filtros" e "Fechar"): posição (esquerda, centro ou direita), tamanho da fonte, fonte, largura (0 = automática), cor de fundo e cor do texto de cada um. Os dois botões têm sempre a mesma largura e altura.
-- **Filtros:** abrir com os filtros retraídos (ligado por padrão), seleção única, caixa de pesquisa, intervalo para números e datas, limite de combinações lidas, espessura e cor da borda de cada bloco de filtro.
+- **Filtros:** abrir com os filtros retraídos (ligado por padrão), seleção única, forçar seleção, caixa de pesquisa, intervalo para números e datas, limite de combinações lidas, espessura e cor da borda de cada bloco de filtro.
 - **Caixa de seleção:** símbolo quando selecionado (visto ✓, xis ✕, bolinha ●, quadrado ■ ou nenhum), formato (quadrada arredondada, quadrada ou redonda), tamanho, espessura da borda, cor de fundo e da borda quando não selecionada, e cor de fundo, da borda e do símbolo quando selecionada.
 - **Títulos dos filtros aninhados:** para cada filtro aninhado em uso, escolha o que aparece no título: todos os níveis (A › B › C), primeiro e último (A › C), só o primeiro, só o último ou um nome personalizado. Para renomear um filtro sem aninhamento, use **Renomear para este visual** no campo.
 
@@ -208,6 +208,7 @@ Visuais customizados rodam dentro de uma área isolada (iframe) e **não consegu
 - Redimensione o visual para o tamanho que o pop-up deve ter. O botão fica no topo (altura configurável) e o pop-up ocupa o espaço abaixo.
 - Com o pop-up fechado essa área fica transparente, mas **continua sendo do visual** (cliques ali não chegam aos visuais que estiverem embaixo). Posicione-o sobre um espaço livre ou deixe-o por cima e aceite que o pop-up cubra os visuais ao abrir.
 - Se preferir um botão pequeno, ligue **Pop-up → Abrir por cima do botão**: o pop-up ocupa a área inteira do visual.
+- **Visual numa camada abaixo dos outros:** os visuais da frente continuam recebendo o mouse. Ao clicar no botão, o Power BI traz o filtro para a frente, mas ele volta para a camada dele quando o mouse sai; o visual não consegue impedir isso (a ordem das camadas é do Power BI). Por isso o pop-up fecha sozinho ao **clicar fora do visual** e ao **tirar o mouse** (as duas opções vêm ligadas em **Pop-up**), para não ficar aberto atrás dos outros visuais.
 
 Outras observações:
 

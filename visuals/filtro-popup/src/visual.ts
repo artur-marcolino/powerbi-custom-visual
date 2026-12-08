@@ -187,6 +187,8 @@ export class Visual implements IVisual {
     private searchText = new Map<string, string>();
     private collapsed = new Map<string, boolean>();
     private isOpen = false;
+    /** Filtros em que "Forçar seleção" já mandou o primeiro item e espera o Power BI devolver o filtro. */
+    private forcePending = new Set<string>();
     private dataSignature = "";
     /** Combinações lidas que o pop-up mostra. */
     private store: RowStore | undefined;
@@ -246,6 +248,16 @@ export class Visual implements IVisual {
             }
         });
 
+        // Fechar ao clicar fora: o visual roda num iframe e não recebe os cliques do resto do relatório;
+        // mas, com o foco dentro dele (ver captureFocus), clicar fora tira o foco da janela e dispara "blur".
+        // Sem isso, o pop-up continuaria aberto e, numa camada abaixo, ficaria atrás dos outros visuais.
+        this.root.tabIndex = -1;
+        window.addEventListener("blur", () => {
+            if (this.isOpen && this.formattingSettings?.popupCard.closeOnBlur.value) {
+                this.setOpen(false, false, false);
+            }
+        });
+
         // Fecha o pop-up quando o mouse sai de cima do visual (o usuário costuma esquecer de fechar).
         // O visual roda num iframe: "mouseleave" no documento dispara quando o mouse sai do visual.
         document.documentElement.addEventListener("mouseleave", (e: MouseEvent) => {
@@ -257,7 +269,11 @@ export class Visual implements IVisual {
             this.cancelLeaveClose();
             this.leaveTimer = window.setTimeout(() => {
                 this.leaveTimer = undefined;
-                this.setOpen(false);
+                // Não fecha enquanto um campo (pesquisa, datas) está em uso: o seletor de datas do
+                // navegador fica fora do visual e levar o mouse até ele dispararia o "mouseleave".
+                if (this.isOpen && !(document.activeElement instanceof HTMLInputElement)) {
+                    this.setOpen(false);
+                }
             }, Math.max(0, popup.closeDelay.value ?? 0));
         });
         document.documentElement.addEventListener("mouseenter", () => this.cancelLeaveClose());
@@ -518,6 +534,10 @@ export class Visual implements IVisual {
             }
         }
         this.syncFromHost();
+        // Forçar seleção: só depois de ler tudo (o "primeiro da lista" precisa da lista completa).
+        if (this.fetchTimer === undefined && !this.loadingTarget && this.enforceSelection()) {
+            this.applyFilters();
+        }
         this.applyStyles();
         const changed = this.updateShown();
 
@@ -540,6 +560,10 @@ export class Visual implements IVisual {
     }
 
     public getFormattingModel(): powerbi.visuals.FormattingModel {
+        const slicer = this.formattingSettings.slicerCard;
+        slicer.forceSelection.visible = slicer.singleSelect.value;
+        const popup = this.formattingSettings.popupCard;
+        popup.closeDelay.visible = popup.closeOnMouseLeave.value;
         // Só aparecem os filtros aninhados em uso (com mais de uma coluna); o nome só no modo personalizado.
         this.formattingSettings.nestedTitlesCard.nests.forEach((group, k) => {
             group.visible = this.nested.has(NESTED_ROLES[k]);
@@ -958,9 +982,57 @@ export class Visual implements IVisual {
         this.refreshButton();
     }
 
+    // --------------------------------------------------------- forçar seleção
+
+    /** "Forçar seleção" vale para este filtro (seleção única, lista de valores, não intervalo)? */
+    private forced(field: FieldModel): boolean {
+        const s = this.formattingSettings.slicerCard;
+        return s.singleSelect.value && s.forceSelection.value && !this.useRange(field) && field.values.length > 0;
+    }
+
+    /** Primeiro item da lista; com a cascata, o primeiro que existe com os outros filtros. */
+    private firstItem(field: FieldModel): ValueItem {
+        return field.values.find(v => this.isAvailable(field, v.key)) || field.values[0];
+    }
+
+    /** Estado com só o primeiro item marcado. */
+    private defaultState(field: FieldModel): FieldState {
+        const state = emptyState();
+        const first = this.firstItem(field);
+        state.selected.set(first.key, this.nested.has(field.key) ? null : first.raw);
+        return state;
+    }
+
+    private atDefault(field: FieldModel, state: FieldState | undefined): boolean {
+        return this.forced(field) && !!state && !state.invert && state.selected.size === 1
+            && state.selected.has(this.firstItem(field).key);
+    }
+
+    /**
+     * Com seleção única e "Forçar seleção", marca o primeiro item dos filtros vazios (ao abrir, depois de
+     * "Redefinir" ou de um indicador). Se o Power BI não devolver o filtro, não tenta de novo até haver
+     * uma seleção naquele filtro (evita repetir sem fim). Devolve true se mudou algum filtro.
+     */
+    private enforceSelection(): boolean {
+        let changed = false;
+        for (const field of this.fields) {
+            if (isActive(this.states.get(field.key))) {
+                this.forcePending.delete(field.key);
+                continue;
+            }
+            if (!this.forced(field) || this.forcePending.has(field.key)) {
+                continue;
+            }
+            this.forcePending.add(field.key);
+            this.states.set(field.key, this.defaultState(field));
+            changed = true;
+        }
+        return changed;
+    }
+
     private clearAll(): void {
         for (const field of this.fields) {
-            this.states.set(field.key, emptyState());
+            this.states.set(field.key, this.forced(field) ? this.defaultState(field) : emptyState());
         }
         this.searchText.clear();
         this.applyFilters();
@@ -968,7 +1040,7 @@ export class Visual implements IVisual {
     }
 
     private clearField(field: FieldModel): void {
-        this.states.set(field.key, emptyState());
+        this.states.set(field.key, this.forced(field) ? this.defaultState(field) : emptyState());
         this.applyFilters();
         this.renderBody();
     }
@@ -978,6 +1050,10 @@ export class Visual implements IVisual {
         let state = this.states.get(field.key) || emptyState();
         if (single && state.invert) {
             state = emptyState();
+        }
+        if (!state.invert && state.selected.has(item.key) && this.forced(field)) {
+            // Forçar seleção: clicar no item marcado não deixa o filtro vazio.
+            return;
         }
         if (state.invert) {
             // "Tudo exceto": desmarcar acrescenta à lista de exceções.
@@ -1027,6 +1103,10 @@ export class Visual implements IVisual {
             state = emptyState();
         }
         const allChecked = node.leafKeys.every(k => isChecked(state, k));
+        if (allChecked && !state.invert && this.forced(field)) {
+            // Forçar seleção: clicar no nó marcado não deixa o filtro vazio.
+            return;
+        }
         if (state.invert) {
             node.leafKeys.forEach(k => allChecked ? state.excluded.set(k, null) : state.excluded.delete(k));
         } else if (allChecked) {
@@ -1096,7 +1176,9 @@ export class Visual implements IVisual {
     private activeCount(): number {
         let count = 0;
         for (const field of this.fields) {
-            if (isActive(this.states.get(field.key))) {
+            const state = this.states.get(field.key);
+            // Com "Forçar seleção", o item padrão não conta como filtro ativo.
+            if (isActive(state) && !this.atDefault(field, state)) {
                 count++;
             }
         }
@@ -1137,7 +1219,8 @@ export class Visual implements IVisual {
         this.clearAllButton.disabled = count === 0;
     }
 
-    private setOpen(open: boolean, viaKeyboard = false): void {
+    /** Abre/fecha o pop-up. toHost=false quando o foco já saiu do visual (clique fora). */
+    private setOpen(open: boolean, viaKeyboard = false, toHost = true): void {
         if (open && !this.isOpen && this.formattingSettings?.slicerCard.startCollapsed.value) {
             this.collapseAll();
         }
@@ -1145,11 +1228,40 @@ export class Visual implements IVisual {
         this.isOpen = open;
         this.root.classList.toggle("fp-open", open);
         this.button.setAttribute("aria-expanded", String(open));
-        if (open && viaKeyboard) {
-            const first = this.popup.querySelector<HTMLElement>("input, button.fp-close");
-            first?.focus();
-        } else if (!open && this.root.contains(document.activeElement)) {
+        if (open) {
+            if (this.formattingSettings?.popupCard.closeOnBlur.value) {
+                this.captureFocus();
+            }
+            if (viaKeyboard) {
+                const first = this.popup.querySelector<HTMLElement>("input, button.fp-close");
+                first?.focus();
+            }
+        } else {
+            this.releaseFocus(toHost);
+        }
+    }
+
+    /** Põe o foco dentro do visual, para saber (pelo "blur" da janela) quando clicarem fora. */
+    private captureFocus(): void {
+        try {
+            window.focus();
+        } catch {
+            // ignora: alguns hosts não deixam focar a janela
+        }
+        this.root.focus({ preventScroll: true });
+    }
+
+    /** Tira o foco do visual; com toHost, devolve ao relatório para Ctrl+C / Ctrl+V continuarem. */
+    private releaseFocus(toHost: boolean): void {
+        if (this.root.contains(document.activeElement)) {
             (document.activeElement as HTMLElement).blur();
+        }
+        if (toHost) {
+            try {
+                window.parent?.focus();
+            } catch {
+                // ignora: sem acesso à janela do relatório
+            }
         }
     }
 
@@ -1640,7 +1752,8 @@ export class Visual implements IVisual {
     private refreshFieldHeader(field: FieldModel, section: HTMLElement): void {
         const state = this.states.get(field.key);
         const active = isActive(state);
-        section.classList.toggle("fp-active", active);
+        // No item padrão de "Forçar seleção" não há o que limpar (o botão de borracha some).
+        section.classList.toggle("fp-active", active && !this.atDefault(field, state));
         const count = section.querySelector<HTMLElement>(".fp-field-count");
         if (count) {
             if (!active || !state) {

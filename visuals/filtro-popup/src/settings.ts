@@ -138,6 +138,13 @@ class PopupCardSettings extends FormattingSettingsCard {
         value: false
     });
 
+    closeOnBlur = new formattingSettings.ToggleSwitch({
+        name: "closeOnBlur",
+        displayName: "Fechar ao clicar fora do visual",
+        description: "Clicar em qualquer lugar do relatório fecha o pop-up, para ele não ficar aberto atrás dos outros visuais.",
+        value: true
+    });
+
     closeOnMouseLeave = new formattingSettings.ToggleSwitch({
         name: "closeOnMouseLeave",
         displayName: "Fechar ao tirar o mouse",
@@ -169,7 +176,7 @@ class PopupCardSettings extends FormattingSettingsCard {
     slices: Array<FormattingSettingsSlice> = [
         this.title, this.titleFontSize, this.fieldFontSize, this.valueFontSize,
         this.fill, this.panelFill, this.fontColor, this.borderWidth, this.borderColor, this.overlay,
-        this.closeOnMouseLeave, this.closeDelay
+        this.closeOnBlur, this.closeOnMouseLeave, this.closeDelay
     ];
 }
 
@@ -178,6 +185,13 @@ class SlicerCardSettings extends FormattingSettingsCard {
         name: "singleSelect",
         displayName: "Seleção única",
         value: false
+    });
+
+    forceSelection = new formattingSettings.ToggleSwitch({
+        name: "forceSelection",
+        displayName: "Forçar seleção",
+        description: "Com seleção única, cada filtro sempre tem um item marcado: ao limpar (ou ao redefinir o relatório) volta para o primeiro da lista.",
+        value: true
     });
 
     showSearch = new formattingSettings.ToggleSwitch({
@@ -230,7 +244,7 @@ class SlicerCardSettings extends FormattingSettingsCard {
     });
 
     slices: Array<FormattingSettingsSlice> = [
-        this.startCollapsed, this.singleSelect, this.showSearch, this.rangeForNumbers, this.maxRows, this.catalogFilters, this.borderWidth, this.borderColor
+        this.startCollapsed, this.singleSelect, this.forceSelection, this.showSearch, this.rangeForNumbers, this.maxRows, this.catalogFilters, this.borderWidth, this.borderColor
     ];
 }
 

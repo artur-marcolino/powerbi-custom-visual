@@ -204,6 +204,11 @@
                         "bool": true
                     }
                 },
+                "closeOnBlur": {
+                    "type": {
+                        "bool": true
+                    }
+                },
                 "titleFontSize": {
                     "type": {
                         "formatting": {
@@ -254,6 +259,11 @@
         "slicer": {
             "properties": {
                 "singleSelect": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "forceSelection": {
                     "type": {
                         "bool": true
                     }
