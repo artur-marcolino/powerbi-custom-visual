@@ -42,7 +42,7 @@ export const START_ITEMS = enumItems(["monthly", "Mensal"], ["cumulative", "Acum
 export const RESET_ITEMS = enumItems(["auto", "A cada ano (nível de cima do eixo)"], ["never", "Nunca"]);
 export const CHOOSER_ITEMS = enumItems(["auto", "Automático (botões até 4)"], ["buttons", "Botões"], ["dropdown", "Lista suspensa"]);
 export const COMPARISON_STYLE_ITEMS = enumItems(
-    ["line", "Linha tracejada"], ["tick", "Traço sobre a coluna"], ["ghost", "Coluna clara atrás"]
+    ["line", "Linha tracejada"], ["tick", "Traço sobre a coluna"], ["ghost", "Coluna clara atrás"], ["side", "Coluna ao lado"]
 );
 export const LINE_PLACE_ITEMS = enumItems(["band", "Faixa própria acima das colunas"], ["same", "Mesma escala das colunas"]);
 export const LINE_LABEL_ITEMS = enumItems(

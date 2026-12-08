@@ -431,6 +431,10 @@
                             {
                                 "value": "ghost",
                                 "displayName": "Coluna clara atrás"
+                            },
+                            {
+                                "value": "side",
+                                "displayName": "Coluna ao lado"
                             }
                         ]
                     }

@@ -16,7 +16,7 @@ import { tint } from "../../common/src/presets";
 import { KeyboardTarget, bindKeyboard } from "../../common/src/selection";
 import { TooltipHelper } from "../../common/src/tooltip";
 import { Tone } from "../../common/src/variation";
-import { Box, InsidePlace, insideSpot, polylineBand, stackAbove, stackBelow } from "./labels";
+import { Box, InsidePlace, barLayout, insideSpot, polylineBand, stackAbove, stackBelow } from "./labels";
 import { HcData, HcView, Series, ViewComparison, ViewSeries, labelStep, selectiveLabels } from "./viewModel";
 
 import ISelectionId = powerbi.visuals.ISelectionId;
@@ -32,7 +32,7 @@ export interface HcConfig {
     mode: { show: boolean; monthlyText: string; cumulativeText: string; fontSize: number; background: string; activeBackground: string; activeColor: string };
     metric: { style: "auto" | "buttons" | "dropdown"; label: string };
     columns: { maxWidth: number; ratio: number; radius: number; highlightLast: boolean; hoverColor: string };
-    comparison: { style: "line" | "tick" | "ghost"; width: number; markers: boolean; labels: boolean; labelColor: string };
+    comparison: { style: "line" | "tick" | "ghost" | "side"; width: number; markers: boolean; labels: boolean; labelColor: string };
     lines: { placement: "band" | "same"; bandHeight: number; labels: "auto" | "last" | "none"; width: number; markers: boolean; showName: boolean };
     indicators: { show: boolean; fontSize: number; color: string; background: string };
     labels: {
@@ -88,6 +88,8 @@ interface LabelArgs {
     n: number;
     slot: number;
     slots: number;
+    /** Colunas lado a lado em cada período (medidas e, no estilo "Coluna ao lado", comparações). */
+    bars: number;
     subW: number;
     y0: number;
     lf: number;
@@ -101,6 +103,24 @@ interface LabelArgs {
     center(pos: number): number;
     yLabel: NumText;
     cmpLabelsOn: boolean;
+}
+
+/** Onde a comparação é desenhada em cada período (centro e largura da sua marca). */
+interface MarkGeometry {
+    x(pos: number): number;
+    w: number;
+    yOf(v: number): number;
+    y0: number;
+    surface: string;
+    fade(pos: number, index: number): number;
+    /** Cor do período: com "Destaque do último período", os anteriores ficam numa versão clara. */
+    muted(pos: number, color: string): string;
+}
+
+/** Cor da coluna da comparação no estilo "Coluna ao lado": versão clara, para a coluna atual continuar em evidência. */
+const SIDE_TINT = 0.55;
+function sideFill(color: string, hcOn: boolean): string {
+    return hcOn ? "none" : tint(color, SIDE_TINT);
 }
 
 interface ColumnGeo {
@@ -282,6 +302,8 @@ export class HcRenderer {
                 sw.appendChild(svgEl("rect", { x: 4, y: 0, width: 10, height: 10, rx: 2, fill: item.hidden ? "none" : color, stroke: color, "stroke-width": item.hidden ? 1.5 : 0 }));
             } else if (kind === "comparison" && cfg.comparison.style === "ghost") {
                 sw.appendChild(svgEl("rect", { x: 3, y: 0, width: 12, height: 10, rx: 2, fill: item.hidden ? "none" : tint(color, 0.72), stroke: color, "stroke-width": item.hidden ? 1.5 : 0 }));
+            } else if (kind === "comparison" && cfg.comparison.style === "side") {
+                sw.appendChild(svgEl("rect", { x: 4, y: 0, width: 10, height: 10, rx: 2, fill: item.hidden ? "none" : sideFill(color, hc.on), stroke: color, "stroke-width": item.hidden || hc.on ? 1.5 : 0 }));
             } else if (kind === "comparison" && cfg.comparison.style === "tick") {
                 sw.appendChild(svgEl("line", { x1: 2, x2: 16, y1: 5, y2: 5, stroke: color, "stroke-width": 2.5 }));
             } else {
@@ -399,7 +421,9 @@ export class HcRenderer {
 
         // ---- largura: rolagem horizontal quando não cabe (abre mostrando o período mais recente)
         const available = bw - gutter;
-        const minSlot = Math.max(18, Math.min(cfg.columns.maxWidth, 32) * Math.max(1, view.slots) * 0.7 + 6);
+        const layout = barLayout(view.slots, view.comparisons.map(c => c.target), cfg.comparison.style === "side");
+        const bars = layout.bars;
+        const minSlot = Math.max(18, Math.min(cfg.columns.maxWidth, 32) * bars * 0.7 + layout.gaps + 6);
         const contentWidth = Math.max(available, n * minSlot);
         const scrolls = contentWidth > available + 0.5;
         const slot = n > 0 ? contentWidth / n : contentWidth;
@@ -416,7 +440,8 @@ export class HcRenderer {
         const clf = Math.max(8, lf - 1);
         const cmpLabelsOn = cfg.comparison.labels && view.comparisons.length > 0;
         // Rótulos da comparação ficam acima do da coluna: reserva uma linha para cada um que se empilha.
-        const cmpStack = cmpLabelsOn ? (view.slots > 1 ? 1 : view.comparisons.length) : 0;
+        // Coluna ao lado: cada rótulo fica sobre a própria coluna (uma linha basta para quando dois se encostam).
+        const cmpStack = cmpLabelsOn ? (view.slots > 1 || layout.side ? 1 : view.comparisons.length) : 0;
         const totalsRoom = Math.max(6, (cfg.labels.totals ? lf + 8 : 0) + cmpStack * (clf + 4));
         const sameLineRoom = !lineBand && view.lines.length && cfg.lines.labels !== "none" ? lf + 8 : 0;
         const axisRoom = xf + 8 + (showGroups ? xf + 10 : 0);
@@ -469,12 +494,18 @@ export class HcRenderer {
 
         const center = (pos: number): number => (pos + 0.5) * slot;
         const slots = Math.max(1, view.slots);
-        const groupMax = Math.min(slot * Math.max(0.1, Math.min(1, cfg.columns.ratio)), cfg.columns.maxWidth * slots + 2 * (slots - 1));
-        const subW = Math.max(1, Math.min(cfg.columns.maxWidth, (groupMax - 2 * (slots - 1)) / slots));
-        const groupW = subW * slots + 2 * (slots - 1);
-        const subX = (pos: number, s: number): number => center(pos) - groupW / 2 + s * (subW + 2);
-        const targetX = (pos: number, target: number): number => (target < 0 ? center(pos) : subX(pos, target) + subW / 2);
-        const targetW = (target: number): number => (target < 0 ? groupW : subW);
+        // Colunas de cada período lado a lado (as das medidas e, no estilo "Coluna ao lado", as das comparações).
+        const groupMax = Math.min(slot * Math.max(0.1, Math.min(1, cfg.columns.ratio)), cfg.columns.maxWidth * bars + layout.gaps);
+        const subW = Math.max(1, Math.min(cfg.columns.maxWidth, (groupMax - layout.gaps) / bars));
+        const groupW = subW * bars + layout.gaps;
+        const barX = (pos: number, b: number): number => center(pos) - groupW / 2 + b * subW + layout.offset[b];
+        const subX = (pos: number, s: number): number => barX(pos, layout.slotBar[s]);
+        /** Centro e largura da marca da comparação `k`: a própria coluna, a coluna que ela compara ou o grupo todo. */
+        const cmpX = (pos: number, k: number): number => {
+            const target = view.comparisons[k].target;
+            return layout.side ? barX(pos, layout.cmpBar[k]) + subW / 2 : target < 0 ? center(pos) : subX(pos, target) + subW / 2;
+        };
+        const cmpW = (k: number): number => (layout.side || view.comparisons[k].target >= 0 ? subW : groupW);
         const lastPos = n - 1;
         // Período atual = o último com valor (meses futuros vazios no calendário não contam).
         let currentPos = lastPos;
@@ -492,9 +523,9 @@ export class HcRenderer {
         // ---- marcas da comparação (para os rótulos não ficarem por cima delas)
         const cmpStyle = cfg.comparison.style;
         const markPad = (Math.max(1, cfg.comparison.width) + 3) / 2;
-        const cmpPoints = view.comparisons.map(cmp => view.order.map((index, pos) => {
+        const cmpPoints = view.comparisons.map((cmp, k) => view.order.map((index, pos) => {
             const v = cmp.values[index];
-            return v === null ? null : { x: targetX(pos, cmp.target), y: yOf(v), v };
+            return v === null ? null : { x: cmpX(pos, k), y: yOf(v), v };
         }));
         /** Marcas da comparação no período `pos` entre x0 e x1. Dentro da coluna, a coluna clara atrás não atrapalha. */
         const markBoxes = (pos: number, x0: number, x1: number, inside: boolean): Box[] => {
@@ -514,7 +545,12 @@ export class HcRenderer {
                 if (cmpStyle === "ghost" && inside) {
                     return;
                 }
-                const half = targetW(cmp.target) / 2 + 4;
+                if (cmpStyle === "side") {
+                    // A coluna da comparação inteira, da linha do zero até o valor.
+                    out.push({ x0: p.x - subW / 2, x1: p.x + subW / 2, y0: Math.min(p.y, y0), y1: Math.max(p.y, y0) });
+                    return;
+                }
+                const half = cmpW(k) / 2 + 4;
                 const t = cmpStyle === "tick" ? markPad : 1;
                 out.push({ x0: p.x - half, x1: p.x + half, y0: p.y - t, y1: p.y + t });
             });
@@ -545,7 +581,7 @@ export class HcRenderer {
             }
             for (let k = 0; k < view.comparisons.length; k++) {
                 const p = cmpPoints[k][pos];
-                const half = (targetW(view.comparisons[k].target) + 8) / 2;
+                const half = (cmpW(k) + 8) / 2;
                 if (p && Math.abs(x - p.x) <= half && y >= Math.min(p.y, y0) && y <= Math.max(p.y, y0)) {
                     return tint(comparisonColors[k], 0.78);
                 }
@@ -560,8 +596,8 @@ export class HcRenderer {
                         continue;
                     }
                     const pos = positionOf.get(index)!;
-                    const w = targetW(cmp.target) + 8;
-                    const x = targetX(pos, cmp.target) - w / 2;
+                    const w = cmpW(k) + 8;
+                    const x = cmpX(pos, k) - w / 2;
                     const top = Math.min(yOf(v), y0);
                     const h = Math.abs(yOf(v) - y0);
                     ghostLayer.appendChild(svgEl("path", {
@@ -635,12 +671,14 @@ export class HcRenderer {
             }
         }
 
-        // ---- comparações: linha tracejada ou traço sobre a coluna
-        view.comparisons.forEach((cmp, k) => this.comparison(ctx, cmp, comparisonColors[k], comparisonLayer, positionOf, targetX, targetW, yOf, surface, fade));
+        // ---- comparações: coluna ao lado, linha tracejada ou traço sobre a coluna
+        view.comparisons.forEach((cmp, k) => this.comparison(ctx, cmp, comparisonColors[k], comparisonLayer, positionOf, {
+            x: pos => cmpX(pos, k), w: cmpW(k), yOf, y0, surface, fade, muted
+        }));
 
         // ---- rótulos de dados (coluna e comparação), seletivos quando não cabem
         this.dataLabels(ctx, labelLayer, {
-            n, slot, slots, subW, y0, lf, clf, geo, cmpPoints, markBoxes, fade, insideInk, haloAt,
+            n, slot, slots, bars, subW, y0, lf, clf, geo, cmpPoints, markBoxes, fade, insideInk, haloAt,
             center, yLabel, cmpLabelsOn
         });
 
@@ -861,14 +899,15 @@ export class HcRenderer {
             const f = ctx.labelText(cmp.series);
             return view.order.map(index => (cmp.values[index] === null ? "" : f(cmp.values[index])));
         });
-        const room = slots > 1 ? subW + 4 : a.slot - 4;
+        const room = a.bars > 1 ? subW + 4 : a.slot - 4;
+        const side = cfg.comparison.style === "side";
         let fits = true;
         if (columnsOn) {
             fits = colTexts.every(ts => ts.every(t => textWidth(t, lf, cfg.font, true) <= room));
         }
         if (a.cmpLabelsOn) {
             fits = fits && view.comparisons.every((cmp, k) =>
-                cmpTexts[k].every(t => textWidth(t, clf, cfg.font) <= (cmp.target < 0 ? a.slot - 4 : room)));
+                cmpTexts[k].every(t => textWidth(t, clf, cfg.font) <= (cmp.target < 0 && !side ? a.slot - 4 : room)));
         }
         const colShown = view.totals.map(t => selectiveLabels(view.order.map(index => t[index]), fits));
         const cmpShown = view.comparisons.map(cmp => {
@@ -895,6 +934,31 @@ export class HcRenderer {
             const opacity = a.fade(pos, index);
             const placed: Box[] = [];
             const bodies: Box[] = [];
+            // Coluna ao lado: rótulo mais largo que a coluna desliza para o lado (sem sair do período) quando
+            // isso evita subir por cima da coluna vizinha.
+            const left = a.center(pos) - a.slot / 2 + 1;
+            const right = a.center(pos) + a.slot / 2 - 1;
+            const settle = (cx: number, half: number, barX: number, ref: number, h: number, below: boolean): { cx: number; box: Box } => {
+                const at = (c: number): Box => {
+                    const blockers = a.markBoxes(pos, c - half, c + half, false).concat(bodies, placed);
+                    return below ? stackBelow(c - half, c + half, ref, h, blockers) : stackAbove(c - half, c + half, ref, h, blockers);
+                };
+                const shift = (b: Box): number => (below ? b.y0 - ref : ref - b.y1);
+                let best = { cx, box: at(cx) };
+                if (!side) {
+                    return best;
+                }
+                for (const c of [barX + half, barX + subW - half]) {
+                    if (c - half < left || c + half > right || Math.abs(c - cx) < 0.5) {
+                        continue;
+                    }
+                    const box = at(c);
+                    if (shift(box) < shift(best.box) - 0.5) {
+                        best = { cx: c, box };
+                    }
+                }
+                return best;
+            };
             for (let s = 0; s < slots; s++) {
                 const g = a.geo[pos][s];
                 if (!g) {
@@ -917,7 +981,7 @@ export class HcRenderer {
                 }
                 const t = colTexts[s][pos];
                 const half = textWidth(t, lf, cfg.font, true) / 2 + 2;
-                const cx = slots > 1 ? g.x + subW / 2 : a.center(pos);
+                const cx = a.bars > 1 ? g.x + subW / 2 : a.center(pos);
                 const x0 = cx - half;
                 const x1 = cx + half;
                 // Dentro: só com uma parte na coluna (numa pilha, o total fica acima e as partes têm o próprio valor).
@@ -935,11 +999,10 @@ export class HcRenderer {
                         continue;
                     }
                 }
-                const blockers = a.markBoxes(pos, x0, x1, false).concat(bodies, placed);
                 const below = v < 0 && g.posTop >= a.y0 - 0.01;
-                const box = below ? stackBelow(x0, x1, g.negBottom, lf, blockers) : stackAbove(x0, x1, g.posTop, lf, blockers);
-                text(parent, cx, box.y0 + lf * BASE, t, {
-                    "text-anchor": "middle", "font-size": lf, "font-weight": BOLD, fill: ink, ...halo(pos, cx, box), opacity
+                const { cx: lx, box } = settle(cx, half, g.x, below ? g.negBottom : g.posTop, lf, below);
+                text(parent, lx, box.y0 + lf * BASE, t, {
+                    "text-anchor": "middle", "font-size": lf, "font-weight": BOLD, fill: ink, ...halo(pos, lx, box), opacity
                 });
                 placed.push(box);
             }
@@ -952,26 +1015,41 @@ export class HcRenderer {
                 }
                 const t = cmpTexts[k][pos];
                 const half = textWidth(t, clf, cfg.font) / 2 + 2;
-                const x0 = p.x - half;
-                const x1 = p.x + half;
-                const blockers = a.markBoxes(pos, x0, x1, false).concat(bodies, placed);
-                const box = p.v < 0 ? stackBelow(x0, x1, p.y, clf, blockers) : stackAbove(x0, x1, p.y, clf, blockers);
-                text(parent, p.x, box.y0 + clf * BASE, t, {
-                    "text-anchor": "middle", "font-size": clf, fill: cmpInk, ...halo(pos, p.x, box), opacity
+                const { cx: lx, box } = settle(p.x, half, p.x - subW / 2, p.y, clf, p.v < 0);
+                text(parent, lx, box.y0 + clf * BASE, t, {
+                    "text-anchor": "middle", "font-size": clf, fill: cmpInk, ...halo(pos, lx, box), opacity
                 });
                 placed.push(box);
             }
         }
     }
 
-    private comparison(
-        ctx: HcContext, cmp: ViewComparison, color: string, parent: SVGGElement, positionOf: Map<number, number>,
-        targetX: (pos: number, target: number) => number, targetW: (target: number) => number, yOf: (v: number) => number,
-        surface: string, fade: (pos: number, index: number) => number
-    ): void {
+    private comparison(ctx: HcContext, cmp: ViewComparison, color: string, parent: SVGGElement, positionOf: Map<number, number>, m: MarkGeometry): void {
         const { cfg, view } = ctx;
+        const hc = cfg.hc;
+        const { yOf, surface, fade } = m;
         const width = Math.max(1, cfg.comparison.width);
         if (cfg.comparison.style === "ghost") {
+            return;
+        }
+        if (cfg.comparison.style === "side") {
+            // Coluna própria, ao lado da coluna que ela compara, numa versão clara da cor da comparação.
+            for (const index of view.order) {
+                const v = cmp.values[index];
+                if (v === null || v === 0) {
+                    continue;
+                }
+                const pos = positionOf.get(index)!;
+                const top = Math.min(yOf(v), m.y0);
+                const h = Math.max(0.5, Math.abs(yOf(v) - m.y0));
+                parent.appendChild(svgEl("path", {
+                    d: barPath(m.x(pos) - m.w / 2, top, m.w, h, v > 0 ? cfg.columns.radius : 0, v < 0 ? cfg.columns.radius : 0),
+                    fill: hc.on ? "none" : m.muted(pos, sideFill(color, false)),
+                    stroke: hc.on ? hc.foreground : "none",
+                    "stroke-width": hc.on ? 1.5 : 0,
+                    opacity: fade(pos, index)
+                }));
+            }
             return;
         }
         if (cfg.comparison.style === "tick") {
@@ -981,8 +1059,8 @@ export class HcRenderer {
                     continue;
                 }
                 const pos = positionOf.get(index)!;
-                const x = targetX(pos, cmp.target);
-                const half = targetW(cmp.target) / 2 + 4;
+                const x = m.x(pos);
+                const half = m.w / 2 + 4;
                 const y = yOf(v);
                 const g = svgEl("g", { opacity: fade(pos, index) });
                 g.appendChild(svgEl("line", { x1: x - half, x2: x + half, y1: y, y2: y, stroke: surface, "stroke-width": width + 3, "stroke-linecap": "round" }));
@@ -1001,7 +1079,7 @@ export class HcRenderer {
                 open = false;
                 return;
             }
-            const x = targetX(pos, cmp.target);
+            const x = m.x(pos);
             const y = yOf(v);
             d += (open ? "L" : "M") + x + "," + y;
             open = true;
@@ -1102,7 +1180,8 @@ export class HcRenderer {
         }
         view.comparisons.forEach(cmp => {
             const v = cmp.values[index];
-            const color = ctx.colorOf(cmp.series, "comparison", this.comparisonPosition(ctx, cmp.series));
+            const base0 = ctx.colorOf(cmp.series, "comparison", this.comparisonPosition(ctx, cmp.series));
+            const color = cfg.comparison.style === "side" ? sideFill(base0, false) : base0;
             items.push({ displayName: cmp.series.name, value: v === null ? "—" : ctx.exactText(cmp.series)(v), color, header });
             const base = view.totals[Math.max(0, cmp.target)]?.[index] ?? null;
             const ref = view.columns.find(c => c.slot === Math.max(0, cmp.target))?.series;

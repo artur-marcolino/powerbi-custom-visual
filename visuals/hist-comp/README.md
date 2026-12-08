@@ -1,6 +1,6 @@
 # Histórico Comparativo
 
-Um visual para **todo histórico por período** de um relatório: admissões mês a mês contra o ano anterior, desligamentos por tipo com o turnover, horas extras com a troca entre horas e valor pago, ausências com o "% abonado" embaixo de cada mês. Colunas por período, a **comparação** (linha tracejada, traço ou coluna clara atrás), **linhas numa faixa própria** acima das colunas, **indicadores** sob o eixo e os botões **Mensal / Acumulado**. Segue o padrão visual do repositório ([DESIGN.md](../../DESIGN.md)).
+Um visual para **todo histórico por período** de um relatório: admissões mês a mês contra o ano anterior, desligamentos por tipo com o turnover, horas extras com a troca entre horas e valor pago, ausências com o "% abonado" embaixo de cada mês. Colunas por período, a **comparação** (linha tracejada, traço, coluna clara atrás ou coluna ao lado), **linhas numa faixa própria** acima das colunas, **indicadores** sob o eixo e os botões **Mensal / Acumulado**. Segue o padrão visual do repositório ([DESIGN.md](../../DESIGN.md)).
 
 O visual é genérico: nenhum nome de medida fica no código. A mesma instância serve para qualquer página, trocando só os campos.
 
@@ -20,9 +20,13 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 |---|---|---|
 | ![Rótulos da comparação](docs/8-rotulos-da-comparacao.png) | ![Dentro da coluna](docs/9-rotulos-dentro-e-traco.png) | ![Nomes e legenda](docs/10-nomes-e-legenda.png) |
 
+| Coluna ao lado (ano anterior ao lado do atual) | Coluna ao lado com duas medidas |
+|---|---|
+| ![Coluna ao lado](docs/11-coluna-ao-lado.png) | ![Coluna ao lado com duas medidas](docs/12-coluna-ao-lado-duas-medidas.png) |
+
 ## Como usar
 
-1. Baixe [`dist/histComp.1.1.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/histComp.1.2.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste os campos. **Eixo** e **Colunas** (ou **Linhas**) são obrigatórios.
 
 | Campo | Tipo | Comportamento |
@@ -30,7 +34,7 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 | **Eixo (período)** | Agrupamento | Até 3 níveis. Com **Ano e Mês**, os meses ficam no eixo e o ano aparece agrupado embaixo; o acumulado recomeça a cada ano. Com uma coluna de data só, o acumulado recomeça na virada do ano da data. |
 | **Legenda** | Agrupamento | Opcional. Divide as colunas em partes (ex.: Voluntário / Involuntário), empilhadas ou lado a lado. Até 30 itens. |
 | **Colunas** | Medida | Uma ou mais. Sem Legenda, várias medidas ficam **empilhadas**, **lado a lado** ou **uma por vez** com o seletor de métrica no cabeçalho. Com Legenda, várias medidas sempre alternam pelo seletor. |
-| **Comparação** | Medida | Opcional (ex.: mesmo mês do ano anterior, meta). Pareada com Colunas **pela ordem**: no seletor, cada métrica mostra a sua comparação; lado a lado, cada comparação fica sobre a sua coluna; empilhado, a comparação vale para o total. |
+| **Comparação** | Medida | Opcional (ex.: mesmo mês do ano anterior, meta). Pareada com Colunas **pela ordem**: no seletor, cada métrica mostra a sua comparação; lado a lado, cada comparação fica sobre a sua coluna (ou ao lado dela, no estilo **Coluna ao lado**); empilhado, a comparação vale para o total. |
 | **Linhas** | Medida | Opcional (ex.: Turnover %). Numa **faixa própria** acima das colunas, cada linha com a sua escala, sem eixo duplo. Pode ir para a escala das colunas quando a unidade é a mesma. |
 | **Indicadores** | Medida | Opcional. Uma faixa sob o eixo com o número de cada período (ex.: % abonado). Some no Acumulado. Medida de texto também serve. |
 | **Dicas de ferramenta** | Medidas | Entram na dica de cada período. A dica de ferramenta de página também funciona. |
@@ -48,8 +52,11 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 | **Linha tracejada** (padrão) | Ano anterior ao longo do tempo: mostra a tendência das duas séries. |
 | **Traço sobre a coluna** | Meta ou referência por período, sem sugerir continuidade. |
 | **Coluna clara atrás** | Quando o tamanho da comparação importa tanto quanto o do valor. |
+| **Coluna ao lado** | Ano anterior e atual lado a lado, sem uma coluna ficar em cima da outra: a comparação ganha a própria coluna. |
 
-**Rótulos de dados** (card **Comparação**, desligados por padrão) mostram o valor da comparação em cada período, em cinza e sem negrito para não confundir com o da coluna. Valem para os três estilos: o número fica logo acima da marca (ponto da linha, traço ou topo da coluna clara); quando a marca está dentro da coluna, ele vai para cima do rótulo da coluna. Assim o valor da comparação fica sempre por cima e o da coluna sempre mais perto dela.
+**Coluna ao lado:** em cada período, a coluna da comparação fica à esquerda da coluna que ela compara, a 2px dela, numa versão clara da cor da **Comparação** (a coluna atual continua em destaque). Com duas medidas **lado a lado**, cada uma fica com a sua comparação ao lado, formando pares (com um vão maior entre um par e o outro). Empilhado ou com **Legenda**, a comparação do total vem antes do grupo. A largura do grupo segue **Largura da coluna (% do espaço)** e **Largura máxima da coluna** do card **Colunas**; com **Destacar o último período**, a coluna da comparação também fica mais clara nos períodos anteriores. Rótulos mais largos que a coluna deslizam um pouco para o lado em vez de subir por cima da vizinha.
+
+**Rótulos de dados** (card **Comparação**, desligados por padrão) mostram o valor da comparação em cada período, em cinza e sem negrito para não confundir com o da coluna. Valem para todos os estilos: o número fica logo acima da marca (ponto da linha, traço ou topo da coluna clara ou da coluna ao lado); quando a marca está dentro da coluna, ele vai para cima do rótulo da coluna. Assim o valor da comparação fica sempre por cima e o da coluna sempre mais perto dela.
 
 A dica mostra a **variação** contra a comparação (%, ou p.p. quando a medida é porcentagem), colorida pelo **Melhor quando** do card **Colunas** (ex.: menor é melhor em desligamentos).
 
@@ -88,7 +95,7 @@ A dica mostra a **variação** contra a comparação (%, ou p.p. quando a medida
 - **Seletor de métrica:** botões ou lista suspensa (automático: botões até 4 métricas).
 - **Colunas:** várias medidas (empilhadas / lado a lado / uma por vez), itens da legenda, cor, largura máxima (padrão 32 px), arredondamento do topo, destaque do último período, fundo ao passar o mouse, melhor quando, ordenação.
 - **Séries: nome e cor:** um grupo por série (item da legenda ou medida, comparações e linhas) com o **nome** mostrado na legenda, na dica e no seletor de métrica (vazio = o nome do campo) e a cor, quando ela não vem de outro card.
-- **Comparação:** estilo, cor, espessura, marcadores, rótulos de dados e a cor deles.
+- **Comparação:** estilo, cor, espessura (linha e traço), marcadores, rótulos de dados e a cor deles.
 - **Linhas:** faixa própria ou mesma escala, altura da faixa, rótulos, espessura, marcadores.
 - **Rótulos de dados:** valor da coluna, posição (acima ou dentro: topo, meio, base), valores das partes da pilha, fonte, cor, cor dentro da coluna, unidades, casas decimais.
 - **Legenda:** mostrar, posição, tamanho da fonte, **texto na cor da série** (em seminegrito, para cores claras continuarem legíveis) ou uma cor só.

@@ -111,3 +111,71 @@ export function polylineBand(
     }
     return { y0: Math.min(...ys) - pad, y1: Math.max(...ys) + pad };
 }
+
+/** Ordem e espaçamento das colunas de um período. */
+export interface BarLayout {
+    /** Estilo "Coluna ao lado" com comparações: cada comparação ganha a própria coluna. */
+    side: boolean;
+    /** Quantas colunas o período tem, lado a lado. */
+    bars: number;
+    /** Coluna de cada grupo de medidas (`slot`). */
+    slotBar: number[];
+    /** Coluna de cada comparação (-1 = sem coluna própria). */
+    cmpBar: number[];
+    /** Soma dos vãos de cada coluna até ela (a coluna `b` começa em `b * largura + offset[b]`). */
+    offset: number[];
+    /** Soma de todos os vãos do período. */
+    gaps: number;
+}
+
+/** Vão entre colunas que se comparam (2px) e entre um par e o seguinte. */
+export const BAR_GAP = 2;
+export const PAIR_GAP = 6;
+
+/**
+ * Colunas de um período. Sem "Coluna ao lado", só as das medidas (`slots`), com 2px entre elas.
+ * Com ela, cada comparação fica à esquerda da coluna que compara (`target`); as que comparam o total
+ * (`target` < 0, numa pilha ou com Legenda) ficam à esquerda de todas. Cada comparação fica a 2px da sua
+ * coluna; entre um par e o seguinte (ou entre a comparação do total e o grupo) o vão é maior.
+ */
+export function barLayout(slots: number, targets: number[], side: boolean): BarLayout {
+    const n = Math.max(1, slots);
+    const on = side && targets.length > 0;
+    // Com uma coluna só, comparar o total é comparar essa coluna.
+    const norm = targets.map(t => (t >= 0 && t < n ? t : n === 1 ? 0 : -1));
+    const slotBar: number[] = [];
+    const cmpBar = targets.map(() => -1);
+    // Grupo de cada coluna: o par (comparação + coluna) ou, para as colunas sem comparação própria, um grupo só.
+    const group: number[] = [];
+    const push = (g: number): number => {
+        group.push(g);
+        return group.length - 1;
+    };
+    if (on) {
+        norm.forEach((t, k) => {
+            if (t < 0) {
+                cmpBar[k] = push(-1);
+            }
+        });
+    }
+    for (let s = 0; s < n; s++) {
+        const paired = on && norm.includes(s);
+        if (paired) {
+            norm.forEach((t, k) => {
+                if (t === s) {
+                    cmpBar[k] = push(s);
+                }
+            });
+        }
+        slotBar[s] = push(paired ? s : -2);
+    }
+    const offset: number[] = [];
+    let acc = 0;
+    group.forEach((g, b) => {
+        if (b > 0) {
+            acc += g === group[b - 1] ? BAR_GAP : PAIR_GAP;
+        }
+        offset.push(acc);
+    });
+    return { side: on, bars: group.length, slotBar, cmpBar, offset, gaps: acc };
+}

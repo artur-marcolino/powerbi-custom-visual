@@ -1,6 +1,6 @@
 import powerbi from "powerbi-visuals-api";
 
-import { Box, insideSpot, polylineBand, stackAbove, stackBelow } from "../src/labels";
+import { BAR_GAP, Box, PAIR_GAP, barLayout, insideSpot, polylineBand, stackAbove, stackBelow } from "../src/labels";
 import { HcData, ViewOptions, buildView, labelStep, readMatrix, selectiveLabels } from "../src/viewModel";
 
 import DataViewMatrix = powerbi.DataViewMatrix;
@@ -315,5 +315,38 @@ describe("posição dos rótulos de dados", () => {
         expect(polylineBand([null, { x: 50, y: 80 }, null], 1, 40, 60, 0)).toEqual({ y0: 80, y1: 80 });
         expect(polylineBand(points, 1, 40, 60, 0)!.y1).toBeCloseTo(88);
         expect(polylineBand([null, null], 0, 0, 10, 0)).toBeNull();
+    });
+});
+
+describe("coluna ao lado (ordem das colunas de cada período)", () => {
+    it("sem o estilo: só as colunas das medidas, 2px entre elas", () => {
+        expect(barLayout(1, [0], false)).toEqual({ side: false, bars: 1, slotBar: [0], cmpBar: [-1], offset: [0], gaps: 0 });
+        expect(barLayout(2, [0, 1], false)).toMatchObject({ bars: 2, slotBar: [0, 1], offset: [0, BAR_GAP] });
+    });
+
+    it("sem comparação: igual a sem o estilo", () => {
+        expect(barLayout(2, [], true)).toMatchObject({ side: false, bars: 2, slotBar: [0, 1] });
+    });
+
+    it("uma medida: a comparação à esquerda, colada na coluna (também quando compara o total)", () => {
+        expect(barLayout(1, [0], true)).toEqual({ side: true, bars: 2, slotBar: [1], cmpBar: [0], offset: [0, BAR_GAP], gaps: BAR_GAP });
+        expect(barLayout(1, [-1], true)).toMatchObject({ bars: 2, slotBar: [1], cmpBar: [0], gaps: BAR_GAP });
+    });
+
+    it("duas medidas lado a lado: cada comparação ao lado da sua, pares afastados", () => {
+        expect(barLayout(2, [0, 1], true)).toEqual({
+            side: true, bars: 4, slotBar: [1, 3], cmpBar: [0, 2],
+            offset: [0, BAR_GAP, BAR_GAP + PAIR_GAP, 2 * BAR_GAP + PAIR_GAP], gaps: 2 * BAR_GAP + PAIR_GAP
+        });
+    });
+
+    it("legenda agrupada: a comparação do total antes do grupo, que fica junto", () => {
+        expect(barLayout(2, [-1], true)).toEqual({
+            side: true, bars: 3, slotBar: [1, 2], cmpBar: [0], offset: [0, PAIR_GAP, PAIR_GAP + BAR_GAP], gaps: PAIR_GAP + BAR_GAP
+        });
+    });
+
+    it("duas comparações da mesma medida: as duas antes dela", () => {
+        expect(barLayout(1, [0, 0], true)).toMatchObject({ bars: 3, slotBar: [2], cmpBar: [0, 1], offset: [0, BAR_GAP, 2 * BAR_GAP] });
     });
 });

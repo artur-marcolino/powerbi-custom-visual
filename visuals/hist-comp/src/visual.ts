@@ -459,7 +459,10 @@ export class Visual implements IVisual {
         s.columnsCard.legendMode.visible = hasLegend;
         s.columnsCard.color.visible = !data || !view || this.singleColumn(data, view);
         s.comparisonCard.visible = !!data?.comparisons.length;
-        s.comparisonCard.markers.visible = enumValue(s.comparisonCard.style) === "line";
+        const cmpStyle = enumValue(s.comparisonCard.style);
+        s.comparisonCard.markers.visible = cmpStyle === "line";
+        // Espessura só vale para a linha e o traço (as colunas da comparação seguem a largura das colunas).
+        s.comparisonCard.width.visible = cmpStyle === "line" || cmpStyle === "tick";
         s.comparisonCard.labelColor.visible = s.comparisonCard.labels.value;
         const stacks = !!data && (hasLegend ? enumValue(s.columnsCard.legendMode) === "stack"
             : enumValue(s.columnsCard.mode) === "stack" && metrics > 1);

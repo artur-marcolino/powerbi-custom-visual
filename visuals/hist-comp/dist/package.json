@@ -1,5 +1,5 @@
 {
-		"version": "1.1.0.0",
+		"version": "1.2.0.0",
 		"author": {"name":"Artur Marcolino","email":"73591601+artur-marcolino@users.noreply.github.com"},
 		"resources": [
 			{
@@ -8,7 +8,7 @@
 				"file": "resources/histComp.pbiviz.json"
 			}
 		],
-		"visual": {"name":"histComp","displayName":"Histórico Comparativo","guid":"histComp","visualClassName":"Visual","version":"1.1.0.0","description":"Colunas por período com o ano anterior tracejado, linhas em faixa própria, indicadores, modo mensal/acumulado e seletor de métrica.","supportUrl":"https://github.com/artur-marcolino/powerbi-custom-visual/issues","gitHubUrl":"https://github.com/artur-marcolino/powerbi-custom-visual"},
+		"visual": {"name":"histComp","displayName":"Histórico Comparativo","guid":"histComp","visualClassName":"Visual","version":"1.2.0.0","description":"Colunas por período com o ano anterior tracejado, linhas em faixa própria, indicadores, modo mensal/acumulado e seletor de métrica.","supportUrl":"https://github.com/artur-marcolino/powerbi-custom-visual/issues","gitHubUrl":"https://github.com/artur-marcolino/powerbi-custom-visual"},
 		"metadata": {
 			"pbivizjson": {
 				"resourceId": "rId0"
