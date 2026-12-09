@@ -764,6 +764,11 @@
                     "type": {
                         "numeric": true
                     }
+                },
+                "labelSize": {
+                    "type": {
+                        "numeric": true
+                    }
                 }
             }
         },

@@ -137,6 +137,20 @@ describe("comparações", () => {
         expect(model.blocks[1].name).toBe(measures[1].name);
     });
 
+    it("tamanho do nome por bloco (0 ou vazio = o do card Blocos; limitado a 6–40)", () => {
+        const measures = admissoes();
+        measures[0].objects = { blockItem: { labelSize: 18 } };
+        measures[1].objects = { blockItem: { labelSize: 0 } };
+        const model = build(measures);
+        expect(model.blocks[0].labelSize).toBe(18);
+        expect(model.blocks[1].labelSize).toBeNull();
+        measures[0].objects = { blockItem: { labelSize: 99 } };
+        measures[1].objects = { blockItem: { labelSize: 2.4 } };
+        const big = build(measures);
+        expect(big.blocks[0].labelSize).toBe(40);
+        expect(big.blocks[1].labelSize).toBe(6);
+    });
+
     it("texto da pílula escolhido no painel vale mais que o Texto da comparação e o nome do campo", () => {
         const measures: FakeMeasure[] = [
             ...admissoes(),

@@ -14,7 +14,7 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 
 ## Como usar
 
-1. Baixe [`dist/painelKpi.1.0.5.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/painelKpi.1.0.6.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste as medidas. Só **Valor** é obrigatório.
 
 | Campo | Tipo | Comportamento |
@@ -37,6 +37,7 @@ Detalhes e comparações vão para os blocos **pela ordem**, enchendo cada bloco
 | Card | Opção | Para quê |
 |---|---|---|
 | **Blocos — por campo** | Nome no bloco | O nome que aparece em cima do número (ex.: "Contratações" para a medida `Admissões Mês`). Vazio = nome da medida. Vale também na dica e no leitor de tela. |
+| | Tamanho do nome | Tamanho da fonte do nome só deste bloco (6 a 40 px). 0 = o tamanho de **Blocos → Tamanho do nome dos blocos**, que vale para todos. |
 | | Melhor quando | Maior é melhor / menor é melhor (ex.: líderes sem liderados, horas extras) / neutro. |
 | | Visual do bloco | Automático, só o número, número e minigráfico, **medidor de faixas**. |
 | | Largura | Quantas colunas da grade o bloco ocupa (ex.: NPS com 2). |
@@ -99,7 +100,7 @@ Cada cor do painel segue a paleta até ser trocada; a cor trocada fica fixa mesm
 
 - **Painel:** paleta, colunas (automático pela largura mínima do bloco), espaços, fundo, borda, sombra, arredondamento, barra de destaque à esquerda (no painel ou em cada bloco), fonte.
 - **Cabeçalho:** título fixo, marcador, maiúsculas, tamanho, cor e etiqueta (ex.: `prévia`).
-- **Blocos:** estilo cartões ou lista com divisórias, fundo, arredondamento, margem, alinhamento, nome do bloco.
+- **Blocos:** estilo cartões ou lista com divisórias, fundo, arredondamento, margem, alinhamento, tamanho, cor e negrito do nome dos blocos (cada bloco pode ter o seu tamanho em **Blocos — por campo**).
 - **Valor:** tamanho, diminuir para caber, cor, negrito, unidades, casas decimais, texto quando vazio.
 - **Detalhes:** mostrar, tamanho, cor, separador, nome antes do número.
 - **Comparações:** pílula ou texto, número entre parênteses (% e absoluto juntos), prefixo, formato do mês de referência, casas decimais da variação e dos pontos, cores de bom / ruim / neutro, valor comparado.

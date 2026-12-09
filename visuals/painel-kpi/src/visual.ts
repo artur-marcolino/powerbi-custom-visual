@@ -309,6 +309,7 @@ export class Visual implements IVisual {
         const cards: formattingSettings.CompositeCard[] = [];
         const blockGroups = blocks.map((source, i) => {
             const span = source.objects?.["blockItem"]?.["span"];
+            const labelSize = source.objects?.["blockItem"]?.["labelSize"];
             return new formattingSettings.Group({
                 name: `blockItem${i}`,
                 displayName: source.displayName,
@@ -316,6 +317,10 @@ export class Visual implements IVisual {
                     new formattingSettings.TextInput({
                         name: "label", displayName: this.strings("Field_Label"), placeholder: source.displayName,
                         value: str(source, "blockItem", "label", ""), selector: selectorOf(source)
+                    }),
+                    new formattingSettings.NumUpDown({
+                        name: "labelSize", displayName: this.strings("Field_LabelSize"),
+                        value: typeof labelSize === "number" ? labelSize : 0, selector: selectorOf(source)
                     }),
                     new formattingSettings.ItemDropdown({
                         name: "polarity", displayName: this.strings("Field_Polarity"), items: POLARITY_ITEMS,

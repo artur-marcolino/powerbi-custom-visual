@@ -129,6 +129,8 @@ export interface KpiBlock {
     polarity: Polarity;
     display: "number" | "sparkline" | "gauge";
     span: number;
+    /** Tamanho do nome só deste bloco (px), ou null = o do card Blocos. */
+    labelSize: number | null;
     details: KpiDetail[];
     comparisons: KpiComparison[];
     /** Pontos do minigráfico (só com Eixo e bloco de minigráfico). */
@@ -165,6 +167,12 @@ function option(source: DataViewMetadataColumn, objectName: string, property: st
 function stringOption(source: DataViewMetadataColumn, objectName: string, property: string, fallback: string): string {
     const v = option(source, objectName, property);
     return typeof v === "string" && v !== "" ? v : fallback;
+}
+
+/** Tamanho do nome escolhido para um bloco (6 a 40 px), ou null = 0 ou vazio, vale o do card Blocos. */
+export function blockLabelSize(source: DataViewMetadataColumn): number | null {
+    const v = option(source, BLOCK_OPTIONS, "labelSize");
+    return typeof v === "number" && isFinite(v) && v > 0 ? Math.max(6, Math.min(40, Math.round(v))) : null;
 }
 
 /** Bloco escolhido no painel (1 a 12), ou null = automático. */
@@ -389,6 +397,7 @@ export function buildKpiModel(categorical: DataViewCategorical | undefined, sett
         const polarity = polarityOf(source, "higher");
         const spanOption = option(source, BLOCK_OPTIONS, "span");
         const span = typeof spanOption === "number" && isFinite(spanOption) ? Math.max(1, Math.min(4, Math.round(spanOption))) : 1;
+        const labelSize = blockLabelSize(source);
         const percentMeasure = isPercentFormat(source.format);
         const basis = value === null ? undefined : Math.abs(value);
         const valueText = isText ? textAt(raw, current) : (value === null ? "" : deps.valueFormat(source, basis)(value));
@@ -480,6 +489,7 @@ export function buildKpiModel(categorical: DataViewCategorical | undefined, sett
             polarity,
             display,
             span,
+            labelSize,
             details,
             comparisons,
             spark,

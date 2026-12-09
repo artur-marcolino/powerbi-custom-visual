@@ -112,7 +112,7 @@ class BlocksCard extends FormattingSettingsCard {
     dividerColor = pcolor("dividerColor", "Cor da divisória", "border");
     padding = num("padding", "Margem interna do bloco (px)", 12);
     align = dropdown("align", "Alinhamento", ALIGN_ITEMS, 0);
-    labelSize = num("labelSize", "Tamanho do nome do bloco", 12);
+    labelSize = num("labelSize", "Tamanho do nome dos blocos", 12);
     labelColor = pcolor("labelColor", "Cor do nome do bloco", "muted");
     labelBold = toggle("labelBold", "Nome em negrito", false);
 

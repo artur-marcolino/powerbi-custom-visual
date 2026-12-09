@@ -225,7 +225,7 @@ export class KpiRenderer {
         }
 
         const label = el("div", "kp-label", block.name);
-        label.style.fontSize = b.labelSize + "px";
+        label.style.fontSize = (block.labelSize ?? b.labelSize) + "px";
         label.style.color = hc.on ? hc.foreground : b.labelColor;
         label.style.fontWeight = b.labelBold ? "600" : "400";
         label.title = block.name;
