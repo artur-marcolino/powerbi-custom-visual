@@ -59,7 +59,19 @@ export interface KpiConfig {
     details: { show: boolean; fontSize: number; color: string; separator: string; showName: boolean };
     comparisons: { show: boolean; pill: boolean; fontSize: number; good: string; bad: string; neutral: string; showBase: boolean };
     spark: { type: "area" | "line" | "columns"; color: string; currentColor: string; height: number; lineWidth: number; minMax: boolean };
-    gauge: { colors: string[]; showBadge: boolean; showScale: boolean; height: number; minText: string; maxText: string; stopTexts: string[] };
+    gauge: {
+        colors: string[];
+        showBadge: boolean;
+        badgeSize: number;
+        showScale: boolean;
+        scaleSize: number;
+        scaleColor: string;
+        markerColor: string;
+        height: number;
+        minText: string;
+        maxText: string;
+        scaleText: (value: number) => string;
+    };
     footer: { text: string; url: string; fontSize: number; color: string };
     hc: ContrastColors;
 }
@@ -261,13 +273,13 @@ export class KpiRenderer {
             const zoneColor = cfg.gauge.colors[block.gauge.zone % cfg.gauge.colors.length];
             const bg = tint(zoneColor, 0.85);
             badge = el("span", "kp-badge", block.gauge.zoneLabel);
-            badge.style.fontSize = Math.max(10, cfg.comparisons.fontSize) + "px";
+            badge.style.fontSize = cfg.gauge.badgeSize + "px";
             badge.style.background = hc.on ? hc.background : bg;
             badge.style.color = hc.on ? hc.foreground : ensureContrast(zoneColor, bg);
             if (hc.on) {
                 badge.style.border = `1px solid ${hc.foreground}`;
             }
-            badgeWidth = textWidth(block.gauge.zoneLabel, Math.max(10, cfg.comparisons.fontSize), cfg.font, true) + 26;
+            badgeWidth = textWidth(block.gauge.zoneLabel, cfg.gauge.badgeSize, cfg.font, true) + 26;
         }
         let size = Math.max(8, v.fontSize);
         if (v.autoFit) {
@@ -380,22 +392,22 @@ export class KpiRenderer {
         if (g.zone >= 0) {
             const marker = el("div", "kp-gauge-marker");
             marker.style.left = g.position * 100 + "%";
-            marker.style.background = hc.on ? hc.foreground : cfg.value.color;
+            marker.style.background = hc.on ? hc.foreground : gc.markerColor;
             marker.style.boxShadow = `0 0 0 2px ${hc.on ? hc.background : (cfg.blocks.tiles ? cfg.blocks.background : cfg.panel.background)}`;
             track.appendChild(marker);
         }
         wrap.appendChild(track);
         if (gc.showScale) {
             const scale = el("div", "kp-gauge-scale");
-            scale.style.color = hc.on ? hc.foreground : cfg.details.color;
-            scale.style.fontSize = Math.max(9, cfg.details.fontSize - 1) + "px";
+            scale.style.color = hc.on ? hc.foreground : gc.scaleColor;
+            scale.style.fontSize = gc.scaleSize + "px";
             const tick = (pos: number, label: string, align: "start" | "mid" | "end"): void => {
                 const t = el("span", "kp-gauge-tick kp-" + align, label);
                 t.style.left = pos * 100 + "%";
                 scale.appendChild(t);
             };
             tick(0, gc.minText, "start");
-            g.zones.slice(1).forEach((zone, i) => tick(zone.from, gc.stopTexts[i] ?? "", "mid"));
+            g.zones.slice(1).forEach(zone => tick(zone.from, gc.scaleText(zone.start), "mid"));
             tick(1, gc.maxText, "end");
             wrap.appendChild(scale);
         }

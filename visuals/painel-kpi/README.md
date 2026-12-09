@@ -12,9 +12,13 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 |---|---|---|
 | ![NPS](docs/3-nps-medidor.png) | ![Lista vertical](docs/4-lista-vertical.png) | ![Cockpit](docs/5-paleta-cockpit.png) |
 
+| Medidor personalizado: nota de 0 a 10, três faixas com nomes, cores e inícios próprios |
+|---|
+| ![Medidor personalizado](docs/6-medidor-personalizado.png) |
+
 ## Como usar
 
-1. Baixe [`dist/painelKpi.1.0.6.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/painelKpi.1.0.7.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste as medidas. Só **Valor** é obrigatório.
 
 | Campo | Tipo | Comportamento |
@@ -61,7 +65,20 @@ Detalhes e comparações vão para os blocos **pela ordem**, enchendo cada bloco
 
 ### Medidor de faixas
 
-Para índices com faixas (NPS, satisfação, aderência). No card **Medidor de faixas**: escala (padrão −100 a 100), limites (`0;50;75`), nomes (`Crítica;Aperfeiçoamento;Qualidade;Excelência`) e a cor de cada faixa. Cada faixa aparece com a sua cor, cheia até o valor e clara depois dele; o nome da faixa atual fica ao lado do número.
+Para índices com faixas (NPS, satisfação, aderência). Cada faixa aparece com a sua cor, cheia até o valor e clara depois dele. O nome da faixa atual fica ao lado do número. Tudo se ajusta no card **Medidor de faixas**:
+
+| Grupo | Opções |
+|---|---|
+| **Escala e barra** | Mínimo e máximo da escala (padrão −100 a 100), **quantidade de faixas** (1 a 6), espessura da barra, cor do marcador. |
+| **Números da escala** | Mostrar, **tamanho** e cor dos números embaixo da barra (mínimo, começo de cada faixa, máximo). As casas decimais seguem os valores (ex.: 8,5). |
+| **Nome da faixa** | Mostrar ao lado do número e tamanho. |
+| **Faixa 1, Faixa 2…** | **Nome**, **cor** e, da 2ª em diante, o valor em que a faixa **começa**. A 1ª começa no mínimo e a última vai até o máximo. O título do grupo mostra o intervalo (ex.: "Faixa 2 · Aperfeiçoamento (0 a 50)"). |
+
+- O padrão é o do NPS: Crítica, Aperfeiçoamento (começa em 0), Qualidade (50) e Excelência (75).
+- O valor que cai no começo de uma faixa conta nela. Exemplo: NPS 50 é Qualidade.
+- Ao aumentar a quantidade, as faixas novas dividem o espaço entre a última e o máximo e ganham um nome provisório ("Faixa 5").
+- Valores fora de ordem ou fora da escala são ajustados para ficar em ordem e dentro da escala.
+- Relatórios feitos com a versão anterior (limites `0;50;75` numa lista) abrem com as mesmas faixas.
 
 Para um cartão de NPS completo, calculado pela coluna de nota (composição, distribuição das notas, tendência com margem de erro), use o [Painel de NPS](../nps/).
 
@@ -105,7 +122,7 @@ Cada cor do painel segue a paleta até ser trocada; a cor trocada fica fixa mesm
 - **Detalhes:** mostrar, tamanho, cor, separador, nome antes do número.
 - **Comparações:** pílula ou texto, número entre parênteses (% e absoluto juntos), prefixo, formato do mês de referência, casas decimais da variação e dos pontos, cores de bom / ruim / neutro, valor comparado.
 - **Minigráfico:** área, linha ou colunas, cores, altura mínima, espessura, mínimo e máximo, número do bloco com eixo (último ponto, soma, média).
-- **Medidor de faixas:** escala, limites, nomes, cores das faixas, nome da faixa, escala, espessura.
+- **Medidor de faixas:** escala, quantidade de faixas, nome, cor e começo de cada faixa, tamanho e cor dos números da escala, tamanho do nome da faixa, espessura da barra e cor do marcador.
 - **Rodapé:** texto e link (ex.: `↗ Detalhes: NPS – acompanhamento de respostas`).
 
 ## Desenvolvimento

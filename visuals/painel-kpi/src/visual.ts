@@ -11,13 +11,16 @@ import { fixedText, numberText, percentText } from "../../common/src/numbers";
 import { PADRAO, PresetColors, presetColors } from "../../common/src/presets";
 import { SelectionHelper } from "../../common/src/selection";
 import { TooltipHelper } from "../../common/src/tooltip";
-import { allByRole, parseNumberList } from "../../common/src/values";
+import { allByRole } from "../../common/src/values";
 import { KpiConfig, KpiRenderer } from "./render";
 import {
     BLOCK_NUMBER_VALUES, CALC_ITEMS, COMP_POLARITY_ITEMS, COMP_SECOND_ITEMS, DISPLAY_ITEMS, POLARITY_ITEMS, VisualFormattingSettingsModel,
     applyPreset, enumValue
 } from "./settings";
-import { Aggregation, KpiDeps, KpiResult, KpiSettings, MAX_BLOCKS, MAX_POINTS, SecondCalc, blockName, buildKpiModel, defaultComparisonLabel, monthFormat } from "./viewModel";
+import {
+    Aggregation, GaugeSetup, KpiDeps, KpiResult, KpiSettings, MAX_BLOCKS, MAX_POINTS, SecondCalc, blockName, buildKpiModel, defaultComparisonLabel,
+    gaugeSetup, monthFormat, scaleDecimals
+} from "./viewModel";
 
 import VisualConstructorOptions = powerbi.extensibility.visual.VisualConstructorOptions;
 import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
@@ -39,6 +42,7 @@ export class Visual implements IVisual {
     private result: KpiResult | undefined;
     private lastDataView: DataView | undefined;
     private preset: PresetColors = PADRAO;
+    private gauge: GaugeSetup = gaugeSetup(undefined, -100, 100);
     private locale = "pt-BR";
 
     constructor(options: VisualConstructorOptions) {
@@ -63,6 +67,7 @@ export class Visual implements IVisual {
                 this.formattingSettings = this.formattingSettingsService.populateFormattingSettingsModel(VisualFormattingSettingsModel, dataView);
                 this.preset = this.resolvePreset();
                 applyPreset(this.formattingSettings, dataView?.metadata?.objects, this.preset);
+                this.gauge = this.syncGauge(dataView);
                 this.locale = this.host.locale || "pt-BR";
                 this.result = buildKpiModel(dataView?.categorical, this.modelSettings(), this.deps());
                 this.lastDataView = dataView;
@@ -86,6 +91,38 @@ export class Visual implements IVisual {
         }
     }
 
+    /** Faixas do medidor (com as de relatórios antigos) e os valores que o painel mostra em cada faixa. */
+    private syncGauge(dataView: DataView | undefined): GaugeSetup {
+        const s = this.formattingSettings;
+        const g = s.gaugeCard;
+        const saved = dataView?.metadata?.objects?.["gauge"];
+        const setup = gaugeSetup(saved, g.min.value, g.max.value);
+        // Enquanto não forem mexidas, seguem o que o medidor usava antes: a escala como os Detalhes, o nome da faixa
+        // como as Comparações e o marcador na cor do Valor.
+        if (saved?.["scaleSize"] === undefined) {
+            g.scaleSize.value = Math.max(9, s.detailsCard.fontSize.value - 1);
+        }
+        if (saved?.["scaleColor"] === undefined) {
+            g.scaleColor.value = { value: s.detailsCard.color.value.value };
+        }
+        if (saved?.["badgeSize"] === undefined) {
+            g.badgeSize.value = Math.max(10, s.comparisonsCard.fontSize.value);
+        }
+        if (saved?.["markerColor"] === undefined) {
+            g.markerColor.value = { value: s.valueCard.color.value.value };
+        }
+        g.count.value = setup.count;
+        setup.names.forEach((name, i) => { g.names[i].value = name; });
+        setup.starts.forEach((start, i) => { g.starts[i + 1].value = start; });
+        return setup;
+    }
+
+    /** Números da escala do medidor, com as casas que os valores pedem. */
+    private scaleText(): (value: number) => string {
+        const g = this.formattingSettings.gaugeCard;
+        return fixedText(this.locale, scaleDecimals([g.min.value, g.max.value, ...this.gauge.starts]));
+    }
+
     /** Paleta escolhida; "tema" usa as cores do tema do relatório nas marcas e o padrão no resto. */
     private resolvePreset(): PresetColors {
         const name = enumValue(this.formattingSettings.panelCard.preset);
@@ -106,8 +143,8 @@ export class Visual implements IVisual {
             comparisonPrefix: s.comparisonsCard.prefix.value ?? "",
             comparisonSecond: enumValue(s.comparisonsCard.second) as SecondCalc,
             headerText: s.headerCard.text.value || "",
-            gaugeThresholds: parseNumberList(s.gaugeCard.thresholds.value),
-            gaugeLabels: (s.gaugeCard.labels.value || "").split(";").map(t => t.trim()),
+            gaugeThresholds: this.gauge.starts,
+            gaugeLabels: this.gauge.names,
             gaugeMin: s.gaugeCard.min.value,
             gaugeMax: s.gaugeCard.max.value
         };
@@ -164,8 +201,7 @@ export class Visual implements IVisual {
         const g = s.gaugeCard;
         const f = s.footerCard;
         const locale = this.locale;
-        const scaleText = fixedText(locale, 0);
-        const thresholds = parseNumberList(g.thresholds.value).sort((x, y) => x - y);
+        const scaleText = this.scaleText();
         const lo = Math.min(g.min.value, g.max.value);
         const hi = Math.max(g.min.value, g.max.value);
         return {
@@ -238,13 +274,17 @@ export class Visual implements IVisual {
                 minMax: sp.showMinMax.value
             },
             gauge: {
-                colors: [g.zone1, g.zone2, g.zone3, g.zone4, g.zone5].map(z => z.value.value),
+                colors: g.colors.slice(0, this.gauge.count).map(z => z.value.value),
                 showBadge: g.showBadge.value,
+                badgeSize: clamp(g.badgeSize.value, 6, 40),
                 showScale: g.showScale.value,
+                scaleSize: clamp(g.scaleSize.value, 6, 40),
+                scaleColor: g.scaleColor.value.value,
+                markerColor: g.markerColor.value.value,
                 height: clamp(g.height.value, 4, 40),
                 minText: scaleText(lo),
                 maxText: scaleText(hi),
-                stopTexts: thresholds.filter(t => t > lo && t < hi).map(t => scaleText(t))
+                scaleText
             },
             footer: {
                 text: f.text.value || "",
@@ -270,6 +310,7 @@ export class Visual implements IVisual {
         s.headerCard.dotColor.visible = s.headerCard.dot.value;
         const hasGauge = !!model?.blocks.some(b => b.display === "gauge");
         s.gaugeCard.visible = hasGauge;
+        this.gaugePane();
         s.sparklineCard.visible = !!model?.hasAxis;
         s.detailsCard.visible = !!model?.blocks.some(b => b.details.length);
         s.comparisonsCard.visible = !!model?.blocks.some(b => b.comparisons.length);
@@ -283,6 +324,23 @@ export class Visual implements IVisual {
         const formattingModel = this.formattingSettingsService.buildFormattingModel(s);
         s.cards = cards;
         return formattingModel;
+    }
+
+    /** Medidor: só as faixas em uso, cada uma com o nome e o intervalo no título (ex.: "Faixa 2 · Aperfeiçoamento (0 a 50)"). */
+    private gaugePane(): void {
+        const g = this.formattingSettings.gaugeCard;
+        const { count, starts, names } = this.gauge;
+        const text = this.scaleText();
+        const lo = Math.min(g.min.value, g.max.value);
+        const hi = Math.max(g.min.value, g.max.value);
+        g.zoneGroups.forEach((group, i) => {
+            group.visible = i < count;
+            const from = i === 0 ? lo : starts[i - 1];
+            const to = i === count - 1 ? hi : starts[i];
+            group.displayName = `Faixa ${i + 1}${names[i] ? " · " + names[i] : ""} (${text(from ?? lo)} a ${text(to ?? hi)})`;
+        });
+        g.scaleSize.visible = g.scaleColor.visible = g.showScale.value;
+        g.badgeSize.visible = g.showBadge.value;
     }
 
     /** Cartões com um grupo por campo: sentido de "melhor" e tipo de cada bloco; bloco e cálculo de cada comparação. */

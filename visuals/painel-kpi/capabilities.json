@@ -682,6 +682,103 @@
                     "type": {
                         "numeric": true
                     }
+                },
+                "zone6": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "count": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "start2": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "start3": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "start4": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "start5": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "start6": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "name1": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "name2": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "name3": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "name4": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "name5": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "name6": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "scaleSize": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "scaleColor": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "badgeSize": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "markerColor": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
                 }
             }
         },

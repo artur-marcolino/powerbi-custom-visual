@@ -188,25 +188,48 @@ class SparklineCard extends FormattingSettingsCard {
     ];
 }
 
-class GaugeCard extends FormattingSettingsCard {
+/** Cores padrão das faixas do medidor (da pior para a melhor). */
+const ZONE_COLORS = ["#D64545", "#E39B2D", "#5DB88E", "#1E8E5E", "#14663F", "#0E4D30"];
+const ZONES = [1, 2, 3, 4, 5, 6];
+
+class GaugeCard extends formattingSettings.CompositeCard {
     min = num("min", "Mínimo da escala", -100);
     max = num("max", "Máximo da escala", 100);
-    thresholds = text("thresholds", "Limites das faixas (separados por ;)", "0;50;75");
-    labels = text("labels", "Nomes das faixas (um a mais que os limites)", "Crítica;Aperfeiçoamento;Qualidade;Excelência");
-    zone1 = color("zone1", "Cor da faixa 1", "#D64545");
-    zone2 = color("zone2", "Cor da faixa 2", "#E39B2D");
-    zone3 = color("zone3", "Cor da faixa 3", "#5DB88E");
-    zone4 = color("zone4", "Cor da faixa 4", "#1E8E5E");
-    zone5 = color("zone5", "Cor da faixa 5", "#14663F");
-    showBadge = toggle("showBadge", "Nome da faixa ao lado do número", true);
-    showScale = toggle("showScale", "Escala (mínimo, limites, máximo)", true);
+    count = num("count", "Quantidade de faixas (1 a 6)", 4);
     height = num("height", "Espessura da barra (px)", 10);
+    markerColor = pcolor("markerColor", "Cor do marcador", "text");
+    showScale = toggle("showScale", "Mostrar (mínimo, início de cada faixa, máximo)", true);
+    scaleSize = num("scaleSize", "Tamanho", 10);
+    scaleColor = pcolor("scaleColor", "Cor", "muted");
+    showBadge = toggle("showBadge", "Mostrar ao lado do número", true);
+    badgeSize = num("badgeSize", "Tamanho", 11);
+    /** Nome, cor e início de cada faixa (a 1ª começa no mínimo). Os valores salvos são lidos em gaugeSetup. */
+    names = ZONES.map(k => text("name" + k, "Nome"));
+    colors = ZONES.map(k => color("zone" + k, "Cor", ZONE_COLORS[k - 1]));
+    starts = ZONES.map(k => num("start" + k, "Começa em", 0, "A faixa vai deste valor até o começo da próxima (a última, até o máximo)."));
+
+    zoneGroups = ZONES.map(k => new formattingSettings.Group({
+        name: "gaugeZone" + k,
+        displayName: "Faixa " + k,
+        slices: k === 1 ? [this.names[0], this.colors[0]] : [this.names[k - 1], this.colors[k - 1], this.starts[k - 1]]
+    }));
 
     name = "gauge";
     displayName = "Medidor de faixas";
-    slices: FormattingSettingsSlice[] = [
-        this.min, this.max, this.thresholds, this.labels, this.zone1, this.zone2, this.zone3, this.zone4, this.zone5,
-        this.showBadge, this.showScale, this.height
+    groups: formattingSettings.Group[] = [
+        new formattingSettings.Group({
+            name: "gaugeScale", displayName: "Escala e barra",
+            slices: [this.min, this.max, this.count, this.height, this.markerColor]
+        }),
+        new formattingSettings.Group({
+            name: "gaugeNumbers", displayName: "Números da escala",
+            slices: [this.showScale, this.scaleSize, this.scaleColor]
+        }),
+        new formattingSettings.Group({
+            name: "gaugeBadge", displayName: "Nome da faixa",
+            slices: [this.showBadge, this.badgeSize]
+        }),
+        ...this.zoneGroups
     ];
 }
 

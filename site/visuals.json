@@ -361,7 +361,7 @@
     "features": [
       "Um bloco por medida (até 12), em grade ou lista, com linha de detalhe",
       "Pílulas de variação (%, diferença, p.p.) com texto dinâmico (ex.: vs out/26)",
-      "Minigráfico com eixo de meses e medidor de faixas (ex.: NPS)",
+      "Minigráfico com eixo de meses e medidor de faixas personalizável (nome, cor e começo de cada faixa)",
       "Paletas Padrão e Cockpit, título dinâmico, teclado e alto contraste"
     ],
     "cover": "1-admissao.png",
@@ -369,7 +369,8 @@
       "2-minigraficos.png",
       "3-nps-medidor.png",
       "4-lista-vertical.png",
-      "5-paleta-cockpit.png"
+      "5-paleta-cockpit.png",
+      "6-medidor-personalizado.png"
     ]
   },
   {

@@ -1,6 +1,9 @@
 import powerbi from "powerbi-visuals-api";
 
-import { KpiDeps, KpiSettings, assignBlocks, buildKpiModel, comparisonLabel, defaultComparisonLabel, gaugeState, monthFormat, secondDelta } from "../src/viewModel";
+import {
+    KpiDeps, KpiSettings, assignBlocks, buildKpiModel, comparisonLabel, defaultComparisonLabel, gaugeSetup, gaugeState, monthFormat, scaleDecimals,
+    secondDelta
+} from "../src/viewModel";
 
 import DataViewCategorical = powerbi.DataViewCategorical;
 import PrimitiveValue = powerbi.PrimitiveValue;
@@ -335,6 +338,59 @@ describe("medidor de faixas", () => {
     it("bloco com medidor", () => {
         const model = build([{ role: "value", name: "NPS", values: [86], objects: { blockItem: { display: "gauge" } } }]);
         expect(model.blocks[0].gauge?.zoneLabel).toBe("Excelência");
+    });
+
+    it("cada faixa sabe onde começa (para o número da escala)", () => {
+        const g = gaugeState(10, -100, 100, [0, 50, 75], ["a", "b", "c", "d"]);
+        expect(g.zones.map(z => z.start)).toEqual([-100, 0, 50, 75]);
+    });
+});
+
+describe("faixas do medidor no painel", () => {
+    it("sem nada salvo: o padrão do NPS", () => {
+        expect(gaugeSetup(undefined, -100, 100)).toEqual({
+            count: 4, starts: [0, 50, 75], names: ["Crítica", "Aperfeiçoamento", "Qualidade", "Excelência"]
+        });
+    });
+
+    it("relatório antigo (lista com ;) continua valendo", () => {
+        expect(gaugeSetup({ thresholds: "60; 80", labels: "Ruim;Bom;Ótimo" }, 0, 100)).toEqual({
+            count: 3, starts: [60, 80], names: ["Ruim", "Bom", "Ótimo"]
+        });
+    });
+
+    it("opção por faixa vale mais que a lista antiga; o resto vem da lista", () => {
+        const g = gaugeSetup({ thresholds: "0;50;75", start3: 40, name1: "Muito ruim" }, -100, 100);
+        expect(g.starts).toEqual([0, 40, 75]);
+        expect(g.names[0]).toBe("Muito ruim");
+        expect(g.names[1]).toBe("Aperfeiçoamento");
+    });
+
+    it("mais faixas: as novas dividem o espaço até o máximo e ganham nome", () => {
+        const g = gaugeSetup({ count: 6 }, -100, 100);
+        expect(g.starts).toEqual([0, 50, 75, 83, 92]);
+        expect(g.names.slice(4)).toEqual(["Faixa 5", "Faixa 6"]);
+    });
+
+    it("menos faixas: só as primeiras", () => {
+        expect(gaugeSetup({ count: 2 }, -100, 100)).toEqual({ count: 2, starts: [0], names: ["Crítica", "Aperfeiçoamento"] });
+        expect(gaugeSetup({ count: 0 }, -100, 100).count).toBe(1);
+        expect(gaugeSetup({ count: 9 }, -100, 100).count).toBe(6);
+    });
+
+    it("valores fora de ordem ou da escala ficam em ordem e dentro da escala", () => {
+        expect(gaugeSetup({ count: 4, start2: 50, start3: 20, start4: 500 }, 0, 100).starts).toEqual([50, 50, 100]);
+        expect(gaugeSetup({ count: 3, start2: -5, start3: 4.5 }, 0, 10).starts).toEqual([0, 4.5]);
+    });
+
+    it("nome apagado fica vazio (sem o nome ao lado do número)", () => {
+        expect(gaugeSetup({ name2: "" }, -100, 100).names[1]).toBe("");
+    });
+
+    it("casas decimais da escala: as que os valores pedem", () => {
+        expect(scaleDecimals([-100, 100, 0, 50, 75])).toBe(0);
+        expect(scaleDecimals([0, 10, 7.5])).toBe(1);
+        expect(scaleDecimals([0, 1, 0.333333])).toBe(2);
     });
 });
 

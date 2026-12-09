@@ -6,7 +6,7 @@
 
 import powerbi from "powerbi-visuals-api";
 
-import { allByRole, byRole, toNumber } from "../../common/src/values";
+import { allByRole, byRole, parseNumberList, toNumber } from "../../common/src/values";
 import {
     DeltaCalc, Direction, Polarity, Tone, computeDelta, directionOf, isPercentFormat, toneOf
 } from "../../common/src/variation";
@@ -103,6 +103,8 @@ export interface GaugeZone {
     /** Índice da faixa na lista de limites (0 = abaixo do primeiro limite). */
     index: number;
     label: string;
+    /** Valor em que a faixa começa (na escala do medidor). */
+    start: number;
 }
 
 export interface GaugeState {
@@ -205,6 +207,76 @@ export function assignBlocks(explicit: Array<number | null>, blockCount: number)
 
 // ------------------------------------------------------------------ medidor de faixas
 
+export const MAX_ZONES = 6;
+/** Padrão das faixas (escala do NPS): onde cada faixa da 2ª em diante começa, e os nomes. */
+export const DEFAULT_GAUGE_STARTS = "0;50;75";
+export const DEFAULT_GAUGE_NAMES = "Crítica;Aperfeiçoamento;Qualidade;Excelência";
+
+export interface GaugeSetup {
+    /** Quantidade de faixas (1 a 6). */
+    count: number;
+    /** Valor em que começa cada faixa da 2ª em diante (a 1ª começa no mínimo), em ordem e dentro da escala. */
+    starts: number[];
+    names: string[];
+}
+
+/**
+ * Faixas do medidor a partir do que está salvo no relatório (objeto "gauge"). Cada faixa tem nome e, da 2ª em diante,
+ * o valor em que começa. Relatórios de antes (lista "0;50;75" e nomes separados por ;) continuam valendo para cada faixa
+ * que não foi mexida. Faixa nova sem valor: divide o espaço entre a anterior e a próxima (ou o máximo).
+ */
+export function gaugeSetup(saved: powerbi.DataViewObject | undefined, min: number, max: number): GaugeSetup {
+    const lo = Math.min(min, max);
+    const hi = Math.max(min, max);
+    const text = (key: string): string | undefined => (typeof saved?.[key] === "string" ? saved[key] as string : undefined);
+    const number = (key: string): number | undefined => {
+        const v = saved?.[key];
+        return typeof v === "number" && isFinite(v) ? v : undefined;
+    };
+    const oldStarts = parseNumberList(text("thresholds") ?? DEFAULT_GAUGE_STARTS).sort((a, b) => a - b);
+    const oldNames = (text("labels") ?? DEFAULT_GAUGE_NAMES).split(";").map(t => t.trim());
+    const savedCount = number("count");
+    const count = Math.max(1, Math.min(MAX_ZONES, Math.round(savedCount ?? oldStarts.length + 1)));
+
+    const given: Array<number | undefined> = [];
+    for (let k = 2; k <= count; k++) {
+        given.push(number("start" + k) ?? oldStarts[k - 2]);
+    }
+    const starts: number[] = [];
+    for (let i = 0; i < given.length; i++) {
+        const previous = i > 0 ? starts[i - 1] : lo;
+        let v = given[i];
+        if (v === undefined) {
+            let j = i;
+            while (j < given.length && given[j] === undefined) {
+                j++;
+            }
+            const next = j < given.length ? Math.max(previous, given[j] as number) : hi;
+            v = previous + (next - previous) / (j - i + 1);
+            if (hi - lo >= 20) {
+                v = Math.round(v);
+            }
+        }
+        starts.push(Math.min(hi, Math.max(previous, v)));
+    }
+    const names: string[] = [];
+    for (let k = 1; k <= count; k++) {
+        names.push((text("name" + k) ?? oldNames[k - 1] ?? `Faixa ${k}`).trim());
+    }
+    return { count, starts, names };
+}
+
+/** Casas decimais para os números da escala: as que os valores pedem (até 2). Ex.: 0 a 10 com 7,5 → 1. */
+export function scaleDecimals(values: number[]): number {
+    let decimals = 0;
+    for (const v of values) {
+        while (decimals < 2 && Math.abs(v * 10 ** decimals - Math.round(v * 10 ** decimals)) > 1e-9) {
+            decimals++;
+        }
+    }
+    return decimals;
+}
+
 /** Faixa e posição do valor no medidor. Os rótulos acompanham os limites (um rótulo a mais que os limites). */
 export function gaugeState(value: number | null, min: number, max: number, thresholds: number[], labels: string[]): GaugeState {
     const lo = Math.min(min, max);
@@ -216,7 +288,7 @@ export function gaugeState(value: number | null, min: number, max: number, thres
     for (let i = 0; i <= sorted.length; i++) {
         const end = i < sorted.length ? Math.min(hi, Math.max(lo, sorted[i])) : hi;
         if (end > previous) {
-            zones.push({ from: (previous - lo) / span, to: (end - lo) / span, index: i, label: labels[i] ?? "" });
+            zones.push({ from: (previous - lo) / span, to: (end - lo) / span, index: i, label: labels[i] ?? "", start: previous });
             previous = end;
         }
     }

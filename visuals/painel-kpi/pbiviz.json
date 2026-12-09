@@ -4,7 +4,7 @@
         "displayName": "Painel de KPIs",
         "guid": "painelKpi",
         "visualClassName": "Visual",
-        "version": "1.0.6.0",
+        "version": "1.0.7.0",
         "description": "Blocos de KPI com valor, detalhes, comparações coloridas pelo sentido de melhor, minigráfico e medidor de faixas (NPS).",
         "supportUrl": "https://github.com/artur-marcolino/powerbi-custom-visual/issues",
         "gitHubUrl": "https://github.com/artur-marcolino/powerbi-custom-visual"
@@ -22,5 +22,5 @@
     "capabilities": "capabilities.json",
     "dependencies": null,
     "stringResources": [],
-    "version": "1.0.6.0"
+    "version": "1.0.7.0"
 }
