@@ -50,6 +50,7 @@ export const LINE_LABEL_ITEMS = enumItems(
 );
 export const LEGEND_POSITION_ITEMS = enumItems(["top", "Em cima"], ["bottom", "Embaixo"]);
 export const LINE_STYLE_ITEMS = enumItems(["solid", "Contínua"], ["dashed", "Tracejada"], ["dotted", "Pontilhada"]);
+export const AVERAGE_PLACE_ITEMS = enumItems(["band", "Faixa própria acima das colunas"], ["same", "Sobre as colunas (mesma escala)"]);
 export const AVERAGE_BASE_ITEMS = enumItems(["columns", "Valores das colunas"], ["comparison", "Comparação"]);
 /** Quantos marcos dá para escrever no painel (além dos que vêm do campo Marcos). */
 export const MAX_MILESTONES = 6;
@@ -220,6 +221,8 @@ class AverageCard extends FormattingSettingsCard {
     window = num("window", "Meses na média", 3, "Quantos períodos entram em cada ponto: 3 = o mês e os 2 anteriores.");
     base = dropdown("base", "Calcular sobre", AVERAGE_BASE_ITEMS, 0);
     partial = toggle("partial", "Média parcial nos primeiros meses", false);
+    placement = dropdown("placement", "Posição", AVERAGE_PLACE_ITEMS, 0);
+    bandHeight = num("bandHeight", "Altura da faixa (px)", 48);
     label = text("label", "Nome na legenda", "", "Média móvel (3 meses)");
     color = new formattingSettings.ColorPicker({ name: "color", displayName: "Cor", value: { value: PADRAO.series[1] } });
     width = num("width", "Espessura (px)", 2);
@@ -229,7 +232,8 @@ class AverageCard extends FormattingSettingsCard {
     name = "average";
     displayName = "Média móvel";
     slices: FormattingSettingsSlice[] = [
-        this.show, this.window, this.base, this.partial, this.label, this.color, this.width, this.style, this.labelLast
+        this.show, this.window, this.base, this.partial, this.placement, this.bandHeight, this.label, this.color, this.width, this.style,
+        this.labelLast
     ];
 }
 

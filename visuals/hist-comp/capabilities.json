@@ -827,6 +827,25 @@
                         "bool": true
                     }
                 },
+                "placement": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "band",
+                                "displayName": "Faixa própria acima das colunas"
+                            },
+                            {
+                                "value": "same",
+                                "displayName": "Sobre as colunas (mesma escala)"
+                            }
+                        ]
+                    }
+                },
+                "bandHeight": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
                 "label": {
                     "type": {
                         "text": true
