@@ -51,6 +51,7 @@ export const LINE_LABEL_ITEMS = enumItems(
 export const LEGEND_POSITION_ITEMS = enumItems(["top", "Em cima"], ["bottom", "Embaixo"]);
 export const LINE_STYLE_ITEMS = enumItems(["solid", "Contínua"], ["dashed", "Tracejada"], ["dotted", "Pontilhada"]);
 export const AVERAGE_PLACE_ITEMS = enumItems(["band", "Faixa própria acima das colunas"], ["same", "Sobre as colunas (mesma escala)"]);
+export const AVERAGE_LABEL_ITEMS = enumItems(["ends", "Primeiro e último"], ["last", "Só o último"], ["none", "Nenhum"]);
 export const AVERAGE_BASE_ITEMS = enumItems(["columns", "Valores das colunas"], ["comparison", "Comparação"]);
 /** Quantos marcos dá para escrever no painel (além dos que vêm do campo Marcos). */
 export const MAX_MILESTONES = 6;
@@ -222,18 +223,18 @@ class AverageCard extends FormattingSettingsCard {
     base = dropdown("base", "Calcular sobre", AVERAGE_BASE_ITEMS, 0);
     partial = toggle("partial", "Média parcial nos primeiros meses", false);
     placement = dropdown("placement", "Posição", AVERAGE_PLACE_ITEMS, 0);
-    bandHeight = num("bandHeight", "Altura da faixa (px)", 48);
+    bandShare = num("bandShare", "Altura da faixa (% do gráfico)", 30, "Quanto da altura do gráfico a faixa da média ocupa (10 a 60). Mais alta, mais visíveis as subidas e descidas.");
     label = text("label", "Nome na legenda", "", "Média móvel (3 meses)");
     color = new formattingSettings.ColorPicker({ name: "color", displayName: "Cor", value: { value: PADRAO.series[1] } });
     width = num("width", "Espessura (px)", 2);
     style = dropdown("style", "Estilo da linha", LINE_STYLE_ITEMS, 0);
-    labelLast = toggle("labelLast", "Rótulo no último ponto", false);
+    labels = dropdown("labels", "Rótulos", AVERAGE_LABEL_ITEMS, 0);
 
     name = "average";
     displayName = "Média móvel";
     slices: FormattingSettingsSlice[] = [
-        this.show, this.window, this.base, this.partial, this.placement, this.bandHeight, this.label, this.color, this.width, this.style,
-        this.labelLast
+        this.show, this.window, this.base, this.partial, this.placement, this.bandShare, this.labels, this.label, this.color, this.width,
+        this.style
     ];
 }
 

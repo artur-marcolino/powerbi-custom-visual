@@ -46,9 +46,13 @@ export interface HcConfig {
     legend: { show: boolean; top: boolean; fontSize: number; color: string; seriesColor: boolean };
     /** Médias móveis (os valores vêm em view.averages); `colors` por chave da legenda. */
     average: {
-        color: string; colors: Record<string, string>; width: number; dash: string; labelLast: boolean;
-        /** band: faixa própria acima das colunas (escala própria); same: sobre as colunas, na escala delas. */
-        placement: "band" | "same"; bandHeight: number;
+        color: string; colors: Record<string, string>; width: number; dash: string;
+        /** Valores escritos na linha: no primeiro e no último ponto, só no último ou nenhum. */
+        labels: "ends" | "last" | "none";
+        /** band: faixa própria logo acima das colunas (escala própria); same: sobre as colunas, na escala delas. */
+        placement: "band" | "same";
+        /** Parte da altura do gráfico ocupada pela faixa (0,1 a 0,6). */
+        bandShare: number;
     };
     milestones: { width: number; dash: string; fontSize: number; bold: boolean; items: Milestone[] };
     hc: ContrastColors;
@@ -506,10 +510,13 @@ export class HcRenderer {
         const showBandName = lineBand && cfg.lines.showName && !legendShown;
         const nameRow = showBandName ? xf + 6 : 0;
         // Faixas acima das colunas: uma por linha e, por último (logo acima das colunas), as das médias.
+        // A das médias ocupa uma parte da altura do gráfico (para as subidas e descidas aparecerem), sem deixar
+        // as colunas com menos de um terço da altura; cada média tem pelo menos 44 px.
         const bandsAll = bandCount + avgBandCount;
-        const bandHeight = bandCount ? Math.max(30, Math.min(cfg.lines.bandHeight, (H * 0.42) / bandsAll)) : 0;
+        const bandHeight = bandCount ? Math.max(30, Math.min(cfg.lines.bandHeight, (H * 0.42) / bandCount)) : 0;
         const bandsBottom = bandCount * bandHeight;
-        const avgBandHeight = avgBand ? Math.max(30, Math.min(cfg.average.bandHeight, (H * 0.42) / bandsAll)) : 0;
+        const avgArea = avgBand ? Math.max(44 * avgBandCount, Math.min(H * cfg.average.bandShare, H * 0.66 - markRoom - bandsBottom)) : 0;
+        const avgBandHeight = avgBand ? avgArea / avgBandCount : 0;
         const clf = Math.max(8, lf - 1);
         const cmpLabelsOn = cfg.comparison.labels && view.comparisons.length > 0;
         // Rótulos da comparação ficam acima do da coluna: reserva uma linha para cada um que se empilha.
@@ -618,8 +625,10 @@ export class HcRenderer {
                 a0 -= pad;
                 b0 += pad;
             }
-            const plotTop = avgTop(k) + avgNameRow + (cfg.average.labelLast ? lf + 6 : 6);
-            const plotBottom = avgTop(k) + avgBandHeight - 6;
+            // Margem de meio rótulo em cima e embaixo: o valor cabe acima ou abaixo do ponto, dentro da faixa.
+            const inset = cfg.average.labels !== "none" ? lf / 2 + 4 : 5;
+            const plotTop = avgTop(k) + avgNameRow + inset;
+            const plotBottom = avgTop(k) + avgBandHeight - inset;
             return v => plotBottom - ((v - a0) / (b0 - a0)) * Math.max(4, plotBottom - plotTop);
         };
         const avgLines = view.averages.map((a, k) => {
@@ -868,29 +877,48 @@ export class HcRenderer {
             center, yLabel, cmpLabelsOn
         });
 
-        // ---- valor do último ponto de cada média: acima dele, sem cobrir os rótulos nem as marcas da comparação
+        // ---- valores da média no primeiro e no último ponto (ou só no último)
         const avgTaken: Box[] = [];
-        for (const line of cfg.average.labelLast ? avgLines : []) {
-            const last = [...line.points].reverse().find(p => p !== null);
-            if (!last) {
+        for (const line of cfg.average.labels === "none" ? [] : avgLines) {
+            const filled = line.points.filter((p): p is NonNullable<typeof p> => p !== null);
+            if (!filled.length) {
                 continue;
             }
-            const t = yLabel(last.v);
-            const half = textWidth(t, lf, cfg.font) / 2 + 2;
-            const x = Math.min(contentWidth - half, Math.max(half, last.x));
-            // Na faixa, cada rótulo fica na sua; sobre as colunas, desvia dos rótulos delas e da comparação.
-            const taken = avgBand ? avgTaken : placedLabels[last.pos] || (placedLabels[last.pos] = []);
-            const blockers = (avgBand ? [] : cmpBoxes(last.pos, x - half, x + half, false)).concat(taken);
-            let box = stackAbove(x - half, x + half, last.y - 6, lf, blockers);
-            if (box.y0 < (avgBand ? avgTop(line.band) + avgNameRow : markRoom)) {
-                box = stackBelow(x - half, x + half, last.y + 6, lf, blockers);
+            const ends = cfg.average.labels === "ends" && filled.length > 1 ? [0, filled.length - 1] : [filled.length - 1];
+            for (const k of ends) {
+                const p = filled[k];
+                // Vizinho na linha: o rótulo vai para o lado oposto ao do traço que chega ou sai do ponto.
+                const next = filled[k === 0 ? 1 : k - 1];
+                const t = yLabel(p.v);
+                const half = textWidth(t, lf, cfg.font) / 2 + 2;
+                const x = Math.min(contentWidth - half, Math.max(half, p.x));
+                let box: Box;
+                if (avgBand) {
+                    const top = avgTop(line.band) + avgNameRow;
+                    const bottom = avgTop(line.band) + avgBandHeight;
+                    const above = { x0: x - half, x1: x + half, y0: p.y - 5 - lf, y1: p.y - 5 };
+                    const below = { x0: x - half, x1: x + half, y0: p.y + 5, y1: p.y + 5 + lf };
+                    const fitsAbove = above.y0 >= top;
+                    const fitsBelow = below.y1 <= bottom;
+                    const preferBelow = next !== undefined && next.y < p.y;
+                    box = (preferBelow ? fitsBelow || !fitsAbove : !fitsAbove && fitsBelow) ? below : above;
+                } else {
+                    // Sobre as colunas: acima do ponto, desviando dos rótulos delas e da comparação.
+                    const taken = placedLabels[p.pos] || (placedLabels[p.pos] = []);
+                    const blockers = cmpBoxes(p.pos, x - half, x + half, false).concat(taken, avgTaken);
+                    box = stackAbove(x - half, x + half, p.y - 6, lf, blockers);
+                    if (box.y0 < markRoom) {
+                        box = stackBelow(x - half, x + half, p.y + 6, lf, blockers);
+                    }
+                    taken.push(box);
+                }
+                avgTaken.push(box);
+                // Sem negrito, para não se confundir com o total da coluna.
+                text(averageLayer, x, box.y0 + lf * BASE, t, {
+                    "text-anchor": "middle", "font-size": lf, fill: ink,
+                    stroke: surface, "stroke-width": 3, "paint-order": "stroke"
+                });
             }
-            taken.push(box);
-            // Sem negrito, para não se confundir com o total da coluna.
-            text(averageLayer, x, box.y0 + lf * BASE, t, {
-                "text-anchor": "middle", "font-size": lf, fill: ink,
-                stroke: surface, "stroke-width": 3, "paint-order": "stroke"
-            });
         }
 
         // ---- linha de base

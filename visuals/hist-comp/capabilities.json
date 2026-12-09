@@ -841,9 +841,27 @@
                         ]
                     }
                 },
-                "bandHeight": {
+                "bandShare": {
                     "type": {
                         "numeric": true
+                    }
+                },
+                "labels": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "ends",
+                                "displayName": "Primeiro e último"
+                            },
+                            {
+                                "value": "last",
+                                "displayName": "Só o último"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "Nenhum"
+                            }
+                        ]
                     }
                 },
                 "label": {
@@ -881,11 +899,6 @@
                                 "displayName": "Pontilhada"
                             }
                         ]
-                    }
-                },
-                "labelLast": {
-                    "type": {
-                        "bool": true
                     }
                 }
             }
