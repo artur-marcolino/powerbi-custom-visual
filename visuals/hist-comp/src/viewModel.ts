@@ -333,14 +333,26 @@ export interface AverageOptions {
     window: number;
     /** Nos primeiros períodos, média com o que houver (senão a linha começa com a janela inteira). */
     partial: boolean;
-    /** Sobre o total das colunas visíveis ou sobre a comparação. */
+    /** Sobre as colunas (a altura de cada uma; lado a lado, uma média por coluna) ou sobre a comparação. */
     base: "columns" | "comparison";
     /** Nome na legenda e na dica. */
     name: string;
 }
 
-/** Chave da média móvel na legenda (esconder e mostrar). */
+/** Chave da média móvel na legenda (esconder e mostrar); lado a lado, `average:<chave da coluna>`. */
 export const AVERAGE_KEY = "average";
+
+/** Uma linha de média móvel. */
+export interface ViewAverage {
+    key: string;
+    name: string;
+    /** Coluna lado a lado de que ela é a média (-1 = a coluna do período ou a comparação). */
+    slot: number;
+    /** Série de origem (formato do número): a coluna, a comparação ou a primeira coluna visível. */
+    series?: Series;
+    /** Por categoria, na ordem original. */
+    values: Array<number | null>;
+}
 
 /**
  * Média móvel: em cada período, a média dos `window` períodos que terminam nele. Período sem valor (mês futuro)
@@ -399,8 +411,8 @@ export interface HcView {
     /** Itens da legenda, na ordem. */
     legend: Array<{ key: string; name: string; kind: SeriesKind; colorIndex: number; hidden: boolean }>;
     sorted: boolean;
-    /** Média móvel por categoria (ordem original), ou null quando desligada, escondida, no acumulado ou ordenada. */
-    average: Array<number | null> | null;
+    /** Médias móveis visíveis (vazio quando desligada, escondida, no acumulado ou com o eixo ordenado). */
+    averages: ViewAverage[];
 }
 
 function sumOrNull(values: Array<number | null>): number | null {
@@ -483,16 +495,29 @@ export function buildView(data: HcData, options: ViewOptions): HcView {
         legend.push({ key: s.key, name: s.name, kind: "line", colorIndex: s.metric, hidden: options.hidden.has(s.key) });
     }
 
-    // Média móvel: dos valores mensais (no acumulado e com o eixo ordenado por valor não faz sentido).
-    let average: Array<number | null> | null = null;
+    // Média móvel dos valores das colunas (no acumulado e com o eixo ordenado por valor não faz sentido):
+    // a altura da coluna de cada período (numa pilha, o total); lado a lado, uma média para cada coluna.
+    const averages: ViewAverage[] = [];
     const avg = options.average;
     if (avg && !options.cumulative && !sorted) {
-        const base = avg.base === "comparison" && comparisons.length
-            ? comparisons[0].values
-            : data.categories.map((_, i) => sumOrNull(totals.map(t => t[i])));
-        legend.push({ key: AVERAGE_KEY, name: avg.name, kind: "average", colorIndex: 0, hidden: options.hidden.has(AVERAGE_KEY) });
-        if (!options.hidden.has(AVERAGE_KEY)) {
-            average = movingAverage(base, avg.window, avg.partial);
+        const add = (key: string, name: string, slot: number, series: Series | undefined, base: Array<number | null>): void => {
+            const hidden = options.hidden.has(key);
+            legend.push({ key, name, kind: "average", colorIndex: Math.max(0, slot), hidden });
+            if (!hidden) {
+                averages.push({ key, name, slot, series, values: movingAverage(base, avg.window, avg.partial) });
+            }
+        };
+        if (avg.base === "comparison" && comparisons.length) {
+            add(AVERAGE_KEY, avg.name, -1, comparisons[0].series, comparisons[0].values);
+        } else if (slots > 1) {
+            for (let slot = 0; slot < slots; slot++) {
+                const c = columns.find(col => col.slot === slot);
+                if (c) {
+                    add(AVERAGE_KEY + ":" + c.series.key, avg.name + " · " + c.series.name, slot, c.series, totals[slot]);
+                }
+            }
+        } else if (columns.length) {
+            add(AVERAGE_KEY, avg.name, -1, columns[0].series, totals[0]);
         }
     }
 
@@ -508,7 +533,7 @@ export function buildView(data: HcData, options: ViewOptions): HcView {
         metric,
         legend,
         sorted,
-        average
+        averages
     };
 }
 

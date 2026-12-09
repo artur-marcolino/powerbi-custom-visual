@@ -50,7 +50,7 @@ export const LINE_LABEL_ITEMS = enumItems(
 );
 export const LEGEND_POSITION_ITEMS = enumItems(["top", "Em cima"], ["bottom", "Embaixo"]);
 export const LINE_STYLE_ITEMS = enumItems(["solid", "Contínua"], ["dashed", "Tracejada"], ["dotted", "Pontilhada"]);
-export const AVERAGE_BASE_ITEMS = enumItems(["columns", "Colunas (total do período)"], ["comparison", "Comparação"]);
+export const AVERAGE_BASE_ITEMS = enumItems(["columns", "Valores das colunas"], ["comparison", "Comparação"]);
 /** Quantos marcos dá para escrever no painel (além dos que vêm do campo Marcos). */
 export const MAX_MILESTONES = 6;
 export const LABEL_POSITION_ITEMS = enumItems(

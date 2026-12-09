@@ -4,7 +4,7 @@ import powerbi from "powerbi-visuals-api";
 import { FormattingSettingsService, formattingSettings } from "powerbi-visuals-utils-formattingmodel";
 import "./../style/visual.less";
 
-import { contrastColors, themeColor } from "../../common/src/colors";
+import { contrastColors, mix, themeColor } from "../../common/src/colors";
 import { labelOf } from "../../common/src/format";
 import { Strings, createStrings } from "../../common/src/i18n";
 import { fixedText, numberText, percentText } from "../../common/src/numbers";
@@ -16,7 +16,8 @@ import { categoryPeriod, findCategory } from "./marks";
 import { HcConfig, HcContext, HcRenderer, Milestone, NumText } from "./render";
 import { VisualFormattingSettingsModel, applyPreset, enumValue } from "./settings";
 import {
-    ColumnMode, HcData, HcView, LegendMember, LegendMode, MAX_CATEGORIES, MAX_MEMBERS, ResetMode, Series, SortMode, buildView, readMatrix
+    AVERAGE_KEY, ColumnMode, HcData, HcView, LegendMember, LegendMode, MAX_CATEGORIES, MAX_MEMBERS, ResetMode, Series, SortMode, buildView,
+    readMatrix
 } from "./viewModel";
 
 import VisualConstructorOptions = powerbi.extensibility.visual.VisualConstructorOptions;
@@ -241,6 +242,22 @@ export class Visual implements IVisual {
                     out.push({ index: i, text: t.trim(), color: general });
                 }
             });
+        }
+        return out;
+    }
+
+    /**
+     * Cores das médias por chave da legenda. Uma média só: a cor do card. Uma por coluna lado a lado: a cor da
+     * coluna, mais escura (para a linha aparecer sobre ela e lembrar de qual coluna é).
+     */
+    private averageColors(data: HcData, view: HcView): Record<string, string> {
+        const out: Record<string, string> = {};
+        const items = view.legend.filter(l => l.kind === "average");
+        for (const item of items) {
+            const column = items.length > 1 ? view.columns.find(c => AVERAGE_KEY + ":" + c.series.key === item.key) : undefined;
+            out[item.key] = column
+                ? mix(this.colorOf(data, view, column.series, "column", column.colorIndex), this.formattingSettings.generalCard.textColor.value.value, 0.4)
+                : this.averageColor(data, view);
         }
         return out;
     }
@@ -509,6 +526,7 @@ export class Visual implements IVisual {
             },
             average: {
                 color: this.averageColor(data, view),
+                colors: this.averageColors(data, view),
                 width: clamp(s.averageCard.width.value, 0.5, 10),
                 dash: enumValue(s.averageCard.style),
                 labelLast: s.averageCard.labelLast.value
@@ -561,6 +579,8 @@ export class Visual implements IVisual {
             slice.visible = avg.show.value;
         }
         avg.base.visible = avg.show.value && !!data?.comparisons.length;
+        // Uma média por coluna lado a lado: cada uma na cor da sua coluna (a cor do card não se aplica).
+        avg.color.visible = avg.show.value && (!view || view.legend.filter(l => l.kind === "average").length <= 1);
         const marks = s.milestonesCard.items;
         const found = data ? this.milestoneIndexes(data) : marks.map(() => 0);
         marks.forEach((m, k) => {

@@ -30,7 +30,7 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 
 ## Como usar
 
-1. Baixe [`dist/histComp.1.3.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/histComp.1.3.1.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste os campos. **Eixo** e **Colunas** (ou **Linhas**) são obrigatórios.
 
 | Campo | Tipo | Comportamento |
@@ -67,13 +67,15 @@ A dica mostra a **variação** contra a comparação (%, ou p.p. quando a medida
 
 ### Média móvel
 
-Card **Média móvel** → **Mostrar**. Uma linha na escala das colunas com a média dos últimos meses em cada período:
+Card **Média móvel** → **Mostrar**. Uma linha na escala das colunas com a média móvel dos valores das colunas: em cada período, a média da coluna naquele mês e nos anteriores.
 
 - **Meses na média:** 3 = o mês e os 2 anteriores (de 2 a 36). Com o eixo por trimestre ou por dia, vale o mesmo número de períodos.
-- **Calcular sobre:** o total das colunas visíveis (padrão: com Legenda, a soma dos itens que estão aparecendo) ou a **Comparação** (ex.: a média do ano anterior).
+- **Calcular sobre:** **Valores das colunas** (padrão) ou a **Comparação** (ex.: a média do ano anterior).
+- Coluna empilhada: a média é da altura da coluna (a soma das partes que estão aparecendo; esconder um item na legenda tira ele da conta).
+- Colunas **lado a lado** (duas medidas ou itens da legenda agrupados): **uma média para cada coluna**, passando pelo centro dela, numa versão mais escura da cor da coluna. Cada uma tem o seu item na legenda e na dica.
 - Nos primeiros meses, a linha só começa quando há meses suficientes; ligue **Média parcial nos primeiros meses** para começar já no primeiro, com os meses que existem. Um mês vazio no meio fica fora da conta (como `AVERAGEX`), e um mês sem valor fica sem ponto.
 - A linha aparece na legenda (clique para esconder) e na dica de cada período; os rótulos das colunas desviam dela. **Rótulo no último ponto** mostra o valor mais recente.
-- **Nome na legenda** (vazio = "Média móvel (3 meses)"), cor (padrão: a próxima cor livre da paleta), espessura e estilo (contínua, tracejada, pontilhada).
+- **Nome na legenda** (vazio = "Média móvel (3 meses)"; lado a lado, seguido do nome da coluna), cor (padrão: a próxima cor livre da paleta; lado a lado, a da coluna), espessura e estilo (contínua, tracejada, pontilhada).
 - No **Acumulado** e com o eixo ordenado por valor a média não aparece (não teria sentido).
 
 ### Marcos

@@ -44,8 +44,8 @@ export interface HcConfig {
     xAxis: { fontSize: number; color: string; groups: boolean };
     yAxis: { show: boolean; grid: boolean; fontSize: number; color: string; gridColor: string };
     legend: { show: boolean; top: boolean; fontSize: number; color: string; seriesColor: boolean };
-    /** Média móvel (os valores vêm em view.average). */
-    average: { color: string; width: number; dash: string; labelLast: boolean };
+    /** Médias móveis (os valores vêm em view.averages); `colors` por chave da legenda. */
+    average: { color: string; colors: Record<string, string>; width: number; dash: string; labelLast: boolean };
     milestones: { width: number; dash: string; fontSize: number; bold: boolean; items: Milestone[] };
     hc: ContrastColors;
 }
@@ -306,9 +306,10 @@ export class HcRenderer {
         wrap.style.color = hc.on ? hc.foreground : cfg.legend.color;
         view.legend.forEach(item => {
             if (item.kind === "average") {
-                wrap.appendChild(this.legendButton(ctx, item, hc.on ? hc.foreground : cfg.average.color, sw => {
+                const avgColor = hc.on ? hc.foreground : cfg.average.colors[item.key] || cfg.average.color;
+                wrap.appendChild(this.legendButton(ctx, item, avgColor, sw => {
                     sw.appendChild(svgEl("line", {
-                        x1: 1, x2: 17, y1: 5, y2: 5, stroke: hc.on ? hc.foreground : cfg.average.color, "stroke-width": 2,
+                        x1: 1, x2: 17, y1: 5, y2: 5, stroke: avgColor, "stroke-width": 2,
                         "stroke-dasharray": dashFor(cfg.average.dash, 1.4), "stroke-linecap": cfg.average.dash === "dotted" ? "round" : "butt"
                     }));
                 }));
@@ -440,10 +441,12 @@ export class HcRenderer {
                     }
                 }
             }
-            const avg = view.average ? view.average[index] : null;
-            if (avg !== null) {
-                hi = Math.max(hi, avg);
-                lo = Math.min(lo, avg);
+            for (const a of view.averages) {
+                const v = a.values[index];
+                if (v !== null) {
+                    hi = Math.max(hi, v);
+                    lo = Math.min(lo, v);
+                }
             }
         }
         if (hi === lo) {
@@ -588,19 +591,25 @@ export class HcRenderer {
             const v = cmp.values[index];
             return v === null ? null : { x: cmpX(pos, k), y: yOf(v), v };
         }));
-        // Média móvel (por posição): os rótulos desviam dela como desviam da linha da comparação.
-        const avgValues = view.average;
-        const avgPoints = view.order.map((index, pos) => {
-            const v = avgValues ? avgValues[index] : null;
-            return v === null ? null : { x: center(pos), y: yOf(v), v };
-        });
+        // Médias móveis (pontos por posição): no centro da coluna de que são a média (lado a lado) ou do período.
+        // Os rótulos desviam delas como desviam da linha da comparação.
+        const avgLines = view.averages.map(a => ({
+            average: a,
+            color: hc.on ? hc.foreground : cfg.average.colors[a.key] || cfg.average.color,
+            points: view.order.map((index, pos) => {
+                const v = a.values[index];
+                return v === null ? null : { x: a.slot >= 0 && a.slot < slots ? subX(pos, a.slot) + subW / 2 : center(pos), y: yOf(v), v, pos };
+            })
+        }));
         const avgPad = (Math.max(1, cfg.average.width) + 3) / 2;
-        /** Marcas da comparação e a linha da média no período `pos` entre x0 e x1. */
+        /** Marcas da comparação e as linhas das médias no período `pos` entre x0 e x1. */
         const markBoxes = (pos: number, x0: number, x1: number, inside: boolean): Box[] => {
             const out = cmpBoxes(pos, x0, x1, inside);
-            const band = avgValues ? polylineBand(avgPoints, pos, x0, x1, avgPad) : null;
-            if (band) {
-                out.push({ x0, x1, y0: band.y0, y1: band.y1 });
+            for (const line of avgLines) {
+                const band = polylineBand(line.points, pos, x0, x1, avgPad);
+                if (band) {
+                    out.push({ x0, x1, y0: band.y0, y1: band.y1 });
+                }
             }
             return out;
         };
@@ -782,14 +791,12 @@ export class HcRenderer {
             });
         });
 
-        // ---- média móvel: linha na escala das colunas, interrompida onde não há valor
-        const avgColor = hc.on ? hc.foreground : cfg.average.color;
-        const avgLast = [...avgPoints].reverse().find(p => p !== null) || null;
-        if (avgValues) {
-            const width = Math.max(0.5, cfg.average.width);
+        // ---- médias móveis: linhas na escala das colunas, interrompidas onde não há valor
+        const avgWidth = Math.max(0.5, cfg.average.width);
+        for (const line of avgLines) {
             let d = "";
             let open = false;
-            avgPoints.forEach(p => {
+            line.points.forEach(p => {
                 if (!p) {
                     open = false;
                     return;
@@ -797,15 +804,17 @@ export class HcRenderer {
                 d += (open ? "L" : "M") + p.x + "," + p.y;
                 open = true;
             });
-            if (d) {
-                averageLayer.appendChild(svgEl("path", { d, fill: "none", stroke: surface, "stroke-width": width + 3, "stroke-linejoin": "round", opacity: 0.85 }));
-                averageLayer.appendChild(svgEl("path", {
-                    d, fill: "none", stroke: avgColor, "stroke-width": width, "stroke-linejoin": "round",
-                    "stroke-linecap": cfg.average.dash === "dotted" ? "round" : "butt", "stroke-dasharray": dashFor(cfg.average.dash, width)
-                }));
+            if (!d) {
+                continue;
             }
-            if (avgLast) {
-                averageLayer.appendChild(svgEl("circle", { cx: avgLast.x, cy: avgLast.y, r: 3.5, fill: avgColor, stroke: surface, "stroke-width": 2 }));
+            averageLayer.appendChild(svgEl("path", { d, fill: "none", stroke: surface, "stroke-width": avgWidth + 3, "stroke-linejoin": "round", opacity: 0.85 }));
+            averageLayer.appendChild(svgEl("path", {
+                d, fill: "none", stroke: line.color, "stroke-width": avgWidth, "stroke-linejoin": "round",
+                "stroke-linecap": cfg.average.dash === "dotted" ? "round" : "butt", "stroke-dasharray": dashFor(cfg.average.dash, avgWidth)
+            }));
+            const last = [...line.points].reverse().find(p => p !== null);
+            if (last) {
+                averageLayer.appendChild(svgEl("circle", { cx: last.x, cy: last.y, r: 3.5, fill: line.color, stroke: surface, "stroke-width": 2 }));
             }
         }
 
@@ -815,17 +824,22 @@ export class HcRenderer {
             center, yLabel, cmpLabelsOn
         });
 
-        // ---- valor do último ponto da média: acima dele, sem cobrir os rótulos nem as marcas da comparação
-        if (avgValues && avgLast && cfg.average.labelLast) {
-            const t = yLabel(avgLast.v);
-            const half = textWidth(t, lf, cfg.font) / 2 + 2;
-            const x = Math.min(contentWidth - half, Math.max(half, avgLast.x));
-            const pos = view.order.length - 1 - [...avgPoints].reverse().indexOf(avgLast);
-            const blockers = cmpBoxes(pos, x - half, x + half, false).concat(placedLabels[pos] || []);
-            let box = stackAbove(x - half, x + half, avgLast.y - 6, lf, blockers);
-            if (box.y0 < markRoom) {
-                box = stackBelow(x - half, x + half, avgLast.y + 6, lf, blockers);
+        // ---- valor do último ponto de cada média: acima dele, sem cobrir os rótulos nem as marcas da comparação
+        for (const line of cfg.average.labelLast ? avgLines : []) {
+            const last = [...line.points].reverse().find(p => p !== null);
+            if (!last) {
+                continue;
             }
+            const t = yLabel(last.v);
+            const half = textWidth(t, lf, cfg.font) / 2 + 2;
+            const x = Math.min(contentWidth - half, Math.max(half, last.x));
+            const taken = placedLabels[last.pos] || (placedLabels[last.pos] = []);
+            const blockers = cmpBoxes(last.pos, x - half, x + half, false).concat(taken);
+            let box = stackAbove(x - half, x + half, last.y - 6, lf, blockers);
+            if (box.y0 < markRoom) {
+                box = stackBelow(x - half, x + half, last.y + 6, lf, blockers);
+            }
+            taken.push(box);
             // Sem negrito, para não se confundir com o total da coluna.
             text(averageLayer, x, box.y0 + lf * BASE, t, {
                 "text-anchor": "middle", "font-size": lf, fill: ink,
@@ -1350,11 +1364,13 @@ export class HcRenderer {
             const v = ln.values[index];
             items.push({ displayName: ln.series.name, value: v === null ? "—" : ctx.exactText(ln.series)(v), color: ctx.colorOf(ln.series, "line", ln.colorIndex), header });
         }
-        const avgItem = view.average ? view.legend.find(l => l.kind === "average") : undefined;
-        const base = view.columns[0]?.series || data.columns[0];
-        if (view.average && avgItem && base) {
-            const v = view.average[index];
-            items.push({ displayName: avgItem.name, value: v === null ? "—" : ctx.exactText(base)(v), color: cfg.average.color, header });
+        for (const a of view.averages) {
+            const v = a.values[index];
+            const source = a.series || view.columns[0]?.series || data.columns[0];
+            items.push({
+                displayName: a.name, value: v === null || !source ? "—" : ctx.exactText(source)(v),
+                color: cfg.average.colors[a.key] || cfg.average.color, header
+            });
         }
         if (!view.sorted) {
             for (const m of cfg.milestones.items) {

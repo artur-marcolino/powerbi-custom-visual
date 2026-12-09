@@ -372,24 +372,47 @@ describe("média móvel", () => {
     ));
     const avg = { window: 2, partial: false, base: "columns" as const, name: "Média móvel (2 meses)" };
 
-    it("sobre o total das colunas visíveis; esconder um item da legenda tira ele da média", () => {
-        expect(buildView(data(), options({ average: avg })).average).toEqual([null, 15, 25, 35]);
-        expect(buildView(data(), options({ average: avg, hidden: new Set(["column:0:A"]) })).average).toEqual([null, 6, 10, 14]);
+    const values = (view: ReturnType<typeof buildView>): Array<Array<number | null>> => view.averages.map(a => a.values);
+
+    it("sobre a altura da coluna (pilha = total visível); esconder um item da legenda tira ele da média", () => {
+        expect(values(buildView(data(), options({ average: avg })))).toEqual([[null, 15, 25, 35]]);
+        expect(values(buildView(data(), options({ average: avg, hidden: new Set(["column:0:A"]) })))).toEqual([[null, 6, 10, 14]]);
+    });
+
+    it("colunas lado a lado: uma média para cada coluna", () => {
+        const view = buildView(data(), options({ average: avg, legendMode: "group" }));
+        expect(values(view)).toEqual([[null, 9, 15, 21], [null, 6, 10, 14]]);
+        expect(view.averages.map(a => [a.key, a.name, a.slot])).toEqual([
+            ["average:column:0:A", "Média móvel (2 meses) · A", 0],
+            ["average:column:0:B", "Média móvel (2 meses) · B", 1]
+        ]);
+    });
+
+    it("duas medidas lado a lado: uma média para cada medida, sem somar as duas", () => {
+        const two = read(fakeMatrix(
+            [[2026, "jan"], [2026, "fev"], [2026, "mar"]],
+            [{ role: "columns", name: "Admissões" }, { role: "columns", name: "Desligamentos" }], undefined,
+            (r, _, m) => [[10, 20, 30], [1, 3, 5]][m][r]
+        ));
+        const view = buildView(two, options({ average: avg, columnMode: "group" }));
+        expect(values(view)).toEqual([[null, 15, 25], [null, 2, 4]]);
+        // Empilhadas, a coluna do período é a soma das duas.
+        expect(values(buildView(two, options({ average: avg, columnMode: "stack" })))).toEqual([[null, 17, 29]]);
     });
 
     it("sobre a comparação", () => {
-        expect(buildView(data(), options({ average: { ...avg, base: "comparison" } })).average).toEqual([null, 6, 10, 14]);
+        expect(values(buildView(data(), options({ average: { ...avg, base: "comparison" } })))).toEqual([[null, 6, 10, 14]]);
     });
 
     it("na legenda; escondida pela legenda, sem linha", () => {
         const view = buildView(data(), options({ average: avg, hidden: new Set([AVERAGE_KEY]) }));
         expect(view.legend.find(l => l.key === AVERAGE_KEY)).toMatchObject({ name: "Média móvel (2 meses)", kind: "average", hidden: true });
-        expect(view.average).toBeNull();
+        expect(view.averages).toEqual([]);
     });
 
     it("some no acumulado e com o eixo ordenado por valor", () => {
-        expect(buildView(data(), options({ average: avg, cumulative: true })).average).toBeNull();
-        expect(buildView(data(), options({ average: avg, sort: "desc" })).average).toBeNull();
+        expect(buildView(data(), options({ average: avg, cumulative: true })).averages).toEqual([]);
+        expect(buildView(data(), options({ average: avg, sort: "desc" })).averages).toEqual([]);
         expect(buildView(data(), options({ average: avg, sort: "desc" })).legend.some(l => l.key === AVERAGE_KEY)).toBe(false);
     });
 });

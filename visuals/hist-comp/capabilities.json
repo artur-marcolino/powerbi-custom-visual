@@ -813,7 +813,7 @@
                         "enumeration": [
                             {
                                 "value": "columns",
-                                "displayName": "Colunas (total do período)"
+                                "displayName": "Valores das colunas"
                             },
                             {
                                 "value": "comparison",
