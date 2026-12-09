@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia · Neve para o HTML Content</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; color: #0F2B45; background: #fff; }
+  header { padding: 20px 24px 8px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  header p { margin: 0; color: #44607a; max-width: 760px; }
+  .ctrl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 10px 24px 4px; }
+  .ctrl label { display: inline-flex; gap: 6px; align-items: center; }
+  .ctrl select, .ctrl input { font: inherit; }
+  .boards { display: grid; gap: 18px; padding: 14px 24px 28px; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+  .board { border-radius: 12px; padding: 14px; position: relative; overflow: hidden; }
+  .board h2 { font-size: 13px; font-weight: 600; margin: 0 0 10px; }
+  .dark { background: #0F2B45; color: #EAF4FB; }
+  .light { background: #F1F8FD; color: #0F2B45; border: 1px solid #DCEBF5; }
+  .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+  .slot { position: relative; border-radius: 8px; }
+  .slot.wide { height: 190px; }
+  .slot.tall { height: 190px; }
+  .slot.banner { grid-column: 1 / -1; height: 90px; }
+  .dark .slot { background: rgba(255,255,255,.06); }
+  .light .slot { background: #FFFFFF; box-shadow: 0 1px 2px rgba(15,43,69,.08); }
+  .slot .tag { position: absolute; left: 10px; top: 8px; font-size: 12px; opacity: .75; }
+  .slot .kpi { position: absolute; left: 10px; bottom: 10px; font-size: 26px; font-weight: 600; }
+  .slot iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+  .slot.bare { background: transparent !important; box-shadow: none !important; outline: 1px dashed rgba(127,160,190,.5); }
+  footer { padding: 0 24px 24px; color: #44607a; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Neve para o HTML Content</h1>
+  <p>Cada quadro tracejado é um HTML Content de um tamanho diferente com a mesma medida. O fundo é transparente: o que aparece atrás é o relatório.</p>
+</header>
+<div class="ctrl">
+  <label>Velocidade <select id="v"><option value="0.5">0.5</option><option value="1" selected>1</option><option value="1.5">1.5</option><option value="2">2</option></select></label>
+  <label>Intensidade <select id="q"><option value="1">1 · leve</option><option value="2" selected>2 · média</option><option value="3">3 · forte</option></select></label>
+  
+</div>
+<div class="boards">
+  <section class="board dark">
+    <h2>Fundo escuro · CorNeve = "#FFFFFF"</h2>
+    <div class="grid">
+      <div class="slot banner bare"><span class="tag">Faixa 100% × 90 px</span><iframe title="Neve" srcdoc="&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;style&gt;html,body{margin:0;background:transparent}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;style&gt;
+.nv{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;z-index:0}
+.nv div{position:absolute}
+.nv .s{top:0;bottom:0;left:-24px;right:-24px}
+@keyframes nvs{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
+@keyframes nv1{to{transform:translateY(163px)}}
+.nv .f1{left:0;right:0;bottom:0;top:-163px;opacity:0.6;background:radial-gradient(circle at 104.7px 31.9px,#FFFFFF 0.8px,transparent 2.2px),radial-gradient(circle at 31.3px 118.4px,#FFFFFF 0.8px,transparent 2.2px),radial-gradient(circle at 144px 48px,#FFFFFF 0.9px,transparent 2.2px),radial-gradient(circle at 40.1px 33px,#FFFFFF 0.8px,transparent 2.1px),radial-gradient(circle at 138.3px 39.5px,#FFFFFF 0.9px,transparent 2.4px),radial-gradient(circle at 103px 41.3px,#FFFFFF 0.9px,transparent 2.3px),radial-gradient(circle at 78.2px 67.6px,#FFFFFF 0.8px,transparent 2.1px),radial-gradient(circle at 120.3px 141.4px,#FFFFFF 0.7px,transparent 2px);background-size:157px 163px;animation:nv1 7409ms linear infinite}
+@keyframes nv2{to{transform:translateY(197px)}}
+.nv .f2{left:0;right:0;bottom:0;top:-197px;opacity:0.6;background:radial-gradient(circle at 24.2px 19.5px,#FFFFFF 0.9px,transparent 2.3px),radial-gradient(circle at 196.2px 96.1px,#FFFFFF 0.8px,transparent 2.1px),radial-gradient(circle at 13.3px 15px,#FFFFFF 0.8px,transparent 2.1px),radial-gradient(circle at 124.6px 131.9px,#FFFFFF 0.8px,transparent 2.1px),radial-gradient(circle at 148.2px 113.9px,#FFFFFF 1px,transparent 2.5px),radial-gradient(circle at 180.1px 79.9px,#FFFFFF 1px,transparent 2.4px),radial-gradient(circle at 116.3px 55.5px,#FFFFFF 0.7px,transparent 2px),radial-gradient(circle at 38.8px 30.3px,#FFFFFF 0.7px,transparent 2px),radial-gradient(circle at 70.5px 183px,#FFFFFF 1px,transparent 2.4px),radial-gradient(circle at 132px 48.5px,#FFFFFF 0.8px,transparent 2.1px);background-size:211px 197px;animation:nv2 7577ms linear infinite}
+@keyframes nv3{to{transform:translateY(251px)}}
+.nv .f3{left:0;right:0;bottom:0;top:-251px;opacity:0.8;background:radial-gradient(circle at 31.3px 231.6px,#FFFFFF 1.3px,transparent 2.9px),radial-gradient(circle at 75.4px 39px,#FFFFFF 1.2px,transparent 2.8px),radial-gradient(circle at 26.2px 95.3px,#FFFFFF 1.3px,transparent 3px),radial-gradient(circle at 209px 219.2px,#FFFFFF 1.3px,transparent 2.9px),radial-gradient(circle at 135.5px 37.5px,#FFFFFF 1.3px,transparent 2.9px),radial-gradient(circle at 35.5px 76.5px,#FFFFFF 1.4px,transparent 3.1px),radial-gradient(circle at 129.1px 139.6px,#FFFFFF 1.3px,transparent 2.9px);background-size:239px 251px;animation:nv3 6275ms linear infinite}
+.nv .s3{animation:nvs 6.5s ease-in-out 0s infinite alternate}
+@keyframes nv4{to{transform:translateY(271px)}}
+.nv .f4{left:0;right:0;bottom:0;top:-271px;opacity:0.8;background:radial-gradient(circle at 127.4px 211.5px,#FFFFFF 1.3px,transparent 3px),radial-gradient(circle at 44.6px 135.3px,#FFFFFF 1.3px,transparent 3px),radial-gradient(circle at 218px 146.8px,#FFFFFF 1.3px,transparent 3px),radial-gradient(circle at 234.8px 117.9px,#FFFFFF 1.3px,transparent 2.9px),radial-gradient(circle at 103.5px 4.8px,#FFFFFF 1.4px,transparent 3.1px),radial-gradient(circle at 246.8px 236.5px,#FFFFFF 1.1px,transparent 2.6px),radial-gradient(circle at 114.3px 252.1px,#FFFFFF 1.2px,transparent 2.8px),radial-gradient(circle at 134.9px 240.9px,#FFFFFF 1.2px,transparent 2.8px);background-size:283px 271px;animation:nv4 5891ms linear infinite}
+.nv .s4{animation:nvs 7.5s ease-in-out -3.8s infinite alternate}
+@keyframes nv5{to{transform:translateY(347px)}}
+.nv .f5{left:0;right:0;bottom:0;top:-347px;opacity:0.95;background:radial-gradient(circle at 105.3px 64.1px,#FFFFFF 1.8px,transparent 3.8px),radial-gradient(circle at 66.1px 111.1px,#FFFFFF 1.6px,transparent 3.5px),radial-gradient(circle at 278.1px 60.5px,#FFFFFF 1.8px,transparent 3.8px),radial-gradient(circle at 209.3px 87.7px,#FFFFFF 1.8px,transparent 3.8px),radial-gradient(circle at 202.6px 172.6px,#FFFFFF 1.8px,transparent 3.8px);background-size:331px 347px;animation:nv5 5103ms linear infinite}
+.nv .s5{animation:nvs 5.5s ease-in-out -1.6s infinite alternate}
+@keyframes nv6{to{transform:translateY(401px)}}
+.nv .f6{left:0;right:0;bottom:0;top:-401px;opacity:0.95;background:radial-gradient(circle at 282.8px 26.5px,#FFFFFF 2.2px,transparent 4.5px),radial-gradient(circle at 67.4px 127.7px,#FFFFFF 1.8px,transparent 3.7px),radial-gradient(circle at 317.5px 185px,#FFFFFF 2.2px,transparent 4.5px),radial-gradient(circle at 100.4px 372.9px,#FFFFFF 1.8px,transparent 3.8px),radial-gradient(circle at 230.1px 14.9px,#FFFFFF 1.7px,transparent 3.7px);background-size:389px 401px;animation:nv6 5141ms linear infinite}
+.nv .s6{animation:nvs 8.5s ease-in-out -6.8s infinite alternate}
+@keyframes nv7{to{transform:translateY(457px)}}
+.nv .f7{left:0;right:0;bottom:0;top:-457px;opacity:0.95;background:radial-gradient(circle at 279.2px 8px,#FFFFFF 1.8px,transparent 3.7px),radial-gradient(circle at 245.8px 342.1px,#FFFFFF 1.9px,transparent 4px),radial-gradient(circle at 309px 144.2px,#FFFFFF 1.8px,transparent 3.9px),radial-gradient(circle at 131.7px 75.2px,#FFFFFF 2.2px,transparent 4.5px);background-size:433px 457px;animation:nv7 6347ms linear infinite}
+.nv .s7{animation:nvs 6.8s ease-in-out -4.1s infinite alternate}
+.nv .q2{display:block}.nv .q3{display:none}
+&lt;/style&gt;
+&lt;div class='nv'&gt;
+&lt;div class='s s1 q1'&gt;&lt;div class='f f1'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s2 q2'&gt;&lt;div class='f f2'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s3 q1'&gt;&lt;div class='f f3'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s4 q3'&gt;&lt;div class='f f4'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s5 q1'&gt;&lt;div class='f f5'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s6 q2'&gt;&lt;div class='f f6'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s7 q3'&gt;&lt;div class='f f7'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></div>
+      <div class="slot wide"><span class="tag">Visual atrás da neve</span><span class="kpi">R$ 1,2 mi</span><iframe title="Neve" srcdoc="&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;style&gt;html,body{margin:0;background:transparent}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;style&gt;
+.nv{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;z-index:0}
+.nv div{position:absolute}
+.nv .s{top:0;bottom:0;left:-24px;right:-24px}
+@keyframes nvs{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
+@keyframes nv1{to{transform:translateY(163px)}}
+.nv .f1{left:0;right:0;bottom:0;top:-163px;opacity:0.6;background:radial-gradient(circle at 104.7px 31.9px,#FFFFFF 0.8px,transparent 2.2px),radial-gradient(circle at 31.3px 118.4px,#FFFFFF 0.8px,transparent 2.2px),radial-gradient(circle at 144px 48px,#FFFFFF 0.9px,transparent 2.2px),radial-gradient(circle at 40.1px 33px,#FFFFFF 0.8px,transparent 2.1px),radial-gradient(circle at 138.3px 39.5px,#FFFFFF 0.9px,transparent 2.4px),radial-gradient(circle at 103px 41.3px,#FFFFFF 0.9px,transparent 2.3px),radial-gradient(circle at 78.2px 67.6px,#FFFFFF 0.8px,transparent 2.1px),radial-gradient(circle at 120.3px 141.4px,#FFFFFF 0.7px,transparent 2px);background-size:157px 163px;animation:nv1 7409ms linear infinite}
+@keyframes nv2{to{transform:translateY(197px)}}
+.nv .f2{left:0;right:0;bottom:0;top:-197px;opacity:0.6;background:radial-gradient(circle at 24.2px 19.5px,#FFFFFF 0.9px,transparent 2.3px),radial-gradient(circle at 196.2px 96.1px,#FFFFFF 0.8px,transparent 2.1px),radial-gradient(circle at 13.3px 15px,#FFFFFF 0.8px,transparent 2.1px),radial-gradient(circle at 124.6px 131.9px,#FFFFFF 0.8px,transparent 2.1px),radial-gradient(circle at 148.2px 113.9px,#FFFFFF 1px,transparent 2.5px),radial-gradient(circle at 180.1px 79.9px,#FFFFFF 1px,transparent 2.4px),radial-gradient(circle at 116.3px 55.5px,#FFFFFF 0.7px,transparent 2px),radial-gradient(circle at 38.8px 30.3px,#FFFFFF 0.7px,transparent 2px),radial-gradient(circle at 70.5px 183px,#FFFFFF 1px,transparent 2.4px),radial-gradient(circle at 132px 48.5px,#FFFFFF 0.8px,transparent 2.1px);background-size:211px 197px;animation:nv2 7577ms linear infinite}
+@keyframes nv3{to{transform:translateY(251px)}}
+.nv .f3{left:0;right:0;bottom:0;top:-251px;opacity:0.8;background:radial-gradient(circle at 31.3px 231.6px,#FFFFFF 1.3px,transparent 2.9px),radial-gradient(circle at 75.4px 39px,#FFFFFF 1.2px,transparent 2.8px),radial-gradient(circle at 26.2px 95.3px,#FFFFFF 1.3px,transparent 3px),radial-gradient(circle at 209px 219.2px,#FFFFFF 1.3px,transparent 2.9px),radial-gradient(circle at 135.5px 37.5px,#FFFFFF 1.3px,transparent 2.9px),radial-gradient(circle at 35.5px 76.5px,#FFFFFF 1.4px,transparent 3.1px),radial-gradient(circle at 129.1px 139.6px,#FFFFFF 1.3px,transparent 2.9px);background-size:239px 251px;animation:nv3 6275ms linear infinite}
+.nv .s3{animation:nvs 6.5s ease-in-out 0s infinite alternate}
+@keyframes nv4{to{transform:translateY(271px)}}
+.nv .f4{left:0;right:0;bottom:0;top:-271px;opacity:0.8;background:radial-gradient(circle at 127.4px 211.5px,#FFFFFF 1.3px,transparent 3px),radial-gradient(circle at 44.6px 135.3px,#FFFFFF 1.3px,transparent 3px),radial-gradient(circle at 218px 146.8px,#FFFFFF 1.3px,transparent 3px),radial-gradient(circle at 234.8px 117.9px,#FFFFFF 1.3px,transparent 2.9px),radial-gradient(circle at 103.5px 4.8px,#FFFFFF 1.4px,transparent 3.1px),radial-gradient(circle at 246.8px 236.5px,#FFFFFF 1.1px,transparent 2.6px),radial-gradient(circle at 114.3px 252.1px,#FFFFFF 1.2px,transparent 2.8px),radial-gradient(circle at 134.9px 240.9px,#FFFFFF 1.2px,transparent 2.8px);background-size:283px 271px;animation:nv4 5891ms linear infinite}
+.nv .s4{animation:nvs 7.5s ease-in-out -3.8s infinite alternate}
+@keyframes nv5{to{transform:translateY(347px)}}
+.nv .f5{left:0;right:0;bottom:0;top:-347px;opacity:0.95;background:radial-gradient(circle at 105.3px 64.1px,#FFFFFF 1.8px,transparent 3.8px),radial-gradient(circle at 66.1px 111.1px,#FFFFFF 1.6px,transparent 3.5px),radial-gradient(circle at 278.1px 60.5px,#FFFFFF 1.8px,transparent 3.8px),radial-gradient(circle at 209.3px 87.7px,#FFFFFF 1.8px,transparent 3.8px),radial-gradient(circle at 202.6px 172.6px,#FFFFFF 1.8px,transparent 3.8px);background-size:331px 347px;animation:nv5 5103ms linear infinite}
+.nv .s5{animation:nvs 5.5s ease-in-out -1.6s infinite alternate}
+@keyframes nv6{to{transform:translateY(401px)}}
+.nv .f6{left:0;right:0;bottom:0;top:-401px;opacity:0.95;background:radial-gradient(circle at 282.8px 26.5px,#FFFFFF 2.2px,transparent 4.5px),radial-gradient(circle at 67.4px 127.7px,#FFFFFF 1.8px,transparent 3.7px),radial-gradient(circle at 317.5px 185px,#FFFFFF 2.2px,transparent 4.5px),radial-gradient(circle at 100.4px 372.9px,#FFFFFF 1.8px,transparent 3.8px),radial-gradient(circle at 230.1px 14.9px,#FFFFFF 1.7px,transparent 3.7px);background-size:389px 401px;animation:nv6 5141ms linear infinite}
+.nv .s6{animation:nvs 8.5s ease-in-out -6.8s infinite alternate}
+@keyframes nv7{to{transform:translateY(457px)}}
+.nv .f7{left:0;right:0;bottom:0;top:-457px;opacity:0.95;background:radial-gradient(circle at 279.2px 8px,#FFFFFF 1.8px,transparent 3.7px),radial-gradient(circle at 245.8px 342.1px,#FFFFFF 1.9px,transparent 4px),radial-gradient(circle at 309px 144.2px,#FFFFFF 1.8px,transparent 3.9px),radial-gradient(circle at 131.7px 75.2px,#FFFFFF 2.2px,transparent 4.5px);background-size:433px 457px;animation:nv7 6347ms linear infinite}
+.nv .s7{animation:nvs 6.8s ease-in-out -4.1s infinite alternate}
+.nv .q2{display:block}.nv .q3{display:none}
+&lt;/style&gt;
+&lt;div class='nv'&gt;
+&lt;div class='s s1 q1'&gt;&lt;div class='f f1'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s2 q2'&gt;&lt;div class='f f2'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s3 q1'&gt;&lt;div class='f f3'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s4 q3'&gt;&lt;div class='f f4'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s5 q1'&gt;&lt;div class='f f5'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s6 q2'&gt;&lt;div class='f f6'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s7 q3'&gt;&lt;div class='f f7'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></div>
+      <div class="slot tall bare"><span class="tag">Quadro estreito</span><iframe title="Neve" srcdoc="&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;style&gt;html,body{margin:0;background:transparent}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;style&gt;
+.nv{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;z-index:0}
+.nv div{position:absolute}
+.nv .s{top:0;bottom:0;left:-24px;right:-24px}
+@keyframes nvs{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
+@keyframes nv1{to{transform:translateY(163px)}}
+.nv .f1{left:0;right:0;bottom:0;top:-163px;opacity:0.6;background:radial-gradient(circle at 104.7px 31.9px,#FFFFFF 0.8px,transparent 2.2px),radial-gradient(circle at 31.3px 118.4px,#FFFFFF 0.8px,transparent 2.2px),radial-gradient(circle at 144px 48px,#FFFFFF 0.9px,transparent 2.2px),radial-gradient(circle at 40.1px 33px,#FFFFFF 0.8px,transparent 2.1px),radial-gradient(circle at 138.3px 39.5px,#FFFFFF 0.9px,transparent 2.4px),radial-gradient(circle at 103px 41.3px,#FFFFFF 0.9px,transparent 2.3px),radial-gradient(circle at 78.2px 67.6px,#FFFFFF 0.8px,transparent 2.1px),radial-gradient(circle at 120.3px 141.4px,#FFFFFF 0.7px,transparent 2px);background-size:157px 163px;animation:nv1 7409ms linear infinite}
+@keyframes nv2{to{transform:translateY(197px)}}
+.nv .f2{left:0;right:0;bottom:0;top:-197px;opacity:0.6;background:radial-gradient(circle at 24.2px 19.5px,#FFFFFF 0.9px,transparent 2.3px),radial-gradient(circle at 196.2px 96.1px,#FFFFFF 0.8px,transparent 2.1px),radial-gradient(circle at 13.3px 15px,#FFFFFF 0.8px,transparent 2.1px),radial-gradient(circle at 124.6px 131.9px,#FFFFFF 0.8px,transparent 2.1px),radial-gradient(circle at 148.2px 113.9px,#FFFFFF 1px,transparent 2.5px),radial-gradient(circle at 180.1px 79.9px,#FFFFFF 1px,transparent 2.4px),radial-gradient(circle at 116.3px 55.5px,#FFFFFF 0.7px,transparent 2px),radial-gradient(circle at 38.8px 30.3px,#FFFFFF 0.7px,transparent 2px),radial-gradient(circle at 70.5px 183px,#FFFFFF 1px,transparent 2.4px),radial-gradient(circle at 132px 48.5px,#FFFFFF 0.8px,transparent 2.1px);background-size:211px 197px;animation:nv2 7577ms linear infinite}
+@keyframes nv3{to{transform:translateY(251px)}}
+.nv .f3{left:0;right:0;bottom:0;top:-251px;opacity:0.8;background:radial-gradient(circle at 31.3px 231.6px,#FFFFFF 1.3px,transparent 2.9px),radial-gradient(circle at 75.4px 39px,#FFFFFF 1.2px,transparent 2.8px),radial-gradient(circle at 26.2px 95.3px,#FFFFFF 1.3px,transparent 3px),radial-gradient(circle at 209px 219.2px,#FFFFFF 1.3px,transparent 2.9px),radial-gradient(circle at 135.5px 37.5px,#FFFFFF 1.3px,transparent 2.9px),radial-gradient(circle at 35.5px 76.5px,#FFFFFF 1.4px,transparent 3.1px),radial-gradient(circle at 129.1px 139.6px,#FFFFFF 1.3px,transparent 2.9px);background-size:239px 251px;animation:nv3 6275ms linear infinite}
+.nv .s3{animation:nvs 6.5s ease-in-out 0s infinite alternate}
+@keyframes nv4{to{transform:translateY(271px)}}
+.nv .f4{left:0;right:0;bottom:0;top:-271px;opacity:0.8;background:radial-gradient(circle at 127.4px 211.5px,#FFFFFF 1.3px,transparent 3px),radial-gradient(circle at 44.6px 135.3px,#FFFFFF 1.3px,transparent 3px),radial-gradient(circle at 218px 146.8px,#FFFFFF 1.3px,transparent 3px),radial-gradient(circle at 234.8px 117.9px,#FFFFFF 1.3px,transparent 2.9px),radial-gradient(circle at 103.5px 4.8px,#FFFFFF 1.4px,transparent 3.1px),radial-gradient(circle at 246.8px 236.5px,#FFFFFF 1.1px,transparent 2.6px),radial-gradient(circle at 114.3px 252.1px,#FFFFFF 1.2px,transparent 2.8px),radial-gradient(circle at 134.9px 240.9px,#FFFFFF 1.2px,transparent 2.8px);background-size:283px 271px;animation:nv4 5891ms linear infinite}
+.nv .s4{animation:nvs 7.5s ease-in-out -3.8s infinite alternate}
+@keyframes nv5{to{transform:translateY(347px)}}
+.nv .f5{left:0;right:0;bottom:0;top:-347px;opacity:0.95;background:radial-gradient(circle at 105.3px 64.1px,#FFFFFF 1.8px,transparent 3.8px),radial-gradient(circle at 66.1px 111.1px,#FFFFFF 1.6px,transparent 3.5px),radial-gradient(circle at 278.1px 60.5px,#FFFFFF 1.8px,transparent 3.8px),radial-gradient(circle at 209.3px 87.7px,#FFFFFF 1.8px,transparent 3.8px),radial-gradient(circle at 202.6px 172.6px,#FFFFFF 1.8px,transparent 3.8px);background-size:331px 347px;animation:nv5 5103ms linear infinite}
+.nv .s5{animation:nvs 5.5s ease-in-out -1.6s infinite alternate}
+@keyframes nv6{to{transform:translateY(401px)}}
+.nv .f6{left:0;right:0;bottom:0;top:-401px;opacity:0.95;background:radial-gradient(circle at 282.8px 26.5px,#FFFFFF 2.2px,transparent 4.5px),radial-gradient(circle at 67.4px 127.7px,#FFFFFF 1.8px,transparent 3.7px),radial-gradient(circle at 317.5px 185px,#FFFFFF 2.2px,transparent 4.5px),radial-gradient(circle at 100.4px 372.9px,#FFFFFF 1.8px,transparent 3.8px),radial-gradient(circle at 230.1px 14.9px,#FFFFFF 1.7px,transparent 3.7px);background-size:389px 401px;animation:nv6 5141ms linear infinite}
+.nv .s6{animation:nvs 8.5s ease-in-out -6.8s infinite alternate}
+@keyframes nv7{to{transform:translateY(457px)}}
+.nv .f7{left:0;right:0;bottom:0;top:-457px;opacity:0.95;background:radial-gradient(circle at 279.2px 8px,#FFFFFF 1.8px,transparent 3.7px),radial-gradient(circle at 245.8px 342.1px,#FFFFFF 1.9px,transparent 4px),radial-gradient(circle at 309px 144.2px,#FFFFFF 1.8px,transparent 3.9px),radial-gradient(circle at 131.7px 75.2px,#FFFFFF 2.2px,transparent 4.5px);background-size:433px 457px;animation:nv7 6347ms linear infinite}
+.nv .s7{animation:nvs 6.8s ease-in-out -4.1s infinite alternate}
+.nv .q2{display:block}.nv .q3{display:none}
+&lt;/style&gt;
+&lt;div class='nv'&gt;
+&lt;div class='s s1 q1'&gt;&lt;div class='f f1'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s2 q2'&gt;&lt;div class='f f2'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s3 q1'&gt;&lt;div class='f f3'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s4 q3'&gt;&lt;div class='f f4'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s5 q1'&gt;&lt;div class='f f5'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s6 q2'&gt;&lt;div class='f f6'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s7 q3'&gt;&lt;div class='f f7'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></div>
+    </div>
+  </section>
+  <section class="board light">
+    <h2>Fundo claro · CorNeve = "#A9C9E0"</h2>
+    <div class="grid">
+      <div class="slot banner bare"><span class="tag">Faixa 100% × 90 px</span><iframe title="Neve" srcdoc="&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;style&gt;html,body{margin:0;background:transparent}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;style&gt;
+.nv{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;z-index:0}
+.nv div{position:absolute}
+.nv .s{top:0;bottom:0;left:-24px;right:-24px}
+@keyframes nvs{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
+@keyframes nv1{to{transform:translateY(163px)}}
+.nv .f1{left:0;right:0;bottom:0;top:-163px;opacity:0.6;background:radial-gradient(circle at 104.7px 31.9px,#A9C9E0 0.8px,transparent 2.2px),radial-gradient(circle at 31.3px 118.4px,#A9C9E0 0.8px,transparent 2.2px),radial-gradient(circle at 144px 48px,#A9C9E0 0.9px,transparent 2.2px),radial-gradient(circle at 40.1px 33px,#A9C9E0 0.8px,transparent 2.1px),radial-gradient(circle at 138.3px 39.5px,#A9C9E0 0.9px,transparent 2.4px),radial-gradient(circle at 103px 41.3px,#A9C9E0 0.9px,transparent 2.3px),radial-gradient(circle at 78.2px 67.6px,#A9C9E0 0.8px,transparent 2.1px),radial-gradient(circle at 120.3px 141.4px,#A9C9E0 0.7px,transparent 2px);background-size:157px 163px;animation:nv1 7409ms linear infinite}
+@keyframes nv2{to{transform:translateY(197px)}}
+.nv .f2{left:0;right:0;bottom:0;top:-197px;opacity:0.6;background:radial-gradient(circle at 24.2px 19.5px,#A9C9E0 0.9px,transparent 2.3px),radial-gradient(circle at 196.2px 96.1px,#A9C9E0 0.8px,transparent 2.1px),radial-gradient(circle at 13.3px 15px,#A9C9E0 0.8px,transparent 2.1px),radial-gradient(circle at 124.6px 131.9px,#A9C9E0 0.8px,transparent 2.1px),radial-gradient(circle at 148.2px 113.9px,#A9C9E0 1px,transparent 2.5px),radial-gradient(circle at 180.1px 79.9px,#A9C9E0 1px,transparent 2.4px),radial-gradient(circle at 116.3px 55.5px,#A9C9E0 0.7px,transparent 2px),radial-gradient(circle at 38.8px 30.3px,#A9C9E0 0.7px,transparent 2px),radial-gradient(circle at 70.5px 183px,#A9C9E0 1px,transparent 2.4px),radial-gradient(circle at 132px 48.5px,#A9C9E0 0.8px,transparent 2.1px);background-size:211px 197px;animation:nv2 7577ms linear infinite}
+@keyframes nv3{to{transform:translateY(251px)}}
+.nv .f3{left:0;right:0;bottom:0;top:-251px;opacity:0.8;background:radial-gradient(circle at 31.3px 231.6px,#A9C9E0 1.3px,transparent 2.9px),radial-gradient(circle at 75.4px 39px,#A9C9E0 1.2px,transparent 2.8px),radial-gradient(circle at 26.2px 95.3px,#A9C9E0 1.3px,transparent 3px),radial-gradient(circle at 209px 219.2px,#A9C9E0 1.3px,transparent 2.9px),radial-gradient(circle at 135.5px 37.5px,#A9C9E0 1.3px,transparent 2.9px),radial-gradient(circle at 35.5px 76.5px,#A9C9E0 1.4px,transparent 3.1px),radial-gradient(circle at 129.1px 139.6px,#A9C9E0 1.3px,transparent 2.9px);background-size:239px 251px;animation:nv3 6275ms linear infinite}
+.nv .s3{animation:nvs 6.5s ease-in-out 0s infinite alternate}
+@keyframes nv4{to{transform:translateY(271px)}}
+.nv .f4{left:0;right:0;bottom:0;top:-271px;opacity:0.8;background:radial-gradient(circle at 127.4px 211.5px,#A9C9E0 1.3px,transparent 3px),radial-gradient(circle at 44.6px 135.3px,#A9C9E0 1.3px,transparent 3px),radial-gradient(circle at 218px 146.8px,#A9C9E0 1.3px,transparent 3px),radial-gradient(circle at 234.8px 117.9px,#A9C9E0 1.3px,transparent 2.9px),radial-gradient(circle at 103.5px 4.8px,#A9C9E0 1.4px,transparent 3.1px),radial-gradient(circle at 246.8px 236.5px,#A9C9E0 1.1px,transparent 2.6px),radial-gradient(circle at 114.3px 252.1px,#A9C9E0 1.2px,transparent 2.8px),radial-gradient(circle at 134.9px 240.9px,#A9C9E0 1.2px,transparent 2.8px);background-size:283px 271px;animation:nv4 5891ms linear infinite}
+.nv .s4{animation:nvs 7.5s ease-in-out -3.8s infinite alternate}
+@keyframes nv5{to{transform:translateY(347px)}}
+.nv .f5{left:0;right:0;bottom:0;top:-347px;opacity:0.95;background:radial-gradient(circle at 105.3px 64.1px,#A9C9E0 1.8px,transparent 3.8px),radial-gradient(circle at 66.1px 111.1px,#A9C9E0 1.6px,transparent 3.5px),radial-gradient(circle at 278.1px 60.5px,#A9C9E0 1.8px,transparent 3.8px),radial-gradient(circle at 209.3px 87.7px,#A9C9E0 1.8px,transparent 3.8px),radial-gradient(circle at 202.6px 172.6px,#A9C9E0 1.8px,transparent 3.8px);background-size:331px 347px;animation:nv5 5103ms linear infinite}
+.nv .s5{animation:nvs 5.5s ease-in-out -1.6s infinite alternate}
+@keyframes nv6{to{transform:translateY(401px)}}
+.nv .f6{left:0;right:0;bottom:0;top:-401px;opacity:0.95;background:radial-gradient(circle at 282.8px 26.5px,#A9C9E0 2.2px,transparent 4.5px),radial-gradient(circle at 67.4px 127.7px,#A9C9E0 1.8px,transparent 3.7px),radial-gradient(circle at 317.5px 185px,#A9C9E0 2.2px,transparent 4.5px),radial-gradient(circle at 100.4px 372.9px,#A9C9E0 1.8px,transparent 3.8px),radial-gradient(circle at 230.1px 14.9px,#A9C9E0 1.7px,transparent 3.7px);background-size:389px 401px;animation:nv6 5141ms linear infinite}
+.nv .s6{animation:nvs 8.5s ease-in-out -6.8s infinite alternate}
+@keyframes nv7{to{transform:translateY(457px)}}
+.nv .f7{left:0;right:0;bottom:0;top:-457px;opacity:0.95;background:radial-gradient(circle at 279.2px 8px,#A9C9E0 1.8px,transparent 3.7px),radial-gradient(circle at 245.8px 342.1px,#A9C9E0 1.9px,transparent 4px),radial-gradient(circle at 309px 144.2px,#A9C9E0 1.8px,transparent 3.9px),radial-gradient(circle at 131.7px 75.2px,#A9C9E0 2.2px,transparent 4.5px);background-size:433px 457px;animation:nv7 6347ms linear infinite}
+.nv .s7{animation:nvs 6.8s ease-in-out -4.1s infinite alternate}
+.nv .q2{display:block}.nv .q3{display:none}
+&lt;/style&gt;
+&lt;div class='nv'&gt;
+&lt;div class='s s1 q1'&gt;&lt;div class='f f1'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s2 q2'&gt;&lt;div class='f f2'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s3 q1'&gt;&lt;div class='f f3'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s4 q3'&gt;&lt;div class='f f4'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s5 q1'&gt;&lt;div class='f f5'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s6 q2'&gt;&lt;div class='f f6'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s7 q3'&gt;&lt;div class='f f7'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></div>
+      <div class="slot wide"><span class="tag">Visual atrás da neve</span><span class="kpi">R$ 1,2 mi</span><iframe title="Neve" srcdoc="&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;style&gt;html,body{margin:0;background:transparent}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;style&gt;
+.nv{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;z-index:0}
+.nv div{position:absolute}
+.nv .s{top:0;bottom:0;left:-24px;right:-24px}
+@keyframes nvs{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
+@keyframes nv1{to{transform:translateY(163px)}}
+.nv .f1{left:0;right:0;bottom:0;top:-163px;opacity:0.6;background:radial-gradient(circle at 104.7px 31.9px,#A9C9E0 0.8px,transparent 2.2px),radial-gradient(circle at 31.3px 118.4px,#A9C9E0 0.8px,transparent 2.2px),radial-gradient(circle at 144px 48px,#A9C9E0 0.9px,transparent 2.2px),radial-gradient(circle at 40.1px 33px,#A9C9E0 0.8px,transparent 2.1px),radial-gradient(circle at 138.3px 39.5px,#A9C9E0 0.9px,transparent 2.4px),radial-gradient(circle at 103px 41.3px,#A9C9E0 0.9px,transparent 2.3px),radial-gradient(circle at 78.2px 67.6px,#A9C9E0 0.8px,transparent 2.1px),radial-gradient(circle at 120.3px 141.4px,#A9C9E0 0.7px,transparent 2px);background-size:157px 163px;animation:nv1 7409ms linear infinite}
+@keyframes nv2{to{transform:translateY(197px)}}
+.nv .f2{left:0;right:0;bottom:0;top:-197px;opacity:0.6;background:radial-gradient(circle at 24.2px 19.5px,#A9C9E0 0.9px,transparent 2.3px),radial-gradient(circle at 196.2px 96.1px,#A9C9E0 0.8px,transparent 2.1px),radial-gradient(circle at 13.3px 15px,#A9C9E0 0.8px,transparent 2.1px),radial-gradient(circle at 124.6px 131.9px,#A9C9E0 0.8px,transparent 2.1px),radial-gradient(circle at 148.2px 113.9px,#A9C9E0 1px,transparent 2.5px),radial-gradient(circle at 180.1px 79.9px,#A9C9E0 1px,transparent 2.4px),radial-gradient(circle at 116.3px 55.5px,#A9C9E0 0.7px,transparent 2px),radial-gradient(circle at 38.8px 30.3px,#A9C9E0 0.7px,transparent 2px),radial-gradient(circle at 70.5px 183px,#A9C9E0 1px,transparent 2.4px),radial-gradient(circle at 132px 48.5px,#A9C9E0 0.8px,transparent 2.1px);background-size:211px 197px;animation:nv2 7577ms linear infinite}
+@keyframes nv3{to{transform:translateY(251px)}}
+.nv .f3{left:0;right:0;bottom:0;top:-251px;opacity:0.8;background:radial-gradient(circle at 31.3px 231.6px,#A9C9E0 1.3px,transparent 2.9px),radial-gradient(circle at 75.4px 39px,#A9C9E0 1.2px,transparent 2.8px),radial-gradient(circle at 26.2px 95.3px,#A9C9E0 1.3px,transparent 3px),radial-gradient(circle at 209px 219.2px,#A9C9E0 1.3px,transparent 2.9px),radial-gradient(circle at 135.5px 37.5px,#A9C9E0 1.3px,transparent 2.9px),radial-gradient(circle at 35.5px 76.5px,#A9C9E0 1.4px,transparent 3.1px),radial-gradient(circle at 129.1px 139.6px,#A9C9E0 1.3px,transparent 2.9px);background-size:239px 251px;animation:nv3 6275ms linear infinite}
+.nv .s3{animation:nvs 6.5s ease-in-out 0s infinite alternate}
+@keyframes nv4{to{transform:translateY(271px)}}
+.nv .f4{left:0;right:0;bottom:0;top:-271px;opacity:0.8;background:radial-gradient(circle at 127.4px 211.5px,#A9C9E0 1.3px,transparent 3px),radial-gradient(circle at 44.6px 135.3px,#A9C9E0 1.3px,transparent 3px),radial-gradient(circle at 218px 146.8px,#A9C9E0 1.3px,transparent 3px),radial-gradient(circle at 234.8px 117.9px,#A9C9E0 1.3px,transparent 2.9px),radial-gradient(circle at 103.5px 4.8px,#A9C9E0 1.4px,transparent 3.1px),radial-gradient(circle at 246.8px 236.5px,#A9C9E0 1.1px,transparent 2.6px),radial-gradient(circle at 114.3px 252.1px,#A9C9E0 1.2px,transparent 2.8px),radial-gradient(circle at 134.9px 240.9px,#A9C9E0 1.2px,transparent 2.8px);background-size:283px 271px;animation:nv4 5891ms linear infinite}
+.nv .s4{animation:nvs 7.5s ease-in-out -3.8s infinite alternate}
+@keyframes nv5{to{transform:translateY(347px)}}
+.nv .f5{left:0;right:0;bottom:0;top:-347px;opacity:0.95;background:radial-gradient(circle at 105.3px 64.1px,#A9C9E0 1.8px,transparent 3.8px),radial-gradient(circle at 66.1px 111.1px,#A9C9E0 1.6px,transparent 3.5px),radial-gradient(circle at 278.1px 60.5px,#A9C9E0 1.8px,transparent 3.8px),radial-gradient(circle at 209.3px 87.7px,#A9C9E0 1.8px,transparent 3.8px),radial-gradient(circle at 202.6px 172.6px,#A9C9E0 1.8px,transparent 3.8px);background-size:331px 347px;animation:nv5 5103ms linear infinite}
+.nv .s5{animation:nvs 5.5s ease-in-out -1.6s infinite alternate}
+@keyframes nv6{to{transform:translateY(401px)}}
+.nv .f6{left:0;right:0;bottom:0;top:-401px;opacity:0.95;background:radial-gradient(circle at 282.8px 26.5px,#A9C9E0 2.2px,transparent 4.5px),radial-gradient(circle at 67.4px 127.7px,#A9C9E0 1.8px,transparent 3.7px),radial-gradient(circle at 317.5px 185px,#A9C9E0 2.2px,transparent 4.5px),radial-gradient(circle at 100.4px 372.9px,#A9C9E0 1.8px,transparent 3.8px),radial-gradient(circle at 230.1px 14.9px,#A9C9E0 1.7px,transparent 3.7px);background-size:389px 401px;animation:nv6 5141ms linear infinite}
+.nv .s6{animation:nvs 8.5s ease-in-out -6.8s infinite alternate}
+@keyframes nv7{to{transform:translateY(457px)}}
+.nv .f7{left:0;right:0;bottom:0;top:-457px;opacity:0.95;background:radial-gradient(circle at 279.2px 8px,#A9C9E0 1.8px,transparent 3.7px),radial-gradient(circle at 245.8px 342.1px,#A9C9E0 1.9px,transparent 4px),radial-gradient(circle at 309px 144.2px,#A9C9E0 1.8px,transparent 3.9px),radial-gradient(circle at 131.7px 75.2px,#A9C9E0 2.2px,transparent 4.5px);background-size:433px 457px;animation:nv7 6347ms linear infinite}
+.nv .s7{animation:nvs 6.8s ease-in-out -4.1s infinite alternate}
+.nv .q2{display:block}.nv .q3{display:none}
+&lt;/style&gt;
+&lt;div class='nv'&gt;
+&lt;div class='s s1 q1'&gt;&lt;div class='f f1'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s2 q2'&gt;&lt;div class='f f2'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s3 q1'&gt;&lt;div class='f f3'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s4 q3'&gt;&lt;div class='f f4'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s5 q1'&gt;&lt;div class='f f5'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s6 q2'&gt;&lt;div class='f f6'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s7 q3'&gt;&lt;div class='f f7'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></div>
+      <div class="slot tall bare"><span class="tag">Quadro estreito</span><iframe title="Neve" srcdoc="&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;style&gt;html,body{margin:0;background:transparent}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;style&gt;
+.nv{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;z-index:0}
+.nv div{position:absolute}
+.nv .s{top:0;bottom:0;left:-24px;right:-24px}
+@keyframes nvs{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
+@keyframes nv1{to{transform:translateY(163px)}}
+.nv .f1{left:0;right:0;bottom:0;top:-163px;opacity:0.6;background:radial-gradient(circle at 104.7px 31.9px,#A9C9E0 0.8px,transparent 2.2px),radial-gradient(circle at 31.3px 118.4px,#A9C9E0 0.8px,transparent 2.2px),radial-gradient(circle at 144px 48px,#A9C9E0 0.9px,transparent 2.2px),radial-gradient(circle at 40.1px 33px,#A9C9E0 0.8px,transparent 2.1px),radial-gradient(circle at 138.3px 39.5px,#A9C9E0 0.9px,transparent 2.4px),radial-gradient(circle at 103px 41.3px,#A9C9E0 0.9px,transparent 2.3px),radial-gradient(circle at 78.2px 67.6px,#A9C9E0 0.8px,transparent 2.1px),radial-gradient(circle at 120.3px 141.4px,#A9C9E0 0.7px,transparent 2px);background-size:157px 163px;animation:nv1 7409ms linear infinite}
+@keyframes nv2{to{transform:translateY(197px)}}
+.nv .f2{left:0;right:0;bottom:0;top:-197px;opacity:0.6;background:radial-gradient(circle at 24.2px 19.5px,#A9C9E0 0.9px,transparent 2.3px),radial-gradient(circle at 196.2px 96.1px,#A9C9E0 0.8px,transparent 2.1px),radial-gradient(circle at 13.3px 15px,#A9C9E0 0.8px,transparent 2.1px),radial-gradient(circle at 124.6px 131.9px,#A9C9E0 0.8px,transparent 2.1px),radial-gradient(circle at 148.2px 113.9px,#A9C9E0 1px,transparent 2.5px),radial-gradient(circle at 180.1px 79.9px,#A9C9E0 1px,transparent 2.4px),radial-gradient(circle at 116.3px 55.5px,#A9C9E0 0.7px,transparent 2px),radial-gradient(circle at 38.8px 30.3px,#A9C9E0 0.7px,transparent 2px),radial-gradient(circle at 70.5px 183px,#A9C9E0 1px,transparent 2.4px),radial-gradient(circle at 132px 48.5px,#A9C9E0 0.8px,transparent 2.1px);background-size:211px 197px;animation:nv2 7577ms linear infinite}
+@keyframes nv3{to{transform:translateY(251px)}}
+.nv .f3{left:0;right:0;bottom:0;top:-251px;opacity:0.8;background:radial-gradient(circle at 31.3px 231.6px,#A9C9E0 1.3px,transparent 2.9px),radial-gradient(circle at 75.4px 39px,#A9C9E0 1.2px,transparent 2.8px),radial-gradient(circle at 26.2px 95.3px,#A9C9E0 1.3px,transparent 3px),radial-gradient(circle at 209px 219.2px,#A9C9E0 1.3px,transparent 2.9px),radial-gradient(circle at 135.5px 37.5px,#A9C9E0 1.3px,transparent 2.9px),radial-gradient(circle at 35.5px 76.5px,#A9C9E0 1.4px,transparent 3.1px),radial-gradient(circle at 129.1px 139.6px,#A9C9E0 1.3px,transparent 2.9px);background-size:239px 251px;animation:nv3 6275ms linear infinite}
+.nv .s3{animation:nvs 6.5s ease-in-out 0s infinite alternate}
+@keyframes nv4{to{transform:translateY(271px)}}
+.nv .f4{left:0;right:0;bottom:0;top:-271px;opacity:0.8;background:radial-gradient(circle at 127.4px 211.5px,#A9C9E0 1.3px,transparent 3px),radial-gradient(circle at 44.6px 135.3px,#A9C9E0 1.3px,transparent 3px),radial-gradient(circle at 218px 146.8px,#A9C9E0 1.3px,transparent 3px),radial-gradient(circle at 234.8px 117.9px,#A9C9E0 1.3px,transparent 2.9px),radial-gradient(circle at 103.5px 4.8px,#A9C9E0 1.4px,transparent 3.1px),radial-gradient(circle at 246.8px 236.5px,#A9C9E0 1.1px,transparent 2.6px),radial-gradient(circle at 114.3px 252.1px,#A9C9E0 1.2px,transparent 2.8px),radial-gradient(circle at 134.9px 240.9px,#A9C9E0 1.2px,transparent 2.8px);background-size:283px 271px;animation:nv4 5891ms linear infinite}
+.nv .s4{animation:nvs 7.5s ease-in-out -3.8s infinite alternate}
+@keyframes nv5{to{transform:translateY(347px)}}
+.nv .f5{left:0;right:0;bottom:0;top:-347px;opacity:0.95;background:radial-gradient(circle at 105.3px 64.1px,#A9C9E0 1.8px,transparent 3.8px),radial-gradient(circle at 66.1px 111.1px,#A9C9E0 1.6px,transparent 3.5px),radial-gradient(circle at 278.1px 60.5px,#A9C9E0 1.8px,transparent 3.8px),radial-gradient(circle at 209.3px 87.7px,#A9C9E0 1.8px,transparent 3.8px),radial-gradient(circle at 202.6px 172.6px,#A9C9E0 1.8px,transparent 3.8px);background-size:331px 347px;animation:nv5 5103ms linear infinite}
+.nv .s5{animation:nvs 5.5s ease-in-out -1.6s infinite alternate}
+@keyframes nv6{to{transform:translateY(401px)}}
+.nv .f6{left:0;right:0;bottom:0;top:-401px;opacity:0.95;background:radial-gradient(circle at 282.8px 26.5px,#A9C9E0 2.2px,transparent 4.5px),radial-gradient(circle at 67.4px 127.7px,#A9C9E0 1.8px,transparent 3.7px),radial-gradient(circle at 317.5px 185px,#A9C9E0 2.2px,transparent 4.5px),radial-gradient(circle at 100.4px 372.9px,#A9C9E0 1.8px,transparent 3.8px),radial-gradient(circle at 230.1px 14.9px,#A9C9E0 1.7px,transparent 3.7px);background-size:389px 401px;animation:nv6 5141ms linear infinite}
+.nv .s6{animation:nvs 8.5s ease-in-out -6.8s infinite alternate}
+@keyframes nv7{to{transform:translateY(457px)}}
+.nv .f7{left:0;right:0;bottom:0;top:-457px;opacity:0.95;background:radial-gradient(circle at 279.2px 8px,#A9C9E0 1.8px,transparent 3.7px),radial-gradient(circle at 245.8px 342.1px,#A9C9E0 1.9px,transparent 4px),radial-gradient(circle at 309px 144.2px,#A9C9E0 1.8px,transparent 3.9px),radial-gradient(circle at 131.7px 75.2px,#A9C9E0 2.2px,transparent 4.5px);background-size:433px 457px;animation:nv7 6347ms linear infinite}
+.nv .s7{animation:nvs 6.8s ease-in-out -4.1s infinite alternate}
+.nv .q2{display:block}.nv .q3{display:none}
+&lt;/style&gt;
+&lt;div class='nv'&gt;
+&lt;div class='s s1 q1'&gt;&lt;div class='f f1'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s2 q2'&gt;&lt;div class='f f2'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s3 q1'&gt;&lt;div class='f f3'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s4 q3'&gt;&lt;div class='f f4'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s5 q1'&gt;&lt;div class='f f5'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s6 q2'&gt;&lt;div class='f f6'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class='s s7 q3'&gt;&lt;div class='f f7'&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></div>
+    </div>
+  </section>
+</div>
+<footer>A prévia usa o mesmo HTML que a medida DAX do guia gera, com as mesmas trocas de cor, velocidade e intensidade.</footer>
+<script>
+const MODELO = "<style>\n.nv{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;z-index:0}\n.nv div{position:absolute}\n.nv .s{top:0;bottom:0;left:-24px;right:-24px}\n@keyframes nvs{from{transform:translateX(-14px)}to{transform:translateX(14px)}}\n@keyframes nv1{to{transform:translateY(163px)}}\n.nv .f1{left:0;right:0;bottom:0;top:-163px;opacity:0.6;background:radial-gradient(circle at 104.7px 31.9px,$NEVE 0.8px,transparent 2.2px),radial-gradient(circle at 31.3px 118.4px,$NEVE 0.8px,transparent 2.2px),radial-gradient(circle at 144px 48px,$NEVE 0.9px,transparent 2.2px),radial-gradient(circle at 40.1px 33px,$NEVE 0.8px,transparent 2.1px),radial-gradient(circle at 138.3px 39.5px,$NEVE 0.9px,transparent 2.4px),radial-gradient(circle at 103px 41.3px,$NEVE 0.9px,transparent 2.3px),radial-gradient(circle at 78.2px 67.6px,$NEVE 0.8px,transparent 2.1px),radial-gradient(circle at 120.3px 141.4px,$NEVE 0.7px,transparent 2px);background-size:157px 163px;animation:nv1 $T1 linear infinite}\n@keyframes nv2{to{transform:translateY(197px)}}\n.nv .f2{left:0;right:0;bottom:0;top:-197px;opacity:0.6;background:radial-gradient(circle at 24.2px 19.5px,$NEVE 0.9px,transparent 2.3px),radial-gradient(circle at 196.2px 96.1px,$NEVE 0.8px,transparent 2.1px),radial-gradient(circle at 13.3px 15px,$NEVE 0.8px,transparent 2.1px),radial-gradient(circle at 124.6px 131.9px,$NEVE 0.8px,transparent 2.1px),radial-gradient(circle at 148.2px 113.9px,$NEVE 1px,transparent 2.5px),radial-gradient(circle at 180.1px 79.9px,$NEVE 1px,transparent 2.4px),radial-gradient(circle at 116.3px 55.5px,$NEVE 0.7px,transparent 2px),radial-gradient(circle at 38.8px 30.3px,$NEVE 0.7px,transparent 2px),radial-gradient(circle at 70.5px 183px,$NEVE 1px,transparent 2.4px),radial-gradient(circle at 132px 48.5px,$NEVE 0.8px,transparent 2.1px);background-size:211px 197px;animation:nv2 $T2 linear infinite}\n@keyframes nv3{to{transform:translateY(251px)}}\n.nv .f3{left:0;right:0;bottom:0;top:-251px;opacity:0.8;background:radial-gradient(circle at 31.3px 231.6px,$NEVE 1.3px,transparent 2.9px),radial-gradient(circle at 75.4px 39px,$NEVE 1.2px,transparent 2.8px),radial-gradient(circle at 26.2px 95.3px,$NEVE 1.3px,transparent 3px),radial-gradient(circle at 209px 219.2px,$NEVE 1.3px,transparent 2.9px),radial-gradient(circle at 135.5px 37.5px,$NEVE 1.3px,transparent 2.9px),radial-gradient(circle at 35.5px 76.5px,$NEVE 1.4px,transparent 3.1px),radial-gradient(circle at 129.1px 139.6px,$NEVE 1.3px,transparent 2.9px);background-size:239px 251px;animation:nv3 $T3 linear infinite}\n.nv .s3{animation:nvs 6.5s ease-in-out 0s infinite alternate}\n@keyframes nv4{to{transform:translateY(271px)}}\n.nv .f4{left:0;right:0;bottom:0;top:-271px;opacity:0.8;background:radial-gradient(circle at 127.4px 211.5px,$NEVE 1.3px,transparent 3px),radial-gradient(circle at 44.6px 135.3px,$NEVE 1.3px,transparent 3px),radial-gradient(circle at 218px 146.8px,$NEVE 1.3px,transparent 3px),radial-gradient(circle at 234.8px 117.9px,$NEVE 1.3px,transparent 2.9px),radial-gradient(circle at 103.5px 4.8px,$NEVE 1.4px,transparent 3.1px),radial-gradient(circle at 246.8px 236.5px,$NEVE 1.1px,transparent 2.6px),radial-gradient(circle at 114.3px 252.1px,$NEVE 1.2px,transparent 2.8px),radial-gradient(circle at 134.9px 240.9px,$NEVE 1.2px,transparent 2.8px);background-size:283px 271px;animation:nv4 $T4 linear infinite}\n.nv .s4{animation:nvs 7.5s ease-in-out -3.8s infinite alternate}\n@keyframes nv5{to{transform:translateY(347px)}}\n.nv .f5{left:0;right:0;bottom:0;top:-347px;opacity:0.95;background:radial-gradient(circle at 105.3px 64.1px,$NEVE 1.8px,transparent 3.8px),radial-gradient(circle at 66.1px 111.1px,$NEVE 1.6px,transparent 3.5px),radial-gradient(circle at 278.1px 60.5px,$NEVE 1.8px,transparent 3.8px),radial-gradient(circle at 209.3px 87.7px,$NEVE 1.8px,transparent 3.8px),radial-gradient(circle at 202.6px 172.6px,$NEVE 1.8px,transparent 3.8px);background-size:331px 347px;animation:nv5 $T5 linear infinite}\n.nv .s5{animation:nvs 5.5s ease-in-out -1.6s infinite alternate}\n@keyframes nv6{to{transform:translateY(401px)}}\n.nv .f6{left:0;right:0;bottom:0;top:-401px;opacity:0.95;background:radial-gradient(circle at 282.8px 26.5px,$NEVE 2.2px,transparent 4.5px),radial-gradient(circle at 67.4px 127.7px,$NEVE 1.8px,transparent 3.7px),radial-gradient(circle at 317.5px 185px,$NEVE 2.2px,transparent 4.5px),radial-gradient(circle at 100.4px 372.9px,$NEVE 1.8px,transparent 3.8px),radial-gradient(circle at 230.1px 14.9px,$NEVE 1.7px,transparent 3.7px);background-size:389px 401px;animation:nv6 $T6 linear infinite}\n.nv .s6{animation:nvs 8.5s ease-in-out -6.8s infinite alternate}\n@keyframes nv7{to{transform:translateY(457px)}}\n.nv .f7{left:0;right:0;bottom:0;top:-457px;opacity:0.95;background:radial-gradient(circle at 279.2px 8px,$NEVE 1.8px,transparent 3.7px),radial-gradient(circle at 245.8px 342.1px,$NEVE 1.9px,transparent 4px),radial-gradient(circle at 309px 144.2px,$NEVE 1.8px,transparent 3.9px),radial-gradient(circle at 131.7px 75.2px,$NEVE 2.2px,transparent 4.5px);background-size:433px 457px;animation:nv7 $T7 linear infinite}\n.nv .s7{animation:nvs 6.8s ease-in-out -4.1s infinite alternate}\n.nv .q2{display:$Q2}.nv .q3{display:$Q3}\n</style>\n<div class='nv'>\n<div class='s s1 q1'><div class='f f1'></div></div>\n<div class='s s2 q2'><div class='f f2'></div></div>\n<div class='s s3 q1'><div class='f f3'></div></div>\n<div class='s s4 q3'><div class='f f4'></div></div>\n<div class='s s5 q1'><div class='f f5'></div></div>\n<div class='s s6 q2'><div class='f f6'></div></div>\n<div class='s s7 q3'><div class='f f7'></div></div>\n</div>";
+const DURS = [7409,7577,6275,5891,5103,5141,6347];
+function html(cor) {
+  const v = Math.max(+document.getElementById("v").value, 0.1);
+  const q = +document.getElementById("q").value;
+
+  let s = MODELO.split("$NEVE").join(cor);
+  DURS.forEach((d, i) => { s = s.split("$T" + (i + 1)).join(Math.trunc(d / v) + "ms"); });
+  s = s.split("$Q2").join(q >= 2 ? "block" : "none").split("$Q3").join(q >= 3 ? "block" : "none");
+  return "<!DOCTYPE html><html><head><style>html,body{margin:0;background:transparent}</style></head><body>" + s + "</body></html>";
+}
+function render() {
+  const docs = { dark: html("#FFFFFF"), light: html("#A9C9E0") };
+  document.querySelectorAll(".slot").forEach((slot) => {
+    const doc = docs[slot.closest(".board").classList.contains("dark") ? "dark" : "light"];
+    let f = slot.querySelector("iframe");
+    if (!f) { f = document.createElement("iframe"); f.title = "Neve"; f.setAttribute("allowtransparency", "true"); slot.appendChild(f); }
+    f.srcdoc = doc;
+  });
+}
+document.querySelectorAll(".ctrl select").forEach((el) => el.addEventListener("change", render));
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+Neve =
+-- Neve caindo para o visual HTML Content (fundo transparente).
+-- Ajuste só as 3 linhas abaixo.
+VAR CorNeve     = "#FFFFFF"               -- fundo escuro: "#FFFFFF" · fundo claro: "#A9C9E0"
+VAR Velocidade  = 1                       -- 0.5 = metade da velocidade · 2 = o dobro
+VAR Intensidade = 2                       -- 1 = leve · 2 = média · 3 = forte
+VAR Modelo = "<style>
+.nv{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;z-index:0}
+.nv div{position:absolute}
+.nv .s{top:0;bottom:0;left:-24px;right:-24px}
+@keyframes nvs{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
+@keyframes nv1{to{transform:translateY(163px)}}
+.nv .f1{left:0;right:0;bottom:0;top:-163px;opacity:0.6;background:radial-gradient(circle at 104.7px 31.9px,$NEVE 0.8px,transparent 2.2px),radial-gradient(circle at 31.3px 118.4px,$NEVE 0.8px,transparent 2.2px),radial-gradient(circle at 144px 48px,$NEVE 0.9px,transparent 2.2px),radial-gradient(circle at 40.1px 33px,$NEVE 0.8px,transparent 2.1px),radial-gradient(circle at 138.3px 39.5px,$NEVE 0.9px,transparent 2.4px),radial-gradient(circle at 103px 41.3px,$NEVE 0.9px,transparent 2.3px),radial-gradient(circle at 78.2px 67.6px,$NEVE 0.8px,transparent 2.1px),radial-gradient(circle at 120.3px 141.4px,$NEVE 0.7px,transparent 2px);background-size:157px 163px;animation:nv1 $T1 linear infinite}
+@keyframes nv2{to{transform:translateY(197px)}}
+.nv .f2{left:0;right:0;bottom:0;top:-197px;opacity:0.6;background:radial-gradient(circle at 24.2px 19.5px,$NEVE 0.9px,transparent 2.3px),radial-gradient(circle at 196.2px 96.1px,$NEVE 0.8px,transparent 2.1px),radial-gradient(circle at 13.3px 15px,$NEVE 0.8px,transparent 2.1px),radial-gradient(circle at 124.6px 131.9px,$NEVE 0.8px,transparent 2.1px),radial-gradient(circle at 148.2px 113.9px,$NEVE 1px,transparent 2.5px),radial-gradient(circle at 180.1px 79.9px,$NEVE 1px,transparent 2.4px),radial-gradient(circle at 116.3px 55.5px,$NEVE 0.7px,transparent 2px),radial-gradient(circle at 38.8px 30.3px,$NEVE 0.7px,transparent 2px),radial-gradient(circle at 70.5px 183px,$NEVE 1px,transparent 2.4px),radial-gradient(circle at 132px 48.5px,$NEVE 0.8px,transparent 2.1px);background-size:211px 197px;animation:nv2 $T2 linear infinite}
+@keyframes nv3{to{transform:translateY(251px)}}
+.nv .f3{left:0;right:0;bottom:0;top:-251px;opacity:0.8;background:radial-gradient(circle at 31.3px 231.6px,$NEVE 1.3px,transparent 2.9px),radial-gradient(circle at 75.4px 39px,$NEVE 1.2px,transparent 2.8px),radial-gradient(circle at 26.2px 95.3px,$NEVE 1.3px,transparent 3px),radial-gradient(circle at 209px 219.2px,$NEVE 1.3px,transparent 2.9px),radial-gradient(circle at 135.5px 37.5px,$NEVE 1.3px,transparent 2.9px),radial-gradient(circle at 35.5px 76.5px,$NEVE 1.4px,transparent 3.1px),radial-gradient(circle at 129.1px 139.6px,$NEVE 1.3px,transparent 2.9px);background-size:239px 251px;animation:nv3 $T3 linear infinite}
+.nv .s3{animation:nvs 6.5s ease-in-out 0s infinite alternate}
+@keyframes nv4{to{transform:translateY(271px)}}
+.nv .f4{left:0;right:0;bottom:0;top:-271px;opacity:0.8;background:radial-gradient(circle at 127.4px 211.5px,$NEVE 1.3px,transparent 3px),radial-gradient(circle at 44.6px 135.3px,$NEVE 1.3px,transparent 3px),radial-gradient(circle at 218px 146.8px,$NEVE 1.3px,transparent 3px),radial-gradient(circle at 234.8px 117.9px,$NEVE 1.3px,transparent 2.9px),radial-gradient(circle at 103.5px 4.8px,$NEVE 1.4px,transparent 3.1px),radial-gradient(circle at 246.8px 236.5px,$NEVE 1.1px,transparent 2.6px),radial-gradient(circle at 114.3px 252.1px,$NEVE 1.2px,transparent 2.8px),radial-gradient(circle at 134.9px 240.9px,$NEVE 1.2px,transparent 2.8px);background-size:283px 271px;animation:nv4 $T4 linear infinite}
+.nv .s4{animation:nvs 7.5s ease-in-out -3.8s infinite alternate}
+@keyframes nv5{to{transform:translateY(347px)}}
+.nv .f5{left:0;right:0;bottom:0;top:-347px;opacity:0.95;background:radial-gradient(circle at 105.3px 64.1px,$NEVE 1.8px,transparent 3.8px),radial-gradient(circle at 66.1px 111.1px,$NEVE 1.6px,transparent 3.5px),radial-gradient(circle at 278.1px 60.5px,$NEVE 1.8px,transparent 3.8px),radial-gradient(circle at 209.3px 87.7px,$NEVE 1.8px,transparent 3.8px),radial-gradient(circle at 202.6px 172.6px,$NEVE 1.8px,transparent 3.8px);background-size:331px 347px;animation:nv5 $T5 linear infinite}
+.nv .s5{animation:nvs 5.5s ease-in-out -1.6s infinite alternate}
+@keyframes nv6{to{transform:translateY(401px)}}
+.nv .f6{left:0;right:0;bottom:0;top:-401px;opacity:0.95;background:radial-gradient(circle at 282.8px 26.5px,$NEVE 2.2px,transparent 4.5px),radial-gradient(circle at 67.4px 127.7px,$NEVE 1.8px,transparent 3.7px),radial-gradient(circle at 317.5px 185px,$NEVE 2.2px,transparent 4.5px),radial-gradient(circle at 100.4px 372.9px,$NEVE 1.8px,transparent 3.8px),radial-gradient(circle at 230.1px 14.9px,$NEVE 1.7px,transparent 3.7px);background-size:389px 401px;animation:nv6 $T6 linear infinite}
+.nv .s6{animation:nvs 8.5s ease-in-out -6.8s infinite alternate}
+@keyframes nv7{to{transform:translateY(457px)}}
+.nv .f7{left:0;right:0;bottom:0;top:-457px;opacity:0.95;background:radial-gradient(circle at 279.2px 8px,$NEVE 1.8px,transparent 3.7px),radial-gradient(circle at 245.8px 342.1px,$NEVE 1.9px,transparent 4px),radial-gradient(circle at 309px 144.2px,$NEVE 1.8px,transparent 3.9px),radial-gradient(circle at 131.7px 75.2px,$NEVE 2.2px,transparent 4.5px);background-size:433px 457px;animation:nv7 $T7 linear infinite}
+.nv .s7{animation:nvs 6.8s ease-in-out -4.1s infinite alternate}
+.nv .q2{display:$Q2}.nv .q3{display:$Q3}
+</style>
+<div class='nv'>
+<div class='s s1 q1'><div class='f f1'></div></div>
+<div class='s s2 q2'><div class='f f2'></div></div>
+<div class='s s3 q1'><div class='f f3'></div></div>
+<div class='s s4 q3'><div class='f f4'></div></div>
+<div class='s s5 q1'><div class='f f5'></div></div>
+<div class='s s6 q2'><div class='f f6'></div></div>
+<div class='s s7 q3'><div class='f f7'></div></div>
+</div>"
+VAR V = IF ( Velocidade > 0, Velocidade, 1 )
+RETURN
+    SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE (
+    SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE (
+        Modelo,
+        "$NEVE", CorNeve ),
+        "$T1", INT ( 7409 / V ) & "ms" ),
+        "$T2", INT ( 7577 / V ) & "ms" ),
+        "$T3", INT ( 6275 / V ) & "ms" ),
+        "$T4", INT ( 5891 / V ) & "ms" ),
+        "$T5", INT ( 5103 / V ) & "ms" ),
+        "$T6", INT ( 5141 / V ) & "ms" ),
+        "$T7", INT ( 6347 / V ) & "ms" ),
+        "$Q2", IF ( Intensidade >= 2, "block", "none" ) ),
+        "$Q3", IF ( Intensidade >= 3, "block", "none" ) )

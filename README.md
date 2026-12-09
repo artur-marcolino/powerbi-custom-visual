@@ -41,6 +41,10 @@ Coleção de **visuais personalizados para Power BI**, feitos em TypeScript + HT
 
 O **Painel de KPIs**, o **Histórico Comparativo** e o **Mapa de Calor** foram feitos juntos para montar todas as páginas de um cockpit de RH (admissão, efetivação, estruturas, desligamentos, certificações, folha, exames, licenças e horas extras) com **três visuais só**, trocando os campos. O **Painel de NPS** completa o conjunto com o cartão de satisfação. O [Guia do Cockpit](guias/cockpit.md) mostra qual visual usar em cada página, o modelo semântico (tabela de período desconectada, `[Data Ref]`, medidas de janela e de comparação) e como os filtros e parâmetros interagem.
 
+## Neve de Natal (HTML Content)
+
+Para decorar relatórios no fim do ano: o [guia da Neve de Natal](guias/neve-natal/) tem uma medida DAX que faz neve cair, com fundo transparente, no visual **HTML Content**, em qualquer tamanho. Dá para mudar a cor, a velocidade e a intensidade.
+
 ## Como importar um visual no Power BI
 
 1. Baixe o arquivo `.pbiviz` na [página de download](https://artur-marcolino.github.io/powerbi-custom-visual/) (ou na pasta `dist/` do visual).
@@ -89,7 +93,7 @@ powerbi-custom-visual/
 │       ├── capabilities.json
 │       ├── pbiviz.json
 │       └── README.md
-├── guias/                   # guias de montagem (ex.: Cockpit de Operações e Estruturas)
+├── guias/                   # guias de montagem (Cockpit de Operações e Estruturas, Neve de Natal)
 ├── site/                    # página de download (GitHub Pages) e página de exportação (site/exportar)
 ├── DESIGN.md                # padrão visual (cores, formas, opções) para todos os visuais
 └── .github/workflows/       # build de todos os visuais + publicação do site
