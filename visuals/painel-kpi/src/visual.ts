@@ -102,6 +102,9 @@ export class Visual implements IVisual {
         if (saved?.["scaleSize"] === undefined) {
             g.scaleSize.value = Math.max(9, s.detailsCard.fontSize.value - 1);
         }
+        if (saved?.["scaleFont"] === undefined) {
+            g.scaleFamily.value = s.panelCard.fontFamily.value;
+        }
         if (saved?.["scaleColor"] === undefined) {
             g.scaleColor.value = { value: s.detailsCard.color.value.value };
         }
@@ -279,6 +282,9 @@ export class Visual implements IVisual {
                 badgeSize: clamp(g.badgeSize.value, 6, 40),
                 showScale: g.showScale.value,
                 scaleSize: clamp(g.scaleSize.value, 6, 40),
+                scaleFont: g.scaleFamily.value || p.fontFamily.value,
+                scaleBold: g.scaleBold.value,
+                scaleItalic: g.scaleItalic.value,
                 scaleColor: g.scaleColor.value.value,
                 markerColor: g.markerColor.value.value,
                 height: clamp(g.height.value, 4, 40),
@@ -339,7 +345,7 @@ export class Visual implements IVisual {
             const to = i === count - 1 ? hi : starts[i];
             group.displayName = `Faixa ${i + 1}${names[i] ? " · " + names[i] : ""} (${text(from ?? lo)} a ${text(to ?? hi)})`;
         });
-        g.scaleSize.visible = g.scaleColor.visible = g.showScale.value;
+        g.scaleFont.visible = g.scaleColor.visible = g.showScale.value;
         g.badgeSize.visible = g.showBadge.value;
     }
 

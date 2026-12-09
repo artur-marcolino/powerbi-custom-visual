@@ -65,6 +65,9 @@ export interface KpiConfig {
         badgeSize: number;
         showScale: boolean;
         scaleSize: number;
+        scaleFont: string;
+        scaleBold: boolean;
+        scaleItalic: boolean;
         scaleColor: string;
         markerColor: string;
         height: number;
@@ -253,7 +256,7 @@ export class KpiRenderer {
             node.appendChild(this.pills(block, cfg));
         }
         if (block.display === "gauge" && block.gauge) {
-            node.appendChild(this.gauge(block, cfg));
+            node.appendChild(this.gauge(block, cfg, contentWidth));
         }
         if (block.display === "sparkline" && block.spark && block.spark.length) {
             node.appendChild(this.sparkline(block, cfg));
@@ -353,7 +356,7 @@ export class KpiRenderer {
         return row;
     }
 
-    private gauge(block: KpiBlock, cfg: KpiConfig): HTMLElement {
+    private gauge(block: KpiBlock, cfg: KpiConfig, width: number): HTMLElement {
         const g = block.gauge!;
         const gc = cfg.gauge;
         const hc = cfg.hc;
@@ -401,13 +404,28 @@ export class KpiRenderer {
             const scale = el("div", "kp-gauge-scale");
             scale.style.color = hc.on ? hc.foreground : gc.scaleColor;
             scale.style.fontSize = gc.scaleSize + "px";
+            scale.style.fontFamily = gc.scaleFont;
+            scale.style.fontWeight = gc.scaleBold ? "600" : "400";
+            scale.style.fontStyle = gc.scaleItalic ? "italic" : "normal";
             const tick = (pos: number, label: string, align: "start" | "mid" | "end"): void => {
                 const t = el("span", "kp-gauge-tick kp-" + align, label);
                 t.style.left = pos * 100 + "%";
                 scale.appendChild(t);
             };
+            // Números grandes não se atropelam: o do meio que encostaria no vizinho (ou no máximo) fica de fora.
+            const measure = (text: string): number => textWidth(text, gc.scaleSize, gc.scaleFont, gc.scaleBold) + 6;
+            const maxLeft = width - measure(gc.maxText);
+            let right = measure(gc.minText);
             tick(0, gc.minText, "start");
-            g.zones.slice(1).forEach(zone => tick(zone.from, gc.scaleText(zone.start), "mid"));
+            for (const zone of g.zones.slice(1)) {
+                const label = gc.scaleText(zone.start);
+                const half = measure(label) / 2;
+                const x = zone.from * width;
+                if (x - half >= right && x + half <= maxLeft) {
+                    tick(zone.from, label, "mid");
+                    right = x + half;
+                }
+            }
             tick(1, gc.maxText, "end");
             wrap.appendChild(scale);
         }

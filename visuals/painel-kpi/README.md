@@ -18,7 +18,7 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 
 ## Como usar
 
-1. Baixe [`dist/painelKpi.1.0.7.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/painelKpi.1.0.8.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste as medidas. Só **Valor** é obrigatório.
 
 | Campo | Tipo | Comportamento |
@@ -70,7 +70,7 @@ Para índices com faixas (NPS, satisfação, aderência). Cada faixa aparece com
 | Grupo | Opções |
 |---|---|
 | **Escala e barra** | Mínimo e máximo da escala (padrão −100 a 100), **quantidade de faixas** (1 a 6), espessura da barra, cor do marcador. |
-| **Números da escala** | Mostrar, **tamanho** e cor dos números embaixo da barra (mínimo, começo de cada faixa, máximo). As casas decimais seguem os valores (ex.: 8,5). |
+| **Números da escala** | Mostrar, **fonte** (família, tamanho, negrito e itálico) e cor dos números embaixo da barra (mínimo, começo de cada faixa, máximo). As casas decimais seguem os valores (ex.: 8,5). Com números grandes, o do meio que encostaria no vizinho fica de fora (o mínimo e o máximo sempre aparecem). |
 | **Nome da faixa** | Mostrar ao lado do número e tamanho. |
 | **Faixa 1, Faixa 2…** | **Nome**, **cor** e, da 2ª em diante, o valor em que a faixa **começa**. A 1ª começa no mínimo e a última vai até o máximo. O título do grupo mostra o intervalo (ex.: "Faixa 2 · Aperfeiçoamento (0 a 50)"). |
 
@@ -122,7 +122,7 @@ Cada cor do painel segue a paleta até ser trocada; a cor trocada fica fixa mesm
 - **Detalhes:** mostrar, tamanho, cor, separador, nome antes do número.
 - **Comparações:** pílula ou texto, número entre parênteses (% e absoluto juntos), prefixo, formato do mês de referência, casas decimais da variação e dos pontos, cores de bom / ruim / neutro, valor comparado.
 - **Minigráfico:** área, linha ou colunas, cores, altura mínima, espessura, mínimo e máximo, número do bloco com eixo (último ponto, soma, média).
-- **Medidor de faixas:** escala, quantidade de faixas, nome, cor e começo de cada faixa, tamanho e cor dos números da escala, tamanho do nome da faixa, espessura da barra e cor do marcador.
+- **Medidor de faixas:** escala, quantidade de faixas, nome, cor e começo de cada faixa, fonte e cor dos números da escala, tamanho do nome da faixa, espessura da barra e cor do marcador.
 - **Rodapé:** texto e link (ex.: `↗ Detalhes: NPS – acompanhamento de respostas`).
 
 ## Desenvolvimento

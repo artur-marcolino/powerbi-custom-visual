@@ -200,6 +200,14 @@ class GaugeCard extends formattingSettings.CompositeCard {
     markerColor = pcolor("markerColor", "Cor do marcador", "text");
     showScale = toggle("showScale", "Mostrar (mínimo, início de cada faixa, máximo)", true);
     scaleSize = num("scaleSize", "Tamanho", 10);
+    scaleFamily = new formattingSettings.FontPicker({ name: "scaleFont", value: FONT });
+    scaleBold = toggle("scaleBold", "Negrito", false);
+    scaleItalic = toggle("scaleItalic", "Itálico", false);
+    /** Fonte, tamanho, negrito e itálico dos números da escala numa linha só, como nos visuais nativos. */
+    scaleFont = new formattingSettings.FontControl({
+        name: "scaleFontControl", displayName: "Fonte",
+        fontFamily: this.scaleFamily, fontSize: this.scaleSize, bold: this.scaleBold, italic: this.scaleItalic
+    });
     scaleColor = pcolor("scaleColor", "Cor", "muted");
     showBadge = toggle("showBadge", "Mostrar ao lado do número", true);
     badgeSize = num("badgeSize", "Tamanho", 11);
@@ -223,7 +231,7 @@ class GaugeCard extends formattingSettings.CompositeCard {
         }),
         new formattingSettings.Group({
             name: "gaugeNumbers", displayName: "Números da escala",
-            slices: [this.showScale, this.scaleSize, this.scaleColor]
+            slices: [this.showScale, this.scaleFont, this.scaleColor]
         }),
         new formattingSettings.Group({
             name: "gaugeBadge", displayName: "Nome da faixa",

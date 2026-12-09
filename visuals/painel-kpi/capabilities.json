@@ -779,6 +779,23 @@
                             }
                         }
                     }
+                },
+                "scaleFont": {
+                    "type": {
+                        "formatting": {
+                            "fontFamily": true
+                        }
+                    }
+                },
+                "scaleBold": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "scaleItalic": {
+                    "type": {
+                        "bool": true
+                    }
                 }
             }
         },
