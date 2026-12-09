@@ -49,6 +49,10 @@ export const LINE_LABEL_ITEMS = enumItems(
     ["auto", "Todos quando cabem (senão último, maior e menor)"], ["last", "Só o último"], ["none", "Nenhum"]
 );
 export const LEGEND_POSITION_ITEMS = enumItems(["top", "Em cima"], ["bottom", "Embaixo"]);
+export const LINE_STYLE_ITEMS = enumItems(["solid", "Contínua"], ["dashed", "Tracejada"], ["dotted", "Pontilhada"]);
+export const AVERAGE_BASE_ITEMS = enumItems(["columns", "Colunas (total do período)"], ["comparison", "Comparação"]);
+/** Quantos marcos dá para escrever no painel (além dos que vêm do campo Marcos). */
+export const MAX_MILESTONES = 6;
 export const LABEL_POSITION_ITEMS = enumItems(
     ["outside", "Acima da coluna"], ["insideEnd", "Dentro, no topo"], ["insideCenter", "Dentro, no meio"], ["insideBase", "Dentro, na base"]
 );
@@ -211,6 +215,61 @@ class YAxisCard extends FormattingSettingsCard {
     slices: FormattingSettingsSlice[] = [this.show, this.grid, this.fontSize, this.color, this.gridColor];
 }
 
+class AverageCard extends FormattingSettingsCard {
+    show = toggle("show", "Mostrar", false);
+    window = num("window", "Meses na média", 3, "Quantos períodos entram em cada ponto: 3 = o mês e os 2 anteriores.");
+    base = dropdown("base", "Calcular sobre", AVERAGE_BASE_ITEMS, 0);
+    partial = toggle("partial", "Média parcial nos primeiros meses", false);
+    label = text("label", "Nome na legenda", "", "Média móvel (3 meses)");
+    color = new formattingSettings.ColorPicker({ name: "color", displayName: "Cor", value: { value: PADRAO.series[1] } });
+    width = num("width", "Espessura (px)", 2);
+    style = dropdown("style", "Estilo da linha", LINE_STYLE_ITEMS, 0);
+    labelLast = toggle("labelLast", "Rótulo no último ponto", false);
+
+    name = "average";
+    displayName = "Média móvel";
+    slices: FormattingSettingsSlice[] = [
+        this.show, this.window, this.base, this.partial, this.label, this.color, this.width, this.style, this.labelLast
+    ];
+}
+
+/** Um marco do painel: período do eixo, texto e cor própria (vazia = a da aparência). */
+export class MilestoneSlices {
+    date: formattingSettings.TextInput;
+    label: formattingSettings.TextInput;
+    color: formattingSettings.ColorPicker;
+    group: formattingSettings.Group;
+
+    constructor(k: number) {
+        this.date = new formattingSettings.TextInput({
+            name: "date" + k, displayName: "Data (período do eixo)", value: "", placeholder: "Ex.: 03/2026, mar/26 ou 15/03/2026",
+            description: "O período do eixo em que o marco aparece: 03/2026, mar/26, março de 2026, 2026-03 ou 15/03/2026 (eixo por dia)."
+        });
+        this.label = text("text" + k, "Texto", "", "Ex.: Nova política de benefícios");
+        this.color = new formattingSettings.ColorPicker({ name: "color" + k, displayName: "Cor", value: { value: PADRAO.muted } });
+        this.group = new formattingSettings.Group({ name: "milestone" + k, displayName: "Marco " + k, slices: [this.date, this.label, this.color] });
+    }
+}
+
+class MilestonesCard extends formattingSettings.CompositeCard {
+    color = pcolor("color", "Cor", "muted");
+    width = num("width", "Espessura da linha (px)", 1.5);
+    style = dropdown("style", "Estilo da linha", LINE_STYLE_ITEMS, 1);
+    fontSize = num("fontSize", "Tamanho do texto", 10);
+    bold = toggle("bold", "Texto em negrito", true);
+    items = Array.from({ length: MAX_MILESTONES }, (_, i) => new MilestoneSlices(i + 1));
+
+    name = "milestones";
+    displayName = "Marcos";
+    groups: formattingSettings.Group[] = [
+        new formattingSettings.Group({
+            name: "milestonesStyle", displayName: "Aparência",
+            slices: [this.color, this.width, this.style, this.fontSize, this.bold]
+        }),
+        ...this.items.map(m => m.group)
+    ];
+}
+
 class LegendCard extends FormattingSettingsCard {
     show = toggle("show", "Mostrar (com 2 ou mais séries)", true);
     position = dropdown("position", "Posição", LEGEND_POSITION_ITEMS, 0);
@@ -236,10 +295,13 @@ export class VisualFormattingSettingsModel extends FormattingSettingsModel {
     xAxisCard = new XAxisCard();
     yAxisCard = new YAxisCard();
     legendCard = new LegendCard();
+    averageCard = new AverageCard();
+    milestonesCard = new MilestonesCard();
 
     cards: Array<formattingSettings.Cards> = [
         this.generalCard, this.headerCard, this.modeCard, this.metricCard, this.columnsCard, this.comparisonCard,
-        this.linesCard, this.indicatorsCard, this.labelsCard, this.xAxisCard, this.yAxisCard, this.legendCard
+        this.linesCard, this.averageCard, this.milestonesCard, this.indicatorsCard, this.labelsCard, this.xAxisCard, this.yAxisCard,
+        this.legendCard
     ];
 }
 

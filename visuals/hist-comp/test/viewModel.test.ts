@@ -1,7 +1,8 @@
 import powerbi from "powerbi-visuals-api";
 
-import { BAR_GAP, Box, PAIR_GAP, barLayout, insideSpot, polylineBand, stackAbove, stackBelow } from "../src/labels";
-import { HcData, ViewOptions, buildView, labelStep, readMatrix, selectiveLabels } from "../src/viewModel";
+import { BAR_GAP, Box, PAIR_GAP, barLayout, insideSpot, placeMarkLabels, polylineBand, stackAbove, stackBelow } from "../src/labels";
+import { categoryPeriod, findCategory, parsePeriod } from "../src/marks";
+import { AVERAGE_KEY, HcData, ViewOptions, buildView, labelStep, movingAverage, readMatrix, selectiveLabels } from "../src/viewModel";
 
 import DataViewMatrix = powerbi.DataViewMatrix;
 import DataViewMatrixNode = powerbi.DataViewMatrixNode;
@@ -350,3 +351,145 @@ describe("coluna ao lado (ordem das colunas de cada período)", () => {
         expect(barLayout(1, [0, 0], true)).toMatchObject({ bars: 3, slotBar: [2], cmpBar: [0, 1], offset: [0, BAR_GAP, 2 * BAR_GAP] });
     });
 });
+
+describe("média móvel", () => {
+    it("média dos últimos N períodos; a linha começa com a janela inteira", () => {
+        expect(movingAverage([10, 20, 30, 40, 50], 3, false)).toEqual([null, null, 20, 30, 40]);
+    });
+
+    it("parcial: nos primeiros períodos, com o que houver", () => {
+        expect(movingAverage([10, 20, 30], 3, true)).toEqual([10, 15, 20]);
+    });
+
+    it("mês vazio no meio não entra na conta; mês sem valor (futuro) fica sem ponto", () => {
+        expect(movingAverage([10, null, 30, 40, null], 3, false)).toEqual([null, null, 20, 35, null]);
+    });
+
+    const data = (): HcData => read(fakeMatrix(
+        [[2025, "nov"], [2025, "dez"], [2026, "jan"], [2026, "fev"]],
+        [{ role: "columns", name: "Admissões" }, { role: "comparison", name: "LY" }], ["A", "B"],
+        (r, member, m) => (member === "total" ? (m === 0 ? [10, 20, 30, 40][r] : [4, 8, 12, 16][r]) : m === 0 ? [[6, 12, 18, 24], [4, 8, 12, 16]][member][r] : 0)
+    ));
+    const avg = { window: 2, partial: false, base: "columns" as const, name: "Média móvel (2 meses)" };
+
+    it("sobre o total das colunas visíveis; esconder um item da legenda tira ele da média", () => {
+        expect(buildView(data(), options({ average: avg })).average).toEqual([null, 15, 25, 35]);
+        expect(buildView(data(), options({ average: avg, hidden: new Set(["column:0:A"]) })).average).toEqual([null, 6, 10, 14]);
+    });
+
+    it("sobre a comparação", () => {
+        expect(buildView(data(), options({ average: { ...avg, base: "comparison" } })).average).toEqual([null, 6, 10, 14]);
+    });
+
+    it("na legenda; escondida pela legenda, sem linha", () => {
+        const view = buildView(data(), options({ average: avg, hidden: new Set([AVERAGE_KEY]) }));
+        expect(view.legend.find(l => l.key === AVERAGE_KEY)).toMatchObject({ name: "Média móvel (2 meses)", kind: "average", hidden: true });
+        expect(view.average).toBeNull();
+    });
+
+    it("some no acumulado e com o eixo ordenado por valor", () => {
+        expect(buildView(data(), options({ average: avg, cumulative: true })).average).toBeNull();
+        expect(buildView(data(), options({ average: avg, sort: "desc" })).average).toBeNull();
+        expect(buildView(data(), options({ average: avg, sort: "desc" })).legend.some(l => l.key === AVERAGE_KEY)).toBe(false);
+    });
+});
+
+describe("marcos: data digitada e períodos do eixo", () => {
+    it("formatos de data aceitos", () => {
+        expect(parsePeriod("15/03/2026")).toEqual({ d: 15, m: 3, y: 2026 });
+        expect(parsePeriod("03/2026")).toEqual({ m: 3, y: 2026 });
+        expect(parsePeriod("3/26")).toEqual({ m: 3, y: 2026 });
+        expect(parsePeriod("2026-03")).toEqual({ y: 2026, m: 3 });
+        expect(parsePeriod("2026-03-15")).toEqual({ y: 2026, m: 3, d: 15 });
+        expect(parsePeriod("mar/26")).toEqual({ m: 3, y: 2026 });
+        expect(parsePeriod("Março de 2026")).toEqual({ m: 3, y: 2026 });
+        expect(parsePeriod("2026 mar")).toEqual({ y: 2026, m: 3 });
+        expect(parsePeriod("março")).toEqual({ m: 3 });
+        expect(parsePeriod("2026")).toEqual({ y: 2026 });
+        expect(parsePeriod("Qtr 1")).toBeNull();
+        expect(parsePeriod("13/2026")).toBeNull();
+    });
+
+    it("período de cada categoria: data, Ano › Mês, texto mês/ano, número do mês", () => {
+        expect(categoryPeriod([new Date(2026, 2, 1)])).toEqual({ y: 2026, m: 3, d: 1 });
+        expect(categoryPeriod([2026, "mar"])).toEqual({ y: 2026, m: 3 });
+        expect(categoryPeriod([2026, "Qtr 1", "fevereiro"])).toEqual({ y: 2026, m: 2 });
+        expect(categoryPeriod(["mar/26"])).toEqual({ y: 2026, m: 3 });
+        expect(categoryPeriod([2026, 3])).toEqual({ y: 2026, m: 3 });
+    });
+
+    const axis = (values: PrimitiveValue[][]): [ReturnType<typeof categoryPeriod>[], string[][]] =>
+        [values.map(categoryPeriod), values.map(v => v.map(String))];
+
+    it("acha o mês no eixo Ano › Mês, em qualquer formato", () => {
+        const [periods, labels] = axis([[2025, "dez"], [2026, "jan"], [2026, "fev"], [2026, "mar"]]);
+        expect(findCategory(periods, labels, "mar/26")).toBe(3);
+        expect(findCategory(periods, labels, "01/2026")).toBe(1);
+        expect(findCategory(periods, labels, "15/02/2026")).toBe(2);
+        expect(findCategory(periods, labels, "2026")).toBe(1);
+        expect(findCategory(periods, labels, "abr/26")).toBe(-1);
+        expect(findCategory(periods, labels, "")).toBe(-1);
+    });
+
+    it("eixo diário: o mesmo dia; sem dia, o primeiro do mês", () => {
+        const [periods, labels] = axis([[new Date(2026, 2, 1)], [new Date(2026, 2, 2)], [new Date(2026, 2, 3)]]);
+        expect(findCategory(periods, labels, "02/03/2026")).toBe(1);
+        expect(findCategory(periods, labels, "03/2026")).toBe(0);
+    });
+
+    it("eixo só com meses (sem ano): o mês basta", () => {
+        const [periods, labels] = axis([["jan"], ["fev"], ["mar"]]);
+        expect(findCategory(periods, labels, "fev/2026")).toBe(1);
+    });
+
+    it("eixo de anos: o ano basta", () => {
+        const [periods, labels] = axis([[2024], [2025], [2026]]);
+        expect(findCategory(periods, labels, "03/2025")).toBe(1);
+    });
+
+    it("texto que não é data: rótulo igual no eixo", () => {
+        const [periods, labels] = axis([["T1 2026"], ["T2 2026"]]);
+        expect(findCategory(periods, labels, "t2 2026")).toBe(1);
+    });
+
+    it("medida de marcos (texto) lida por período", () => {
+        const data = read(fakeMatrix([["jan"], ["fev"]], [{ role: "columns", name: "A" }, { role: "milestones", name: "Marco" }], undefined,
+            (r, _, m) => (m === 0 ? 1 : r === 1 ? "Nova política" : null)));
+        expect(data.milestones[0].texts).toEqual([null, "Nova política"]);
+        expect(data.categories[1].raw).toEqual(["fev"]);
+    });
+});
+
+describe("marcos: linhas dos textos no alto do gráfico", () => {
+    it("textos afastados ficam todos na primeira linha, à direita do marco", () => {
+        const p = placeMarkLabels([{ x: 10, width: 40 }, { x: 200, width: 40 }], 400, 3);
+        expect(p.map(m => m.row)).toEqual([0, 0]);
+        expect(p[0]).toEqual({ row: 0, anchor: "start", x0: 14, x1: 54 });
+    });
+    it("texto que encostaria no anterior desce uma linha", () => {
+        const p = placeMarkLabels([{ x: 10, width: 80 }, { x: 60, width: 40 }], 400, 3);
+        expect(p.map(m => m.row)).toEqual([0, 1]);
+    });
+    it("perto da borda direita o texto fica à esquerda da linha", () => {
+        const p = placeMarkLabels([{ x: 390, width: 60 }], 400, 3);
+        expect(p[0]).toEqual({ row: 0, anchor: "end", x0: 326, x1: 386 });
+    });
+    it("texto não passa por cima da linha de outro marco", () => {
+        // O terceiro marco (x = 90) cairia no texto do primeiro (14..124): desce para a linha 1, ao lado do segundo.
+        const p = placeMarkLabels([{ x: 10, width: 110 }, { x: 60, width: 20 }, { x: 90, width: 20 }], 400, 4);
+        expect(p.map(m => m.row)).toEqual([0, 1, 1]);
+    });
+    it("marco sem texto não ocupa linha", () => {
+        const p = placeMarkLabels([{ x: 10, width: 0 }, { x: 12, width: 30 }], 400, 3);
+        expect(p[0].row).toBe(-1);
+        expect(p[1].row).toBe(0);
+    });
+    it("sem linha livre, fica na de menos choques e o texto anterior encolhe", () => {
+        const p = placeMarkLabels([{ x: 10, width: 100 }, { x: 20, width: 100 }, { x: 60, width: 100 }], 400, 2);
+        expect(p.map(m => m.row)).toEqual([0, 1, 1]);
+        // O segundo (24..124) passa a terminar 8 px antes da linha do terceiro (x = 60).
+        expect(p[1]).toEqual({ row: 1, anchor: "start", x0: 24, x1: 52 });
+        expect(p[2]).toEqual({ row: 1, anchor: "start", x0: 64, x1: 164 });
+    });
+});
+

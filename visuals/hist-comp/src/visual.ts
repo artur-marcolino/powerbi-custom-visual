@@ -12,7 +12,8 @@ import { PADRAO, PresetColors, presetColors } from "../../common/src/presets";
 import { SelectionHelper } from "../../common/src/selection";
 import { TooltipHelper } from "../../common/src/tooltip";
 import { Polarity, computeDelta, directionOf, isPercentFormat, toneOf } from "../../common/src/variation";
-import { HcConfig, HcContext, HcRenderer, NumText } from "./render";
+import { categoryPeriod, findCategory } from "./marks";
+import { HcConfig, HcContext, HcRenderer, Milestone, NumText } from "./render";
 import { VisualFormattingSettingsModel, applyPreset, enumValue } from "./settings";
 import {
     ColumnMode, HcData, HcView, LegendMember, LegendMode, MAX_CATEGORIES, MAX_MEMBERS, ResetMode, Series, SortMode, buildView, readMatrix
@@ -187,8 +188,72 @@ export class Visual implements IVisual {
             reset: enumValue(s.modeCard.reset) as ResetMode,
             accumulateLines: s.modeCard.accumulateLines.value,
             hidden: this.hidden,
-            sort: enumValue(s.columnsCard.sort) as SortMode
+            sort: enumValue(s.columnsCard.sort) as SortMode,
+            average: this.averageOptions()
         };
+    }
+
+    /** Média móvel ligada: quantos meses, sobre o quê e o nome na legenda. */
+    private averageOptions(): Parameters<typeof buildView>[1]["average"] {
+        const a = this.formattingSettings.averageCard;
+        if (!a.show.value) {
+            return undefined;
+        }
+        const window = Math.round(clamp(a.window.value, 2, 36));
+        return {
+            window,
+            partial: a.partial.value,
+            base: enumValue(a.base) === "comparison" ? "comparison" : "columns",
+            name: (a.label.value || "").trim() || `Média móvel (${window} meses)`
+        };
+    }
+
+    /** Período do eixo de cada marco escrito no painel (-1 = não encontrado). */
+    private milestoneIndexes(data: HcData): number[] {
+        const dates = this.formattingSettings.milestonesCard.items.map(m => (m.date.value || "").trim());
+        if (!dates.some(d => d)) {
+            return dates.map(() => -1);
+        }
+        const periods = data.categories.map(c => categoryPeriod(c.raw));
+        const labels = data.categories.map(c => c.path);
+        return dates.map(d => (d ? findCategory(periods, labels, d) : -1));
+    }
+
+    /** Marcos do painel e do campo Marcos; cor própria só quando foi escolhida (senão a da aparência). */
+    private milestones(data: HcData): Milestone[] {
+        const card = this.formattingSettings.milestonesCard;
+        const saved = this.dataView?.metadata?.objects?.["milestones"];
+        const general = card.color.value.value;
+        const out: Milestone[] = [];
+        const indexes = this.milestoneIndexes(data);
+        card.items.forEach((m, k) => {
+            if (saved?.["color" + (k + 1)] === undefined) {
+                m.color.value = { value: general };
+            }
+            if (indexes[k] >= 0) {
+                out.push({ index: indexes[k], text: (m.label.value || "").trim(), color: m.color.value.value });
+            }
+        });
+        for (const series of data.milestones) {
+            data.categories.forEach((_, i) => {
+                const t = series.texts[i] ?? (series.values[i] === null ? null : String(series.values[i]));
+                if (t !== null && t.trim()) {
+                    out.push({ index: i, text: t.trim(), color: general });
+                }
+            });
+        }
+        return out;
+    }
+
+    /** Cor da média: a escolhida ou, sem escolha, a próxima cor livre da paleta (depois das linhas). */
+    private averageColor(data: HcData, view: HcView): string {
+        const slice = this.formattingSettings.averageCard.color;
+        if (this.dataView?.metadata?.objects?.["average"]?.["color"] === undefined) {
+            const other = this.otherPalette(data, view);
+            const next = view.lines.reduce((m, l) => Math.max(m, l.colorIndex + 1), 0);
+            slice.value = { value: other[next % other.length] };
+        }
+        return slice.value.value;
     }
 
     /** Desenha de novo com o estado atual (legenda, métrica, modo, seleção). */
@@ -295,7 +360,7 @@ export class Visual implements IVisual {
         return {
             data,
             view,
-            cfg: this.config(),
+            cfg: this.config(data, view),
             strings: this.strings,
             cumulative: this.cumulative,
             colorOf: (series, kind, position) => this.colorOf(data, view, series, kind, position),
@@ -356,7 +421,7 @@ export class Visual implements IVisual {
         };
     }
 
-    private config(): HcConfig {
+    private config(data: HcData, view: HcView): HcConfig {
         const s = this.formattingSettings;
         const g = s.generalCard;
         const style = enumValue(s.metricCard.style);
@@ -442,6 +507,19 @@ export class Visual implements IVisual {
                 color: s.legendCard.color.value.value,
                 seriesColor: s.legendCard.seriesColor.value
             },
+            average: {
+                color: this.averageColor(data, view),
+                width: clamp(s.averageCard.width.value, 0.5, 10),
+                dash: enumValue(s.averageCard.style),
+                labelLast: s.averageCard.labelLast.value
+            },
+            milestones: {
+                width: clamp(s.milestonesCard.width.value, 0.5, 10),
+                dash: enumValue(s.milestonesCard.style),
+                fontSize: clamp(s.milestonesCard.fontSize.value, 6, 30),
+                bold: s.milestonesCard.bold.value,
+                items: this.milestones(data)
+            },
             hc: contrastColors(this.host.colorPalette)
         };
     }
@@ -478,6 +556,20 @@ export class Visual implements IVisual {
         s.modeCard.monthlyText.visible = s.modeCard.cumulativeText.visible = s.modeCard.fontSize.visible =
             s.modeCard.background.visible = s.modeCard.activeBackground.visible = s.modeCard.activeColor.visible = s.modeCard.show.value;
         s.yAxisCard.gridColor.visible = s.yAxisCard.grid.value;
+        const avg = s.averageCard;
+        for (const slice of [avg.window, avg.partial, avg.label, avg.color, avg.width, avg.style, avg.labelLast]) {
+            slice.visible = avg.show.value;
+        }
+        avg.base.visible = avg.show.value && !!data?.comparisons.length;
+        const marks = s.milestonesCard.items;
+        const found = data ? this.milestoneIndexes(data) : marks.map(() => 0);
+        marks.forEach((m, k) => {
+            const date = (m.date.value || "").trim();
+            const label = (m.label.value || "").trim();
+            // Mostra os marcos preenchidos e mais um vazio, para ir acrescentando.
+            m.group.visible = k === 0 || !!date || !!(marks[k - 1].date.value || "").trim();
+            m.group.displayName = `Marco ${k + 1}` + (label ? ` · ${label}` : "") + (date && found[k] < 0 ? " (não está no eixo)" : "");
+        });
 
         const cards = s.cards.slice();
         const colors = data && view ? this.seriesCard(data, view) : undefined;

@@ -16,11 +16,13 @@ import { tint } from "../../common/src/presets";
 import { KeyboardTarget, bindKeyboard } from "../../common/src/selection";
 import { TooltipHelper } from "../../common/src/tooltip";
 import { Tone } from "../../common/src/variation";
-import { Box, InsidePlace, barLayout, insideSpot, polylineBand, stackAbove, stackBelow } from "./labels";
+import { Box, InsidePlace, barLayout, insideSpot, placeMarkLabels, polylineBand, stackAbove, stackBelow } from "./labels";
 import { HcData, HcView, Series, ViewComparison, ViewSeries, labelStep, selectiveLabels } from "./viewModel";
 
 import ISelectionId = powerbi.visuals.ISelectionId;
 import VisualTooltipDataItem = powerbi.extensibility.VisualTooltipDataItem;
+
+type LegendItem = HcView["legend"][number];
 
 export interface HcConfig {
     font: string;
@@ -42,7 +44,24 @@ export interface HcConfig {
     xAxis: { fontSize: number; color: string; groups: boolean };
     yAxis: { show: boolean; grid: boolean; fontSize: number; color: string; gridColor: string };
     legend: { show: boolean; top: boolean; fontSize: number; color: string; seriesColor: boolean };
+    /** Média móvel (os valores vêm em view.average). */
+    average: { color: string; width: number; dash: string; labelLast: boolean };
+    milestones: { width: number; dash: string; fontSize: number; bold: boolean; items: Milestone[] };
     hc: ContrastColors;
+}
+
+/** Marco num período do eixo: linha vertical com texto no alto do gráfico. */
+export interface Milestone {
+    /** Índice do período em data.categories. */
+    index: number;
+    text: string;
+    color: string;
+}
+
+/** Traço da linha: contínua, tracejada ou pontilhada, proporcional à espessura. */
+export function dashFor(style: string, width: number): string {
+    const w = Math.max(1, width);
+    return style === "dashed" ? `${w * 3} ${w * 2}` : style === "dotted" ? `${w} ${w * 1.6}` : "";
 }
 
 export type NumText = (value: number | null) => string;
@@ -286,6 +305,15 @@ export class HcRenderer {
         wrap.style.fontSize = cfg.legend.fontSize + "px";
         wrap.style.color = hc.on ? hc.foreground : cfg.legend.color;
         view.legend.forEach(item => {
+            if (item.kind === "average") {
+                wrap.appendChild(this.legendButton(ctx, item, hc.on ? hc.foreground : cfg.average.color, sw => {
+                    sw.appendChild(svgEl("line", {
+                        x1: 1, x2: 17, y1: 5, y2: 5, stroke: hc.on ? hc.foreground : cfg.average.color, "stroke-width": 2,
+                        "stroke-dasharray": dashFor(cfg.average.dash, 1.4), "stroke-linecap": cfg.average.dash === "dotted" ? "round" : "butt"
+                    }));
+                }));
+                return;
+            }
             const series = this.seriesByKey(ctx, item.key);
             if (!series) {
                 return;
@@ -293,44 +321,59 @@ export class HcRenderer {
             const kind = item.kind === "column" ? "column" : item.kind === "comparison" ? "comparison" : "line";
             const position = kind === "comparison" ? this.comparisonPosition(ctx, series) : item.colorIndex;
             const color = hc.on ? hc.foreground : ctx.colorOf(series, kind, position);
-            const button = el("button", "hc-leg-item" + (item.hidden ? " hc-off" : ""));
-            button.type = "button";
-            button.setAttribute("aria-pressed", String(!item.hidden));
-            button.title = item.hidden ? this.strings("Legend_Show", item.name) : this.strings("Legend_Hide", item.name);
-            const sw = svgEl("svg", { width: 18, height: 10, viewBox: "0 0 18 10", "aria-hidden": "true" });
-            if (kind === "column") {
-                sw.appendChild(svgEl("rect", { x: 4, y: 0, width: 10, height: 10, rx: 2, fill: item.hidden ? "none" : color, stroke: color, "stroke-width": item.hidden ? 1.5 : 0 }));
-            } else if (kind === "comparison" && cfg.comparison.style === "ghost") {
-                sw.appendChild(svgEl("rect", { x: 3, y: 0, width: 12, height: 10, rx: 2, fill: item.hidden ? "none" : tint(color, 0.72), stroke: color, "stroke-width": item.hidden ? 1.5 : 0 }));
-            } else if (kind === "comparison" && cfg.comparison.style === "side") {
-                sw.appendChild(svgEl("rect", { x: 4, y: 0, width: 10, height: 10, rx: 2, fill: item.hidden ? "none" : sideFill(color, hc.on), stroke: color, "stroke-width": item.hidden || hc.on ? 1.5 : 0 }));
-            } else if (kind === "comparison" && cfg.comparison.style === "tick") {
-                sw.appendChild(svgEl("line", { x1: 2, x2: 16, y1: 5, y2: 5, stroke: color, "stroke-width": 2.5 }));
-            } else {
-                sw.appendChild(svgEl("line", {
-                    x1: 1, x2: 17, y1: 5, y2: 5, stroke: color, "stroke-width": 2,
-                    "stroke-dasharray": kind === "comparison" ? "4 3" : ""
-                }));
-                if (kind === "line") {
-                    sw.appendChild(svgEl("circle", { cx: 9, cy: 5, r: 3, fill: color }));
-                }
-            }
-            button.appendChild(sw);
-            const label = el("span", "hc-leg-text", item.name);
-            if (cfg.legend.seriesColor && !hc.on) {
-                // Texto na cor da série (opção): seminegrito para a cor clara continuar legível.
-                label.style.color = color;
-                label.style.fontWeight = String(BOLD);
-            }
-            button.appendChild(label);
-            button.style.fontFamily = cfg.font;
-            button.addEventListener("click", e => {
-                e.stopPropagation();
-                ctx.toggleSeries(item.key);
-            });
-            wrap.appendChild(button);
+            wrap.appendChild(this.legendButton(ctx, item, color, sw => {
+                this.legendSwatch(ctx, sw, kind, color, item.hidden);
+            }));
         });
         return wrap;
+    }
+
+    private legendSwatch(ctx: HcContext, sw: SVGSVGElement, kind: "column" | "comparison" | "line", color: string, hidden: boolean): void {
+        const { cfg } = ctx;
+        const hc = cfg.hc;
+        if (kind === "column") {
+            sw.appendChild(svgEl("rect", { x: 4, y: 0, width: 10, height: 10, rx: 2, fill: hidden ? "none" : color, stroke: color, "stroke-width": hidden ? 1.5 : 0 }));
+        } else if (kind === "comparison" && cfg.comparison.style === "ghost") {
+            sw.appendChild(svgEl("rect", { x: 3, y: 0, width: 12, height: 10, rx: 2, fill: hidden ? "none" : tint(color, 0.72), stroke: color, "stroke-width": hidden ? 1.5 : 0 }));
+        } else if (kind === "comparison" && cfg.comparison.style === "side") {
+            sw.appendChild(svgEl("rect", { x: 4, y: 0, width: 10, height: 10, rx: 2, fill: hidden ? "none" : sideFill(color, hc.on), stroke: color, "stroke-width": hidden || hc.on ? 1.5 : 0 }));
+        } else if (kind === "comparison" && cfg.comparison.style === "tick") {
+            sw.appendChild(svgEl("line", { x1: 2, x2: 16, y1: 5, y2: 5, stroke: color, "stroke-width": 2.5 }));
+        } else {
+            sw.appendChild(svgEl("line", {
+                x1: 1, x2: 17, y1: 5, y2: 5, stroke: color, "stroke-width": 2,
+                "stroke-dasharray": kind === "comparison" ? "4 3" : ""
+            }));
+            if (kind === "line") {
+                sw.appendChild(svgEl("circle", { cx: 9, cy: 5, r: 3, fill: color }));
+            }
+        }
+    }
+
+    /** Botão da legenda: amostra, nome e clique para mostrar ou esconder. */
+    private legendButton(ctx: HcContext, item: LegendItem, color: string, swatch: (sw: SVGSVGElement) => void): HTMLButtonElement {
+        const { cfg } = ctx;
+        const hc = cfg.hc;
+        const button = el("button", "hc-leg-item" + (item.hidden ? " hc-off" : ""));
+        button.type = "button";
+        button.setAttribute("aria-pressed", String(!item.hidden));
+        button.title = item.hidden ? this.strings("Legend_Show", item.name) : this.strings("Legend_Hide", item.name);
+        const sw = svgEl("svg", { width: 18, height: 10, viewBox: "0 0 18 10", "aria-hidden": "true" });
+        swatch(sw);
+        button.appendChild(sw);
+        const label = el("span", "hc-leg-text", item.name);
+        if (cfg.legend.seriesColor && !hc.on) {
+            // Texto na cor da série (opção): seminegrito para a cor clara continuar legível.
+            label.style.color = color;
+            label.style.fontWeight = String(BOLD);
+        }
+        button.appendChild(label);
+        button.style.fontFamily = cfg.font;
+        button.addEventListener("click", e => {
+            e.stopPropagation();
+            ctx.toggleSeries(item.key);
+        });
+        return button;
     }
 
     /** Posição da comparação na legenda: a primeira usa a cor da Comparação; as outras, as cores das séries. */
@@ -397,6 +440,11 @@ export class HcRenderer {
                     }
                 }
             }
+            const avg = view.average ? view.average[index] : null;
+            if (avg !== null) {
+                hi = Math.max(hi, avg);
+                lo = Math.min(lo, avg);
+            }
         }
         if (hi === lo) {
             hi = lo + 1;
@@ -429,6 +477,18 @@ export class HcRenderer {
         const slot = n > 0 ? contentWidth / n : contentWidth;
         const H = Math.max(40, bh - (scrolls ? 12 : 0));
 
+        // ---- marcos: texto no alto (uma linha por vez, descendo quando encosta) e linha vertical até o eixo
+        const mk = cfg.milestones;
+        const markRow = mk.fontSize + 6;
+        const center = (pos: number): number => (pos + 0.5) * slot;
+        const markItems = view.sorted ? [] : mk.items.filter(m => positionOf.has(m.index));
+        const markPlaces = placeMarkLabels(
+            markItems.map(m => ({ x: center(positionOf.get(m.index)!), width: m.text ? textWidth(m.text, mk.fontSize, cfg.font, mk.bold) : 0 })),
+            contentWidth, Math.max(1, Math.min(4, Math.floor((H * 0.16) / markRow)))
+        );
+        const markRows = markPlaces.reduce((r, p) => Math.max(r, p.row + 1), 0);
+        const markRoom = markRows ? markRows * markRow + 2 : 0;
+
         // ---- alturas
         const bandCount = lineBand ? view.lines.length : 0;
         // Nome da linha na faixa só quando a legenda não aparece (senão repetiria a legenda).
@@ -447,7 +507,7 @@ export class HcRenderer {
         const axisRoom = xf + 8 + (showGroups ? xf + 10 : 0);
         const indRow = cfg.indicators.fontSize + 10;
         const indRoom = indicators.length ? indicators.length * indRow + 6 : 0;
-        const colTop = bandsBottom + (bandCount ? 6 : 0) + Math.max(totalsRoom, sameLineRoom);
+        const colTop = markRoom + bandsBottom + (bandCount ? 6 : 0) + Math.max(totalsRoom, sameLineRoom);
         // Com negativos, os rótulos podem ir para baixo das colunas: espaço entre elas e o eixo.
         const belowRoom = lo < 0 ? (cfg.labels.totals ? lf + 6 : 0) + cmpStack * (clf + 4) : 0;
         const colBottom = Math.max(colTop + 20, H - axisRoom - indRoom - belowRoom);
@@ -486,13 +546,14 @@ export class HcRenderer {
         const ghostLayer = layer("hc-ghosts");
         const columnLayer = layer("hc-columns");
         const comparisonLayer = layer("hc-comparisons");
+        const markLayer = layer("hc-milestones");
+        const averageLayer = layer("hc-average");
         const labelLayer = layer("hc-labels");
         const lineLayer = layer("hc-lines");
         const axisLayer = layer("hc-axis");
         const indicatorLayer = layer("hc-indicators");
         const hitLayer = layer("hc-hits");
 
-        const center = (pos: number): number => (pos + 0.5) * slot;
         const slots = Math.max(1, view.slots);
         // Colunas de cada período lado a lado (as das medidas e, no estilo "Coluna ao lado", as das comparações).
         const groupMax = Math.min(slot * Math.max(0.1, Math.min(1, cfg.columns.ratio)), cfg.columns.maxWidth * bars + layout.gaps);
@@ -527,8 +588,24 @@ export class HcRenderer {
             const v = cmp.values[index];
             return v === null ? null : { x: cmpX(pos, k), y: yOf(v), v };
         }));
-        /** Marcas da comparação no período `pos` entre x0 e x1. Dentro da coluna, a coluna clara atrás não atrapalha. */
+        // Média móvel (por posição): os rótulos desviam dela como desviam da linha da comparação.
+        const avgValues = view.average;
+        const avgPoints = view.order.map((index, pos) => {
+            const v = avgValues ? avgValues[index] : null;
+            return v === null ? null : { x: center(pos), y: yOf(v), v };
+        });
+        const avgPad = (Math.max(1, cfg.average.width) + 3) / 2;
+        /** Marcas da comparação e a linha da média no período `pos` entre x0 e x1. */
         const markBoxes = (pos: number, x0: number, x1: number, inside: boolean): Box[] => {
+            const out = cmpBoxes(pos, x0, x1, inside);
+            const band = avgValues ? polylineBand(avgPoints, pos, x0, x1, avgPad) : null;
+            if (band) {
+                out.push({ x0, x1, y0: band.y0, y1: band.y1 });
+            }
+            return out;
+        };
+        /** Marcas da comparação no período `pos` entre x0 e x1. Dentro da coluna, a coluna clara atrás não atrapalha. */
+        const cmpBoxes = (pos: number, x0: number, x1: number, inside: boolean): Box[] => {
             const out: Box[] = [];
             view.comparisons.forEach((cmp, k) => {
                 const p = cmpPoints[k][pos];
@@ -676,11 +753,85 @@ export class HcRenderer {
             x: pos => cmpX(pos, k), w: cmpW(k), yOf, y0, surface, fade, muted
         }));
 
+        // ---- marcos: linha vertical no período, do alto da linha do texto até o eixo; os textos por cima de todas
+        const markTop = (k: number): number => (markPlaces[k].row >= 0 ? markPlaces[k].row * markRow + 1 : markRoom + 1);
+        markItems.forEach((m, k) => {
+            const x = center(positionOf.get(m.index)!);
+            const top = markTop(k);
+            const color = hc.on ? hc.foreground : m.color;
+            const width = Math.max(0.5, mk.width);
+            markLayer.appendChild(svgEl("line", { x1: x, x2: x, y1: top, y2: axisTop, stroke: surface, "stroke-width": width + 2, opacity: 0.7 }));
+            markLayer.appendChild(svgEl("line", {
+                x1: x, x2: x, y1: top, y2: axisTop, stroke: color, "stroke-width": width,
+                "stroke-dasharray": dashFor(mk.dash, width), "stroke-linecap": mk.dash === "dotted" ? "round" : "butt"
+            }));
+            markLayer.appendChild(svgEl("circle", { cx: x, cy: top + 2, r: 3, fill: color, stroke: surface, "stroke-width": 1.5 }));
+        });
+        markItems.forEach((m, k) => {
+            const place = markPlaces[k];
+            const room = place.x1 - place.x0;
+            const full = textWidth(m.text, mk.fontSize, cfg.font, mk.bold);
+            // Encurtado sem espaço nem para "A…": fica só a linha (o texto aparece na dica).
+            if (place.row < 0 || (room + 0.5 < full && room < 14)) {
+                return;
+            }
+            const value = this.fitText(m.text, room + 0.5, mk.fontSize, cfg.font, mk.bold);
+            text(markLayer, place.anchor === "start" ? place.x0 : place.x1, markTop(k) + mk.fontSize * BASE + 1, value, {
+                "text-anchor": place.anchor, "font-size": mk.fontSize, "font-weight": mk.bold ? BOLD : 400,
+                fill: ink, stroke: surface, "stroke-width": 3, "paint-order": "stroke"
+            });
+        });
+
+        // ---- média móvel: linha na escala das colunas, interrompida onde não há valor
+        const avgColor = hc.on ? hc.foreground : cfg.average.color;
+        const avgLast = [...avgPoints].reverse().find(p => p !== null) || null;
+        if (avgValues) {
+            const width = Math.max(0.5, cfg.average.width);
+            let d = "";
+            let open = false;
+            avgPoints.forEach(p => {
+                if (!p) {
+                    open = false;
+                    return;
+                }
+                d += (open ? "L" : "M") + p.x + "," + p.y;
+                open = true;
+            });
+            if (d) {
+                averageLayer.appendChild(svgEl("path", { d, fill: "none", stroke: surface, "stroke-width": width + 3, "stroke-linejoin": "round", opacity: 0.85 }));
+                averageLayer.appendChild(svgEl("path", {
+                    d, fill: "none", stroke: avgColor, "stroke-width": width, "stroke-linejoin": "round",
+                    "stroke-linecap": cfg.average.dash === "dotted" ? "round" : "butt", "stroke-dasharray": dashFor(cfg.average.dash, width)
+                }));
+            }
+            if (avgLast) {
+                averageLayer.appendChild(svgEl("circle", { cx: avgLast.x, cy: avgLast.y, r: 3.5, fill: avgColor, stroke: surface, "stroke-width": 2 }));
+            }
+        }
+
         // ---- rótulos de dados (coluna e comparação), seletivos quando não cabem
-        this.dataLabels(ctx, labelLayer, {
+        const placedLabels = this.dataLabels(ctx, labelLayer, {
             n, slot, slots, bars, subW, y0, lf, clf, geo, cmpPoints, markBoxes, fade, insideInk, haloAt,
             center, yLabel, cmpLabelsOn
         });
+
+        // ---- valor do último ponto da média: acima dele, sem cobrir os rótulos nem as marcas da comparação
+        if (avgValues && avgLast && cfg.average.labelLast) {
+            const t = yLabel(avgLast.v);
+            const half = textWidth(t, lf, cfg.font) / 2 + 2;
+            const x = Math.min(contentWidth - half, Math.max(half, avgLast.x));
+            const pos = view.order.length - 1 - [...avgPoints].reverse().indexOf(avgLast);
+            const blockers = cmpBoxes(pos, x - half, x + half, false).concat(placedLabels[pos] || []);
+            let box = stackAbove(x - half, x + half, avgLast.y - 6, lf, blockers);
+            if (box.y0 < markRoom) {
+                box = stackBelow(x - half, x + half, avgLast.y + 6, lf, blockers);
+            }
+            // Sem negrito, para não se confundir com o total da coluna.
+            text(averageLayer, x, box.y0 + lf * BASE, t, {
+                "text-anchor": "middle", "font-size": lf, fill: ink,
+                stroke: surface, "stroke-width": 3, "paint-order": "stroke"
+            });
+        }
 
         // ---- linha de base
         axisLayer.appendChild(svgEl("line", { x1: 0, x2: contentWidth, y1: y0, y2: y0, stroke: hc.on ? hc.foreground : cfg.yAxis.gridColor, "stroke-width": 1 }));
@@ -689,7 +840,7 @@ export class HcRenderer {
         view.lines.forEach((ln, k) => {
             const color = hc.on ? hc.foreground : ctx.colorOf(ln.series, "line", ln.colorIndex);
             if (lineBand) {
-                const top = k * bandHeight;
+                const top = markRoom + k * bandHeight;
                 const plotTop = top + nameRow + lf + 6;
                 const plotBottom = top + bandHeight - 6;
                 if (showBandName) {
@@ -879,12 +1030,14 @@ export class HcRenderer {
      * encosta no traço ou na linha da comparação em vez de ficar embaixo deles, e vai para cima quando não cabe.
      * O da comparação fica logo acima da sua marca ou, se a marca está dentro da coluna, acima do rótulo da coluna.
      */
-    private dataLabels(ctx: HcContext, parent: SVGGElement, a: LabelArgs): void {
+    /** Desenha os rótulos de dados e devolve as caixas ocupadas em cada período. */
+    private dataLabels(ctx: HcContext, parent: SVGGElement, a: LabelArgs): Box[][] {
         const { cfg, view } = ctx;
         const hc = cfg.hc;
         const columnsOn = cfg.labels.totals && view.columns.length > 0;
+        const occupied: Box[][] = [];
         if (!columnsOn && !a.cmpLabelsOn) {
-            return;
+            return occupied;
         }
         const { lf, clf, slots, subW } = a;
         const ink = hc.on ? hc.foreground : cfg.labels.color;
@@ -933,6 +1086,7 @@ export class HcRenderer {
             const index = view.order[pos];
             const opacity = a.fade(pos, index);
             const placed: Box[] = [];
+            occupied[pos] = placed;
             const bodies: Box[] = [];
             // Coluna ao lado: rótulo mais largo que a coluna desliza para o lado (sem sair do período) quando
             // isso evita subir por cima da coluna vizinha.
@@ -1022,6 +1176,7 @@ export class HcRenderer {
                 placed.push(box);
             }
         }
+        return occupied;
     }
 
     private comparison(ctx: HcContext, cmp: ViewComparison, color: string, parent: SVGGElement, positionOf: Map<number, number>, m: MarkGeometry): void {
@@ -1151,12 +1306,12 @@ export class HcRenderer {
         }
     }
 
-    private fitText(value: string, max: number, size: number, font: string): string {
-        if (textWidth(value, size, font, true) <= max) {
+    private fitText(value: string, max: number, size: number, font: string, bold = true): string {
+        if (textWidth(value, size, font, bold) <= max) {
             return value;
         }
         let cut = value;
-        while (cut.length > 1 && textWidth(cut + "…", size, font, true) > max) {
+        while (cut.length > 1 && textWidth(cut + "…", size, font, bold) > max) {
             cut = cut.slice(0, -1);
         }
         return cut + "…";
@@ -1194,6 +1349,19 @@ export class HcRenderer {
         for (const ln of view.lines) {
             const v = ln.values[index];
             items.push({ displayName: ln.series.name, value: v === null ? "—" : ctx.exactText(ln.series)(v), color: ctx.colorOf(ln.series, "line", ln.colorIndex), header });
+        }
+        const avgItem = view.average ? view.legend.find(l => l.kind === "average") : undefined;
+        const base = view.columns[0]?.series || data.columns[0];
+        if (view.average && avgItem && base) {
+            const v = view.average[index];
+            items.push({ displayName: avgItem.name, value: v === null ? "—" : ctx.exactText(base)(v), color: cfg.average.color, header });
+        }
+        if (!view.sorted) {
+            for (const m of cfg.milestones.items) {
+                if (m.index === index) {
+                    items.push({ displayName: this.strings("Tooltip_Milestone"), value: m.text || cat.label, color: m.color, header });
+                }
+            }
         }
         for (const ind of view.indicators) {
             const v = ind.texts[index] ?? (ind.values[index] === null ? "—" : ctx.exactText(ind)(ind.values[index]));

@@ -1,6 +1,6 @@
 # Histórico Comparativo
 
-Um visual para **todo histórico por período** de um relatório: admissões mês a mês contra o ano anterior, desligamentos por tipo com o turnover, horas extras com a troca entre horas e valor pago, ausências com o "% abonado" embaixo de cada mês. Colunas por período, a **comparação** (linha tracejada, traço, coluna clara atrás ou coluna ao lado), **linhas numa faixa própria** acima das colunas, **indicadores** sob o eixo e os botões **Mensal / Acumulado**. Segue o padrão visual do repositório ([DESIGN.md](../../DESIGN.md)).
+Um visual para **todo histórico por período** de um relatório: admissões mês a mês contra o ano anterior, desligamentos por tipo com o turnover, horas extras com a troca entre horas e valor pago, ausências com o "% abonado" embaixo de cada mês. Colunas por período, a **comparação** (linha tracejada, traço, coluna clara atrás ou coluna ao lado), **linhas numa faixa própria** acima das colunas, **média móvel**, **marcos** em datas, **indicadores** sob o eixo e os botões **Mensal / Acumulado**. Segue o padrão visual do repositório ([DESIGN.md](../../DESIGN.md)).
 
 O visual é genérico: nenhum nome de medida fica no código. A mesma instância serve para qualquer página, trocando só os campos.
 
@@ -24,9 +24,13 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 |---|---|
 | ![Coluna ao lado](docs/11-coluna-ao-lado.png) | ![Coluna ao lado com duas medidas](docs/12-coluna-ao-lado-duas-medidas.png) |
 
+| Média móvel de 3 meses, com o valor do último ponto | Marcos em datas e média de 6 meses tracejada |
+|---|---|
+| ![Média móvel](docs/13-media-movel.png) | ![Marcos](docs/14-marcos.png) |
+
 ## Como usar
 
-1. Baixe [`dist/histComp.1.2.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/histComp.1.3.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste os campos. **Eixo** e **Colunas** (ou **Linhas**) são obrigatórios.
 
 | Campo | Tipo | Comportamento |
@@ -37,6 +41,7 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 | **Comparação** | Medida | Opcional (ex.: mesmo mês do ano anterior, meta). Pareada com Colunas **pela ordem**: no seletor, cada métrica mostra a sua comparação; lado a lado, cada comparação fica sobre a sua coluna (ou ao lado dela, no estilo **Coluna ao lado**); empilhado, a comparação vale para o total. |
 | **Linhas** | Medida | Opcional (ex.: Turnover %). Numa **faixa própria** acima das colunas, cada linha com a sua escala, sem eixo duplo. Pode ir para a escala das colunas quando a unidade é a mesma. |
 | **Indicadores** | Medida | Opcional. Uma faixa sob o eixo com o número de cada período (ex.: % abonado). Some no Acumulado. Medida de texto também serve. |
+| **Marcos** | Medida | Opcional. Medida de texto com o nome do marco nos períodos que têm um (vazio nos outros), para marcos que vêm do modelo (ex.: uma tabela de eventos). Os marcos também podem ser escritos direto no painel, sem medida. |
 | **Dicas de ferramenta** | Medidas | Entram na dica de cada período. A dica de ferramenta de página também funciona. |
 
 ### Mensal e Acumulado
@@ -59,6 +64,27 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 **Rótulos de dados** (card **Comparação**, desligados por padrão) mostram o valor da comparação em cada período, em cinza e sem negrito para não confundir com o da coluna. Valem para todos os estilos: o número fica logo acima da marca (ponto da linha, traço ou topo da coluna clara ou da coluna ao lado); quando a marca está dentro da coluna, ele vai para cima do rótulo da coluna. Assim o valor da comparação fica sempre por cima e o da coluna sempre mais perto dela.
 
 A dica mostra a **variação** contra a comparação (%, ou p.p. quando a medida é porcentagem), colorida pelo **Melhor quando** do card **Colunas** (ex.: menor é melhor em desligamentos).
+
+### Média móvel
+
+Card **Média móvel** → **Mostrar**. Uma linha na escala das colunas com a média dos últimos meses em cada período:
+
+- **Meses na média:** 3 = o mês e os 2 anteriores (de 2 a 36). Com o eixo por trimestre ou por dia, vale o mesmo número de períodos.
+- **Calcular sobre:** o total das colunas visíveis (padrão: com Legenda, a soma dos itens que estão aparecendo) ou a **Comparação** (ex.: a média do ano anterior).
+- Nos primeiros meses, a linha só começa quando há meses suficientes; ligue **Média parcial nos primeiros meses** para começar já no primeiro, com os meses que existem. Um mês vazio no meio fica fora da conta (como `AVERAGEX`), e um mês sem valor fica sem ponto.
+- A linha aparece na legenda (clique para esconder) e na dica de cada período; os rótulos das colunas desviam dela. **Rótulo no último ponto** mostra o valor mais recente.
+- **Nome na legenda** (vazio = "Média móvel (3 meses)"), cor (padrão: a próxima cor livre da paleta), espessura e estilo (contínua, tracejada, pontilhada).
+- No **Acumulado** e com o eixo ordenado por valor a média não aparece (não teria sentido).
+
+### Marcos
+
+Card **Marcos**: uma linha vertical num período do eixo, com um texto no alto do gráfico (ex.: "Nova política de benefícios" em março de 2025).
+
+- Em **Marco 1**, escreva a **Data** e o **Texto**. O próximo marco aparece assim que o anterior tem data (até 6).
+- A data aceita `03/2026`, `mar/26`, `março de 2026`, `2026-03` ou, num eixo por dia, `15/03/2026`. Ela é comparada com o período do eixo, seja uma coluna de data, **Ano › Mês** ou um texto como `mar/26`. Se o período não está no eixo (fora do filtro, por exemplo), o grupo do marco no painel avisa "(não está no eixo)".
+- Cada marco pode ter a sua cor; sem escolha, usa a **Cor** de **Aparência**, onde ficam também espessura, estilo da linha (tracejada por padrão), tamanho e negrito do texto.
+- Textos que se encostariam descem uma linha; sem espaço, o texto é encurtado com "…". O texto inteiro aparece na dica do período.
+- Marcos do modelo: coloque uma medida de texto no campo **Marcos** (o texto vira o nome do marco naquele período).
 
 ### Rótulos
 
@@ -97,6 +123,8 @@ A dica mostra a **variação** contra a comparação (%, ou p.p. quando a medida
 - **Séries: nome e cor:** um grupo por série (item da legenda ou medida, comparações e linhas) com o **nome** mostrado na legenda, na dica e no seletor de métrica (vazio = o nome do campo) e a cor, quando ela não vem de outro card.
 - **Comparação:** estilo, cor, espessura (linha e traço), marcadores, rótulos de dados e a cor deles.
 - **Linhas:** faixa própria ou mesma escala, altura da faixa, rótulos, espessura, marcadores.
+- **Média móvel:** mostrar, meses na média, calcular sobre, média parcial, nome, cor, espessura, estilo, rótulo no último ponto.
+- **Marcos:** aparência (cor, espessura, estilo, tamanho e negrito do texto) e até 6 marcos com data, texto e cor.
 - **Rótulos de dados:** valor da coluna, posição (acima ou dentro: topo, meio, base), valores das partes da pilha, fonte, cor, cor dentro da coluna, unidades, casas decimais.
 - **Legenda:** mostrar, posição, tamanho da fonte, **texto na cor da série** (em seminegrito, para cores claras continuarem legíveis) ou uma cor só.
 - **Indicadores, Eixo X, Eixo Y** (desligado por padrão: os rótulos já dão os números).

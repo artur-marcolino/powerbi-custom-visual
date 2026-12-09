@@ -382,6 +382,7 @@
       "Rótulos acima ou dentro da coluna, sem ficar embaixo do traço ou da linha",
       "Legenda empilhada ou lado a lado, nomes personalizados e texto na cor da série",
       "Linhas (ex.: turnover) numa faixa própria, sem eixo duplo, e indicadores sob o eixo",
+      "Média móvel de N meses e marcos em datas (ex.: \"Nova política\" em mar/26)",
       "Acumulado que recomeça a cada ano, drill through e dica de página"
     ],
     "cover": "1-admissoes.png",
@@ -394,7 +395,9 @@
       "7-paleta-cockpit.png",
       "8-rotulos-da-comparacao.png",
       "9-rotulos-dentro-e-traco.png",
-      "10-nomes-e-legenda.png"
+      "10-nomes-e-legenda.png",
+      "13-media-movel.png",
+      "14-marcos.png"
     ]
   },
   {

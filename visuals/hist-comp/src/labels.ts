@@ -179,3 +179,70 @@ export function barLayout(slots: number, targets: number[], side: boolean): BarL
     });
     return { side: on, bars: group.length, slotBar, cmpBar, offset, gaps: acc };
 }
+
+/** Texto de um marco: a linha vertical fica em `x` e o texto tem `width` px (0 = marco sem texto). */
+export interface MarkLabel {
+    x: number;
+    width: number;
+}
+
+export interface MarkPlace {
+    /** Linha do texto, de cima para baixo (-1 = sem texto). */
+    row: number;
+    /** start: texto à direita da linha do marco; end: à esquerda (perto da borda direita). */
+    anchor: "start" | "end";
+    x0: number;
+    x1: number;
+}
+
+/**
+ * Onde vai o texto de cada marco no alto do gráfico. O texto fica ao lado da linha vertical, que desce do alto
+ * da sua linha de texto até o eixo; desce uma linha quando encostaria num texto da mesma linha, quando uma linha
+ * de marco de cima passaria por ele ou quando a própria linha cortaria um texto de baixo. Sem linha livre, fica
+ * na que tem menos choques e o texto anterior dessa linha é encurtado para terminar antes da linha deste marco
+ * (largura 0 = sem espaço para o texto).
+ */
+export function placeMarkLabels(items: MarkLabel[], width: number, maxRows: number, gap = 4): MarkPlace[] {
+    const out: MarkPlace[] = items.map(m => ({ row: -1, anchor: "start", x0: m.x, x1: m.x }));
+    const placed: Array<{ x: number; place: MarkPlace }> = [];
+    const order = items.map((_, i) => i).sort((a, b) => items[a].x - items[b].x);
+    for (const i of order) {
+        const { x, width: w } = items[i];
+        if (!(w > 0)) {
+            continue;
+        }
+        const anchor: "start" | "end" = x + gap + w <= width || x - gap - w < 0 ? "start" : "end";
+        const x0 = anchor === "start" ? x + gap : x - gap - w;
+        const x1 = x0 + w;
+        const sameRow = (p: MarkPlace, r: number): boolean => p.row === r && p.x0 < x1 + 8 && x0 < p.x1 + 8;
+        const clashes = (r: number): number => placed.filter(({ x: px, place: p }) =>
+            sameRow(p, r)
+            || (p.row <= r && px >= x0 - 2 && px <= x1 + 2)
+            || (p.row >= r && x >= p.x0 - 2 && x <= p.x1 + 2)
+        ).length;
+        let row = 0;
+        let best = Infinity;
+        for (let r = 0; r < Math.max(1, maxRows); r++) {
+            const c = clashes(r);
+            if (c < best) {
+                best = c;
+                row = r;
+            }
+            if (c === 0) {
+                break;
+            }
+        }
+        if (best > 0) {
+            // Sem linha livre: o texto da esquerda nessa linha termina antes da linha deste marco.
+            const limit = (anchor === "start" ? x : x0) - 8;
+            for (const { place: p } of placed) {
+                if (p.anchor === "start" && sameRow(p, row) && p.x0 < limit + 8) {
+                    p.x1 = Math.max(p.x0, Math.min(p.x1, limit));
+                }
+            }
+        }
+        out[i] = { row, anchor, x0, x1 };
+        placed.push({ x, place: out[i] });
+    }
+    return out;
+}

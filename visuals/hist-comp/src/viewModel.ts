@@ -16,7 +16,7 @@ import PrimitiveValue = powerbi.PrimitiveValue;
 export const MAX_CATEGORIES = 400;
 export const MAX_MEMBERS = 30;
 
-export type SeriesKind = "column" | "comparison" | "line" | "indicator" | "tooltip";
+export type SeriesKind = "column" | "comparison" | "line" | "indicator" | "tooltip" | "milestone" | "average";
 export type ColumnMode = "stack" | "group" | "switch";
 export type LegendMode = "stack" | "group";
 export type ResetMode = "auto" | "never";
@@ -30,6 +30,8 @@ export interface AxisCategory {
     label: string;
     /** Rótulos do caminho, de cima para baixo (ex.: ["2026", "nov"]). */
     path: string[];
+    /** Valores do caminho, de cima para baixo (ex.: [2026, "nov"]), para achar a data de um marco. */
+    raw: PrimitiveValue[];
     /** Grupo = nível de cima do eixo (ex.: o ano). Vazio com um nível só. */
     groupKey: string;
     groupLabel: string;
@@ -78,6 +80,8 @@ export interface HcData {
     lines: Series[];
     indicators: Series[];
     tooltips: Series[];
+    /** Medida de texto com o nome do marco nos períodos que têm um. */
+    milestones: Series[];
     truncated: { categories: boolean; members: boolean };
 }
 
@@ -167,8 +171,8 @@ export function readMatrix(matrix: DataViewMatrix | undefined, labelOf: LabelOf,
     const hasLegend = members.length > 0;
 
     // ---- categorias: folhas das linhas da matriz
-    const leaves: Array<{ node: DataViewMatrixNode; path: string[]; keys: string[]; inner: PrimitiveValue | undefined }> = [];
-    const collect = (node: DataViewMatrixNode, path: string[], keys: string[]): void => {
+    const leaves: Array<{ node: DataViewMatrixNode; path: string[]; keys: string[]; raw: PrimitiveValue[]; inner: PrimitiveValue | undefined }> = [];
+    const collect = (node: DataViewMatrixNode, path: string[], keys: string[], raw: PrimitiveValue[]): void => {
         for (const child of node.children || []) {
             if (child.isSubtotal) {
                 continue;
@@ -178,15 +182,16 @@ export function readMatrix(matrix: DataViewMatrix | undefined, labelOf: LabelOf,
             const source = rowLevels[level]?.sources?.[child.levelValues?.[0]?.levelSourceIndex ?? 0];
             const nextPath = path.concat(labelOf(value, source));
             const nextKeys = keys.concat(keyOf(value));
+            const nextRaw = raw.concat([value as PrimitiveValue]);
             const kids = (child.children || []).filter(c => !c.isSubtotal);
             if (kids.length && level < rowLevels.length - 1) {
-                collect(child, nextPath, nextKeys);
+                collect(child, nextPath, nextKeys, nextRaw);
             } else {
-                leaves.push({ node: child, path: nextPath, keys: nextKeys, inner: value });
+                leaves.push({ node: child, path: nextPath, keys: nextKeys, raw: nextRaw, inner: value });
             }
         }
     };
-    collect(rowRoot!, [], []);
+    collect(rowRoot!, [], [], []);
     const truncatedCategories = leaves.length > MAX_CATEGORIES;
     const used = leaves.slice(0, MAX_CATEGORIES);
     const levels = used.reduce((m, l) => Math.max(m, l.path.length), 0);
@@ -209,6 +214,7 @@ export function readMatrix(matrix: DataViewMatrix | undefined, labelOf: LabelOf,
             key: leaf.keys.join(SEP),
             label: leaf.path[leaf.path.length - 1] ?? "",
             path: leaf.path,
+            raw: leaf.raw,
             groupKey,
             groupLabel,
             reset,
@@ -299,6 +305,7 @@ export function readMatrix(matrix: DataViewMatrix | undefined, labelOf: LabelOf,
             lines: wholeSeries("lines", "line"),
             indicators: wholeSeries("indicators", "indicator"),
             tooltips: wholeSeries("tooltips", "tooltip"),
+            milestones: wholeSeries("milestones", "milestone"),
             truncated: { categories: truncatedCategories, members: allMembers.length > members.length }
         }
     };
@@ -317,6 +324,46 @@ export interface ViewOptions {
     /** Chaves das séries escondidas pela legenda. */
     hidden: Set<string>;
     sort: SortMode;
+    /** Média móvel (sem = desligada). */
+    average?: AverageOptions;
+}
+
+export interface AverageOptions {
+    /** Períodos em cada ponto (ex.: 3 = o mês e os 2 anteriores). */
+    window: number;
+    /** Nos primeiros períodos, média com o que houver (senão a linha começa com a janela inteira). */
+    partial: boolean;
+    /** Sobre o total das colunas visíveis ou sobre a comparação. */
+    base: "columns" | "comparison";
+    /** Nome na legenda e na dica. */
+    name: string;
+}
+
+/** Chave da média móvel na legenda (esconder e mostrar). */
+export const AVERAGE_KEY = "average";
+
+/**
+ * Média móvel: em cada período, a média dos `window` períodos que terminam nele. Período sem valor (mês futuro)
+ * fica sem ponto; vazio no meio da janela não entra na conta (como AVERAGEX no DAX). No começo, só com a janela
+ * inteira dentro do eixo, ou com o que houver se `partial`.
+ */
+export function movingAverage(values: Array<number | null>, window: number, partial: boolean): Array<number | null> {
+    const w = Math.max(1, Math.round(window));
+    return values.map((v, i) => {
+        if (v === null || (!partial && i < w - 1)) {
+            return null;
+        }
+        let sum = 0;
+        let count = 0;
+        for (let j = Math.max(0, i - w + 1); j <= i; j++) {
+            const x = values[j];
+            if (x !== null) {
+                sum += x;
+                count++;
+            }
+        }
+        return count ? sum / count : null;
+    });
 }
 
 export interface ViewSeries {
@@ -352,6 +399,8 @@ export interface HcView {
     /** Itens da legenda, na ordem. */
     legend: Array<{ key: string; name: string; kind: SeriesKind; colorIndex: number; hidden: boolean }>;
     sorted: boolean;
+    /** Média móvel por categoria (ordem original), ou null quando desligada, escondida, no acumulado ou ordenada. */
+    average: Array<number | null> | null;
 }
 
 function sumOrNull(values: Array<number | null>): number | null {
@@ -434,6 +483,19 @@ export function buildView(data: HcData, options: ViewOptions): HcView {
         legend.push({ key: s.key, name: s.name, kind: "line", colorIndex: s.metric, hidden: options.hidden.has(s.key) });
     }
 
+    // Média móvel: dos valores mensais (no acumulado e com o eixo ordenado por valor não faz sentido).
+    let average: Array<number | null> | null = null;
+    const avg = options.average;
+    if (avg && !options.cumulative && !sorted) {
+        const base = avg.base === "comparison" && comparisons.length
+            ? comparisons[0].values
+            : data.categories.map((_, i) => sumOrNull(totals.map(t => t[i])));
+        legend.push({ key: AVERAGE_KEY, name: avg.name, kind: "average", colorIndex: 0, hidden: options.hidden.has(AVERAGE_KEY) });
+        if (!options.hidden.has(AVERAGE_KEY)) {
+            average = movingAverage(base, avg.window, avg.partial);
+        }
+    }
+
     return {
         order,
         slots,
@@ -445,7 +507,8 @@ export function buildView(data: HcData, options: ViewOptions): HcView {
         switchable: switching ? data.metricNames : [],
         metric,
         legend,
-        sorted
+        sorted,
+        average
     };
 }
 

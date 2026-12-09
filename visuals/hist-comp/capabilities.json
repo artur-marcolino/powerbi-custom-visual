@@ -49,6 +49,14 @@
             "kind": "Measure"
         },
         {
+            "displayName": "Marcos",
+            "displayNameKey": "Role_Milestones",
+            "description": "Opcional: medida de texto com o nome do marco nos períodos que têm um (ex.: \"Nova política\" em mar/26).",
+            "descriptionKey": "Role_Milestones_Desc",
+            "name": "milestones",
+            "kind": "Measure"
+        },
+        {
             "displayName": "Dicas de ferramenta",
             "displayNameKey": "Role_Tooltips",
             "description": "Medidas extras mostradas ao passar o mouse.",
@@ -787,6 +795,241 @@
                     }
                 }
             }
+        },
+        "average": {
+            "properties": {
+                "show": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "window": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "base": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "columns",
+                                "displayName": "Colunas (total do período)"
+                            },
+                            {
+                                "value": "comparison",
+                                "displayName": "Comparação"
+                            }
+                        ]
+                    }
+                },
+                "partial": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "label": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "color": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "width": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "style": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "solid",
+                                "displayName": "Contínua"
+                            },
+                            {
+                                "value": "dashed",
+                                "displayName": "Tracejada"
+                            },
+                            {
+                                "value": "dotted",
+                                "displayName": "Pontilhada"
+                            }
+                        ]
+                    }
+                },
+                "labelLast": {
+                    "type": {
+                        "bool": true
+                    }
+                }
+            }
+        },
+        "milestones": {
+            "properties": {
+                "color": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "width": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "style": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "solid",
+                                "displayName": "Contínua"
+                            },
+                            {
+                                "value": "dashed",
+                                "displayName": "Tracejada"
+                            },
+                            {
+                                "value": "dotted",
+                                "displayName": "Pontilhada"
+                            }
+                        ]
+                    }
+                },
+                "fontSize": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "bold": {
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "date1": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "text1": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "color1": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "date2": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "text2": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "color2": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "date3": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "text3": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "color3": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "date4": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "text4": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "color4": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "date5": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "text5": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "color5": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "date6": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "text6": {
+                    "type": {
+                        "text": true
+                    }
+                },
+                "color6": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "dataViewMappings": [
@@ -846,6 +1089,11 @@
                         {
                             "for": {
                                 "in": "indicators"
+                            }
+                        },
+                        {
+                            "for": {
+                                "in": "milestones"
                             }
                         },
                         {
