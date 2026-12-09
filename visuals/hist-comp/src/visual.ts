@@ -529,6 +529,7 @@ export class Visual implements IVisual {
                 colors: this.averageColors(data, view),
                 placement: enumValue(s.averageCard.placement) === "same" ? "same" : "band",
                 bandShare: clamp(s.averageCard.bandShare.value, 10, 60) / 100,
+                markValues: s.averageCard.markValues.value,
                 width: clamp(s.averageCard.width.value, 0.5, 10),
                 dash: enumValue(s.averageCard.style),
                 labels: (["ends", "last", "none"].includes(enumValue(s.averageCard.labels)) ? enumValue(s.averageCard.labels) : "ends") as HcConfig["average"]["labels"]
@@ -577,7 +578,7 @@ export class Visual implements IVisual {
             s.modeCard.background.visible = s.modeCard.activeBackground.visible = s.modeCard.activeColor.visible = s.modeCard.show.value;
         s.yAxisCard.gridColor.visible = s.yAxisCard.grid.value;
         const avg = s.averageCard;
-        for (const slice of [avg.window, avg.partial, avg.placement, avg.labels, avg.label, avg.color, avg.width, avg.style]) {
+        for (const slice of [avg.window, avg.partial, avg.placement, avg.labels, avg.markValues, avg.label, avg.color, avg.width, avg.style]) {
             slice.visible = avg.show.value;
         }
         avg.base.visible = avg.show.value && !!data?.comparisons.length;

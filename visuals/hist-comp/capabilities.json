@@ -864,6 +864,11 @@
                         ]
                     }
                 },
+                "markValues": {
+                    "type": {
+                        "bool": true
+                    }
+                },
                 "label": {
                     "type": {
                         "text": true

@@ -49,6 +49,8 @@ export interface HcConfig {
         color: string; colors: Record<string, string>; width: number; dash: string;
         /** Valores escritos na linha: no primeiro e no último ponto, só no último ou nenhum. */
         labels: "ends" | "last" | "none";
+        /** Valor da média no período de cada marco. */
+        markValues: boolean;
         /** band: faixa própria logo acima das colunas (escala própria); same: sobre as colunas, na escala delas. */
         placement: "band" | "same";
         /** Parte da altura do gráfico ocupada pela faixa (0,1 a 0,6). */
@@ -877,44 +879,75 @@ export class HcRenderer {
             center, yLabel, cmpLabelsOn
         });
 
-        // ---- valores da média no primeiro e no último ponto (ou só no último)
+        // ---- valores da média: no primeiro e no último ponto (ou só no último) e no período de cada marco
         const avgTaken: Box[] = [];
-        for (const line of cfg.average.labels === "none" ? [] : avgLines) {
+        const overlaps = (a: Box, b: Box): boolean => a.x0 < b.x1 + 2 && b.x0 < a.x1 + 2 && a.y0 < b.y1 + 1 && b.y0 < a.y1 + 1;
+        const markPositions = new Set(cfg.average.markValues ? markItems.map(m => positionOf.get(m.index)!) : []);
+        for (const line of avgLines) {
             const filled = line.points.filter((p): p is NonNullable<typeof p> => p !== null);
             if (!filled.length) {
                 continue;
             }
-            const ends = cfg.average.labels === "ends" && filled.length > 1 ? [0, filled.length - 1] : [filled.length - 1];
-            for (const k of ends) {
+            // Pontas sempre aparecem; os marcos, quando há lugar. Ponta que cai num marco fica ao lado da linha dele.
+            const requests: Array<{ k: number; end: boolean }> = [];
+            if (cfg.average.labels !== "none") {
+                const ends = cfg.average.labels === "ends" && filled.length > 1 ? [0, filled.length - 1] : [filled.length - 1];
+                ends.forEach(k => requests.push({ k, end: true }));
+            }
+            filled.forEach((p, k) => {
+                if (markPositions.has(p.pos) && !requests.some(r => r.k === k)) {
+                    requests.push({ k, end: false });
+                }
+            });
+            for (const { k, end } of requests) {
                 const p = filled[k];
-                // Vizinho na linha: o rótulo vai para o lado oposto ao do traço que chega ou sai do ponto.
-                const next = filled[k === 0 ? 1 : k - 1];
+                const mark = markPositions.has(p.pos);
                 const t = yLabel(p.v);
-                const half = textWidth(t, lf, cfg.font) / 2 + 2;
-                const x = Math.min(contentWidth - half, Math.max(half, p.x));
-                let box: Box;
+                const w = textWidth(t, lf, cfg.font) + 4;
+                // No marco, o número fica ao lado da linha vertical (à direita; perto da borda, à esquerda), sem
+                // encostar nela nem no ponto (lado a lado, o ponto fica no centro da coluna, fora da linha);
+                // nas pontas, centrado no ponto.
+                const lineX = center(p.pos);
+                const right = Math.max(p.x, lineX) + 4 + w <= contentWidth;
+                const x0 = mark
+                    ? (right ? Math.max(p.x, lineX) + 4 : Math.min(p.x, lineX) - 4 - w)
+                    : Math.min(contentWidth - w, Math.max(0, p.x - w / 2));
+                const x1 = x0 + w;
+                // Vizinho na linha do lado do número: ele vai para o lado oposto ao do traço (acima se o traço desce).
+                const next = mark ? filled[right ? k + 1 : k - 1] : filled[k === 0 ? 1 : k - 1];
+                const preferBelow = next !== undefined && next.y < p.y;
+                const above: Box = { x0, x1, y0: p.y - 5 - lf, y1: p.y - 5 };
+                const below: Box = { x0, x1, y0: p.y + 5, y1: p.y + 5 + lf };
+                let box: Box | undefined;
                 if (avgBand) {
                     const top = avgTop(line.band) + avgNameRow;
                     const bottom = avgTop(line.band) + avgBandHeight;
-                    const above = { x0: x - half, x1: x + half, y0: p.y - 5 - lf, y1: p.y - 5 };
-                    const below = { x0: x - half, x1: x + half, y0: p.y + 5, y1: p.y + 5 + lf };
-                    const fitsAbove = above.y0 >= top;
-                    const fitsBelow = below.y1 <= bottom;
-                    const preferBelow = next !== undefined && next.y < p.y;
-                    box = (preferBelow ? fitsBelow || !fitsAbove : !fitsAbove && fitsBelow) ? below : above;
+                    const ok = (b: Box): boolean => b.y0 >= top && b.y1 <= bottom && !avgTaken.some(o => overlaps(o, b));
+                    const order = preferBelow ? [below, above] : [above, below];
+                    box = order.find(ok);
+                    if (!box && end) {
+                        // Ponta sem lugar livre: fica no lado que cabe na faixa mesmo assim.
+                        box = preferBelow ? (below.y1 <= bottom ? below : above) : (above.y0 >= top ? above : below);
+                    }
                 } else {
-                    // Sobre as colunas: acima do ponto, desviando dos rótulos delas e da comparação.
+                    // Sobre as colunas: acima do ponto, desviando dos rótulos delas, da comparação e das outras médias.
                     const taken = placedLabels[p.pos] || (placedLabels[p.pos] = []);
-                    const blockers = cmpBoxes(p.pos, x - half, x + half, false).concat(taken, avgTaken);
-                    box = stackAbove(x - half, x + half, p.y - 6, lf, blockers);
+                    const blockers = cmpBoxes(p.pos, x0, x1, false).concat(taken, avgTaken);
+                    box = stackAbove(x0, x1, p.y - 6, lf, blockers);
                     if (box.y0 < markRoom) {
-                        box = stackBelow(x - half, x + half, p.y + 6, lf, blockers);
+                        box = stackBelow(x0, x1, p.y + 6, lf, blockers);
                     }
                     taken.push(box);
                 }
+                if (!box) {
+                    continue;
+                }
                 avgTaken.push(box);
+                if (mark) {
+                    averageLayer.appendChild(svgEl("circle", { cx: p.x, cy: p.y, r: 3, fill: line.color, stroke: surface, "stroke-width": 1.5 }));
+                }
                 // Sem negrito, para não se confundir com o total da coluna.
-                text(averageLayer, x, box.y0 + lf * BASE, t, {
+                text(averageLayer, (box.x0 + box.x1) / 2, box.y0 + lf * BASE, t, {
                     "text-anchor": "middle", "font-size": lf, fill: ink,
                     stroke: surface, "stroke-width": 3, "paint-order": "stroke"
                 });

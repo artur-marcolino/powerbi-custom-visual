@@ -229,12 +229,13 @@ class AverageCard extends FormattingSettingsCard {
     width = num("width", "Espessura (px)", 2);
     style = dropdown("style", "Estilo da linha", LINE_STYLE_ITEMS, 0);
     labels = dropdown("labels", "Rótulos", AVERAGE_LABEL_ITEMS, 0);
+    markValues = toggle("markValues", "Valor nos marcos", true);
 
     name = "average";
     displayName = "Média móvel";
     slices: FormattingSettingsSlice[] = [
-        this.show, this.window, this.base, this.partial, this.placement, this.bandShare, this.labels, this.label, this.color, this.width,
-        this.style
+        this.show, this.window, this.base, this.partial, this.placement, this.bandShare, this.labels, this.markValues, this.label, this.color,
+        this.width, this.style
     ];
 }
 

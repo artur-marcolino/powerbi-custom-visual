@@ -24,13 +24,13 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 |---|---|
 | ![Coluna ao lado](docs/11-coluna-ao-lado.png) | ![Coluna ao lado com duas medidas](docs/12-coluna-ao-lado-duas-medidas.png) |
 
-| Média móvel de 3 meses numa faixa logo acima das colunas, com o primeiro e o último valor | Marcos em datas e média de 6 meses tracejada |
+| Média móvel de 3 meses numa faixa logo acima das colunas, com o primeiro e o último valor | Marcos em datas e média de 6 meses tracejada, com o valor dela em cada marco |
 |---|---|
 | ![Média móvel](docs/13-media-movel.png) | ![Marcos](docs/14-marcos.png) |
 
 ## Como usar
 
-1. Baixe [`dist/histComp.1.3.3.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/histComp.1.3.4.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste os campos. **Eixo** e **Colunas** (ou **Linhas**) são obrigatórios.
 
 | Campo | Tipo | Comportamento |
@@ -71,6 +71,7 @@ Card **Média móvel** → **Mostrar**. Uma linha com a média móvel dos valore
 
 - **Posição:** **Faixa própria acima das colunas** (padrão): a linha fica sempre acima das barras, logo acima delas, sem cruzar com elas, com os rótulos nem com as medidas de **Linhas** (que ficam nas suas faixas, mais acima, ou na escala das colunas). A escala da faixa vai do menor ao maior valor da média, para as subidas e descidas aparecerem. **Altura da faixa (% do gráfico)** (padrão 30%, de 10 a 60) define o espaço; as colunas ficam sempre com pelo menos um terço da altura. **Sobre as colunas (mesma escala)**: a linha passa pelas barras, na escala delas, para comparar a média com o valor de cada mês.
 - **Rótulos:** o valor da média no **primeiro e no último** ponto (padrão), **só no último** ou **nenhum**. Na faixa, o número fica acima ou abaixo do ponto, do lado oposto ao da linha que chega nele; sobre as colunas, desvia dos rótulos delas.
+- **Valor nos marcos** (ligado): o valor da média no período de cada **marco**, com um ponto na linha e o número ao lado da linha do marco (à direita; perto da borda, à esquerda), para ver como a média estava em cada evento. Se dois números se encostariam, o de um marco fica de fora (o valor continua na dica).
 
 - **Meses na média:** 3 = o mês e os 2 anteriores (de 2 a 36). Com o eixo por trimestre ou por dia, vale o mesmo número de períodos.
 - **Calcular sobre:** **Valores das colunas** (padrão) ou a **Comparação** (ex.: a média do ano anterior).
@@ -128,7 +129,7 @@ Card **Marcos**: uma linha vertical num período do eixo, com um texto no alto d
 - **Séries: nome e cor:** um grupo por série (item da legenda ou medida, comparações e linhas) com o **nome** mostrado na legenda, na dica e no seletor de métrica (vazio = o nome do campo) e a cor, quando ela não vem de outro card.
 - **Comparação:** estilo, cor, espessura (linha e traço), marcadores, rótulos de dados e a cor deles.
 - **Linhas:** faixa própria ou mesma escala, altura da faixa, rótulos, espessura, marcadores.
-- **Média móvel:** mostrar, meses na média, calcular sobre, média parcial, posição (faixa própria acima das colunas ou sobre elas), altura da faixa (% do gráfico), rótulos (primeiro e último, só o último, nenhum), nome, cor, espessura, estilo.
+- **Média móvel:** mostrar, meses na média, calcular sobre, média parcial, posição (faixa própria acima das colunas ou sobre elas), altura da faixa (% do gráfico), rótulos (primeiro e último, só o último, nenhum), valor nos marcos, nome, cor, espessura, estilo.
 - **Marcos:** aparência (cor, espessura, estilo, tamanho e negrito do texto) e até 6 marcos com data, texto e cor.
 - **Rótulos de dados:** valor da coluna, posição (acima ou dentro: topo, meio, base), valores das partes da pilha, fonte, cor, cor dentro da coluna, unidades, casas decimais.
 - **Legenda:** mostrar, posição, tamanho da fonte, **texto na cor da série** (em seminegrito, para cores claras continuarem legíveis) ou uma cor só.
