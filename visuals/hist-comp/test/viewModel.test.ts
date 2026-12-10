@@ -2,7 +2,9 @@ import powerbi from "powerbi-visuals-api";
 
 import { BAR_GAP, Box, PAIR_GAP, barLayout, insideSpot, placeMarkLabels, polylineBand, stackAbove, stackBelow } from "../src/labels";
 import { categoryPeriod, findCategory, parsePeriod } from "../src/marks";
-import { AVERAGE_KEY, HcData, ViewOptions, buildView, labelStep, movingAverage, readMatrix, selectiveLabels } from "../src/viewModel";
+import {
+    AVERAGE_KEY, HcData, ViewOptions, buildView, labelStep, movingAverage, normalizePicked, readMatrix, resolveCombine, selectiveLabels, unitOf
+} from "../src/viewModel";
 
 import DataViewMatrix = powerbi.DataViewMatrix;
 import DataViewMatrixNode = powerbi.DataViewMatrixNode;
@@ -219,6 +221,122 @@ describe("vista", () => {
         expect(view.switchable).toHaveLength(2);
         expect(view.columns.map(c => c.values[0])).toEqual([20, 21]);
         expect(view.columns.map(c => c.colorIndex)).toEqual([0, 1]);
+    });
+});
+
+describe("seletor com várias medidas (escolhidas)", () => {
+    // Vendas (quantidade), Lucro (R$) e Receita (R$), cada uma com a comparação do ano anterior.
+    const sales = (): HcData => read(fakeMatrix([["jan"], ["fev"], ["mar"]], [
+        { role: "columns", name: "Vendas", format: "#,0" }, { role: "columns", name: "Lucro", format: "\\R$ #,0.00" },
+        { role: "columns", name: "Receita", format: "\\R$ #,0.00" },
+        { role: "comparison", name: "Vendas LY", format: "#,0" }, { role: "comparison", name: "Lucro LY", format: "\\R$ #,0.00" },
+        { role: "comparison", name: "Receita LY", format: "\\R$ #,0.00" },
+        { role: "lines", name: "Margem", format: "0.0%" }
+    ], undefined, (r, _, m) => [
+        [120, 130, 125], [35000, 41000, 39000], [90000, 98000, 95000],
+        [110, 128, 119], [30000, 40000, 37000], [85000, 97000, 99000], [0.38, 0.42, 0.41]
+    ][m][r]));
+    const pick = (over: Partial<ViewOptions> = {}): ViewOptions => options({ columnMode: "pick", ...over });
+
+    it("sem escolha: só a primeira, com a sua comparação", () => {
+        const view = buildView(sales(), pick());
+        expect(view.picked).toEqual([0]);
+        expect(view.combine).toBeNull();
+        expect(view.switchable).toEqual(["Vendas", "Lucro", "Receita"]);
+        expect(view.columns.map(c => c.series.name)).toEqual(["Vendas"]);
+        expect(view.comparisons.map(c => c.series.name)).toEqual(["Vendas LY"]);
+        expect(view.lines.map(l => l.series.name)).toEqual(["Margem"]);
+    });
+
+    it("uma escolhida: igual ao seletor de uma por vez", () => {
+        const view = buildView(sales(), pick({ picked: [1] }));
+        expect(view.columns.map(c => c.series.name)).toEqual(["Lucro"]);
+        expect(view.comparisons.map(c => c.series.name)).toEqual(["Lucro LY"]);
+        expect(view.metric).toBe(1);
+    });
+
+    it("automático, mesma unidade e tamanhos parecidos: lado a lado, cada comparação na sua coluna", () => {
+        const view = buildView(sales(), pick({ picked: [2, 1] }));
+        expect(view.picked).toEqual([1, 2]);
+        expect(view.combine).toBe("group");
+        expect(view.slots).toBe(2);
+        expect(view.columns.map(c => [c.series.name, c.slot])).toEqual([["Lucro", 0], ["Receita", 1]]);
+        expect(view.comparisons.map(c => [c.series.name, c.target])).toEqual([["Lucro LY", 0], ["Receita LY", 1]]);
+    });
+
+    it("automático, unidades diferentes (quantidade e R$): a 1ª em colunas, a outra em linha com escala própria", () => {
+        const view = buildView(sales(), pick({ picked: [0, 1] }));
+        expect(view.combine).toBe("lines");
+        expect(view.slots).toBe(1);
+        expect(view.columns.map(c => c.series.name)).toEqual(["Vendas"]);
+        expect(view.comparisons.map(c => [c.series.name, c.target])).toEqual([["Vendas LY", -1]]);
+        expect(view.lines.map(l => [l.series.name, l.ownScale])).toEqual([["Margem", false], ["Lucro", true]]);
+        expect(view.legend.map(l => [l.name, l.kind])).toEqual([["Vendas", "column"], ["Vendas LY", "comparison"], ["Margem", "line"], ["Lucro", "line"]]);
+    });
+
+    it("automático, mesmo formato mas uma mais de 10 vezes maior: escala própria", () => {
+        const data = read(fakeMatrix([["jan"], ["fev"]], [{ role: "columns", name: "A" }, { role: "columns", name: "B" }], undefined,
+            (r, _, m) => [[5, 6], [500, 650]][m][r]));
+        expect(buildView(data, pick({ picked: [0, 1] })).combine).toBe("lines");
+        const close = read(fakeMatrix([["jan"], ["fev"]], [{ role: "columns", name: "A" }, { role: "columns", name: "B" }], undefined,
+            (r, _, m) => [[50, 60], [300, 350]][m][r]));
+        expect(buildView(close, pick({ picked: [0, 1] })).combine).toBe("group");
+    });
+
+    it("escolha do painel vale mais que o automático", () => {
+        expect(buildView(sales(), pick({ picked: [0, 1], combine: "group" })).slots).toBe(2);
+        const stacked = buildView(sales(), pick({ picked: [1, 2], combine: "stack" }));
+        expect(stacked.slots).toBe(1);
+        expect(stacked.totals[0]).toEqual([125000, 139000, 134000]);
+        expect(stacked.comparisons.map(c => [c.series.name, c.target])).toEqual([["Lucro LY", -1], ["Receita LY", -1]]);
+        expect(buildView(sales(), pick({ picked: [1, 2], combine: "lines" })).lines.map(l => l.series.name)).toEqual(["Margem", "Receita"]);
+    });
+
+    it("todas lado a lado: comparação de cada uma na sua coluna", () => {
+        const view = buildView(sales(), pick({ picked: [0, 1, 2], combine: "group" }));
+        expect(view.slots).toBe(3);
+        expect(view.comparisons.map(c => c.target)).toEqual([0, 1, 2]);
+    });
+
+    it("medida que virou linha soma no acumulado como as colunas e some quando escondida na legenda", () => {
+        const data = sales();
+        const view = buildView(data, pick({ picked: [0, 1], cumulative: true }));
+        expect(view.lines.find(l => l.ownScale)?.values).toEqual([35000, 76000, 115000]);
+        expect(view.lines.find(l => !l.ownScale)?.values).toEqual([0.38, 0.42, 0.41]);
+        const hidden = buildView(data, pick({ picked: [0, 1], hidden: new Set([data.columns[1].key]) }));
+        expect(hidden.lines.map(l => l.series.name)).toEqual(["Margem"]);
+        expect(hidden.legend.find(l => l.name === "Lucro")?.hidden).toBe(true);
+    });
+
+    it("com Legenda, o modo escolher alterna uma medida por vez", () => {
+        const data = read(fakeMatrix([["jan"]], [{ role: "columns", name: "Qtd" }, { role: "columns", name: "Valor" }], ["A", "B"],
+            (_, member, m) => (member === "total" ? 0 : (m + 1) * 10 + (member as number))));
+        const view = buildView(data, pick({ picked: [0, 1], metric: 1 }));
+        expect(view.picked).toEqual([]);
+        expect(view.columns.map(c => c.values[0])).toEqual([20, 21]);
+    });
+
+    it("uma medida só: sem seletor", () => {
+        const data = read(fakeMatrix([["jan"]], [{ role: "columns", name: "Qtd" }], undefined, () => 1));
+        const view = buildView(data, pick({ picked: [0] }));
+        expect(view.switchable).toEqual([]);
+        expect(view.picked).toEqual([]);
+    });
+
+    it("escolhidas: em ordem, sem repetir e só as que existem; nenhuma = a primeira", () => {
+        expect(normalizePicked([2, 0, 2, 9, -1], 3)).toEqual([0, 2]);
+        expect(normalizePicked([], 3)).toEqual([0]);
+        expect(normalizePicked(undefined, 2)).toEqual([0]);
+    });
+
+    it("unidade pelo formato", () => {
+        expect(unitOf("0.0%")).toBe("pct");
+        expect(unitOf("\\R$ #,0.00")).toBe("cur");
+        expect(unitOf("\"R$\" #,0")).toBe("cur");
+        expect(unitOf("$#,0")).toBe("cur");
+        expect(unitOf("#,0")).toBe("num");
+        expect(unitOf(undefined)).toBe("num");
+        expect(resolveCombine("stack", sales(), [0, 1])).toBe("stack");
     });
 });
 

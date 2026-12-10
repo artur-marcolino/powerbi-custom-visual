@@ -33,8 +33,14 @@ const text = (name: string, displayName: string, value = "", placeholder = ""): 
     new formattingSettings.TextInput({ name, displayName, value, placeholder });
 
 export const COLUMN_MODE_ITEMS = enumItems(
-    ["stack", "Empilhadas"], ["group", "Lado a lado"], ["switch", "Uma por vez (seletor de métrica)"]
+    ["stack", "Empilhadas"], ["group", "Lado a lado"], ["switch", "Uma por vez (seletor de métrica)"],
+    ["pick", "Escolhidas no seletor (uma ou várias)"]
 );
+export const PICK_COMBINE_ITEMS = enumItems(
+    ["auto", "Automático"], ["group", "Lado a lado (mesma escala)"], ["stack", "Empilhadas (mesma escala)"],
+    ["lines", "1ª em colunas, as outras em linha (escala própria)"]
+);
+export const PICK_START_ITEMS = enumItems(["first", "Só a primeira"], ["all", "Todas"]);
 export const LEGEND_MODE_ITEMS = enumItems(["stack", "Empilhadas"], ["group", "Lado a lado"]);
 export const SORT_ITEMS = enumItems(["model", "Ordem do eixo"], ["desc", "Maior valor primeiro"], ["asc", "Menor valor primeiro"]);
 export const POLARITY_ITEMS = enumItems(["higher", "Maior é melhor"], ["lower", "Menor é melhor"], ["neutral", "Neutro (sem cor)"]);
@@ -114,10 +120,16 @@ class ModeCard extends FormattingSettingsCard {
 class MetricCard extends FormattingSettingsCard {
     style = dropdown("style", "Estilo do seletor", CHOOSER_ITEMS, 0);
     label = text("label", "Rótulo (lista suspensa)", "Métrica");
+    combine = new formattingSettings.ItemDropdown({
+        name: "combine", displayName: "Várias escolhidas", items: PICK_COMBINE_ITEMS, value: PICK_COMBINE_ITEMS[0],
+        description: "Automático: lado a lado quando as medidas têm a mesma unidade e tamanhos parecidos; senão a 1ª fica em colunas "
+            + "e as outras viram linha numa faixa própria, cada uma com a sua escala (ex.: vendas em quantidade e lucro em R$)."
+    });
+    initial = dropdown("initial", "Escolhidas ao abrir", PICK_START_ITEMS, 0);
 
     name = "metric";
     displayName = "Seletor de métrica";
-    slices: FormattingSettingsSlice[] = [this.style, this.label];
+    slices: FormattingSettingsSlice[] = [this.style, this.label, this.combine, this.initial];
 }
 
 class ColumnsCard extends FormattingSettingsCard {

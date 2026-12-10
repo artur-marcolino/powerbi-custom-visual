@@ -32,5 +32,6 @@
     "Note_TruncatedMembers": "Legenda com os primeiros {0} itens",
     "Card_SeriesColors": "Séries: nome e cor",
     "Field_Name": "Nome (legenda e dica)",
-    "Field_Color": "Cor"
+    "Field_Color": "Cor",
+    "Pick_All": "Todas"
 }

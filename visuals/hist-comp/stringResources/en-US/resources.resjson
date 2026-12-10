@@ -32,5 +32,6 @@
     "Note_TruncatedMembers": "Legend with the first {0} items",
     "Card_SeriesColors": "Series: name and color",
     "Field_Name": "Name (legend and tooltip)",
-    "Field_Color": "Color"
+    "Field_Color": "Color",
+    "Pick_All": "All"
 }

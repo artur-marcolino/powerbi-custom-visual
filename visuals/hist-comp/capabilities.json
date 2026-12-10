@@ -292,6 +292,42 @@
                     "type": {
                         "text": true
                     }
+                },
+                "combine": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "auto",
+                                "displayName": "Automático"
+                            },
+                            {
+                                "value": "group",
+                                "displayName": "Lado a lado (mesma escala)"
+                            },
+                            {
+                                "value": "stack",
+                                "displayName": "Empilhadas (mesma escala)"
+                            },
+                            {
+                                "value": "lines",
+                                "displayName": "1ª em colunas, as outras em linha (escala própria)"
+                            }
+                        ]
+                    }
+                },
+                "initial": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "first",
+                                "displayName": "Só a primeira"
+                            },
+                            {
+                                "value": "all",
+                                "displayName": "Todas"
+                            }
+                        ]
+                    }
                 }
             }
         },
@@ -311,6 +347,10 @@
                             {
                                 "value": "switch",
                                 "displayName": "Uma por vez (seletor de métrica)"
+                            },
+                            {
+                                "value": "pick",
+                                "displayName": "Escolhidas no seletor (uma ou várias)"
                             }
                         ]
                     }

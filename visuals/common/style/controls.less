@@ -71,6 +71,99 @@
     outline-offset: 1px;
 }
 
+// Várias escolhas: botões com caixa de marcar e lista suspensa com caixas.
+.cv-multi .cv-seg-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding-left: 9px;
+}
+
+.cv-check {
+    flex: 0 0 auto;
+    display: block;
+}
+
+.cv-seg-text,
+.cv-pick-text,
+.cv-pick-value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cv-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.cv-pick-box {
+    position: relative;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.cv-pick-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    padding: 4px 10px;
+    border: 1px solid rgba(0, 0, 0, .14);
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+}
+
+.cv-pick-caret {
+    flex: 0 0 auto;
+}
+
+.cv-pick-btn:focus-visible,
+.cv-pick-item:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+.cv-pick-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    z-index: 20;
+    min-width: 100%;
+    max-width: 280px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 4px;
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .08), 0 8px 24px rgba(0, 0, 0, .16);
+}
+
+.cv-pick-menu[hidden] {
+    display: none;
+}
+
+.cv-pick-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.cv-pick-item:hover {
+    background: rgba(0, 0, 0, .06);
+}
+
 @media (prefers-reduced-motion: reduce) {
     .cv-seg-btn {
         transition: none;

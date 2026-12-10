@@ -16,8 +16,8 @@ import { categoryPeriod, findCategory } from "./marks";
 import { HcConfig, HcContext, HcRenderer, Milestone, NumText } from "./render";
 import { VisualFormattingSettingsModel, applyPreset, enumValue } from "./settings";
 import {
-    AVERAGE_KEY, ColumnMode, HcData, HcView, LegendMember, LegendMode, MAX_CATEGORIES, MAX_MEMBERS, ResetMode, Series, SortMode, buildView,
-    readMatrix
+    AVERAGE_KEY, ColumnMode, HcData, HcView, LegendMember, LegendMode, MAX_CATEGORIES, MAX_MEMBERS, PickCombine, ResetMode, Series, SortMode, buildView,
+    readMatrix, unitOf
 } from "./viewModel";
 
 import VisualConstructorOptions = powerbi.extensibility.visual.VisualConstructorOptions;
@@ -62,6 +62,8 @@ export class Visual implements IVisual {
     // Estado da tela (não salvo no relatório): séries escondidas pela legenda, métrica e modo.
     private hidden = new Set<string>();
     private metric = 0;
+    /** Escolhidas no seletor com várias (null = ainda não mexeu: vale "Escolhidas ao abrir"). */
+    private picked: number[] | null = null;
     private cumulative = false;
     private startSetting = "";
 
@@ -77,7 +79,7 @@ export class Visual implements IVisual {
         this.renderer = new HcRenderer(options.element, new TooltipHelper(this.host.tooltipService), this.strings);
         this.selection = new SelectionHelper(this.host, () => this.draw());
         this.selection.bindBackground(this.renderer.element,
-            target => !!(target as HTMLElement).closest?.(".hc-hit, .hc-leg-item, .cv-seg, .cv-select"));
+            target => !!(target as HTMLElement).closest?.(".hc-hit, .hc-leg-item, .cv-seg, .cv-select, .cv-pick"));
     }
 
     public update(options: VisualUpdateOptions): void {
@@ -185,6 +187,8 @@ export class Visual implements IVisual {
             columnMode: enumValue(s.columnsCard.mode) as ColumnMode,
             legendMode: enumValue(s.columnsCard.legendMode) as LegendMode,
             metric: this.metric,
+            picked: this.pickedOrInitial(),
+            combine: enumValue(s.metricCard.combine) as PickCombine,
             cumulative: this.cumulative,
             reset: enumValue(s.modeCard.reset) as ResetMode,
             accumulateLines: s.modeCard.accumulateLines.value,
@@ -313,7 +317,17 @@ export class Visual implements IVisual {
     }
 
     private singleColumn(data: HcData, view: HcView): boolean {
-        return !data.hasLegend && (data.metrics.length <= 1 || view.switchable.length > 1);
+        // Com várias escolhidas, cada medida tem a sua cor (a mesma sozinha ou junto com outras).
+        return !data.hasLegend && (data.metrics.length <= 1 || (view.switchable.length > 1 && !view.picked.length));
+    }
+
+    /** Escolhidas no seletor com várias: as do usuário ou, antes de ele mexer, as do painel (a primeira ou todas). */
+    private pickedOrInitial(): number[] {
+        if (this.picked) {
+            return this.picked;
+        }
+        const count = this.data?.metrics.length ?? 0;
+        return enumValue(this.formattingSettings.metricCard.initial) === "all" ? Array.from({ length: count }, (_, i) => i) : [0];
     }
 
     private savedColor(series: Series): string | undefined {
@@ -337,6 +351,10 @@ export class Visual implements IVisual {
 
     private colorOf(data: HcData, view: HcView, series: Series, kind: "column" | "comparison" | "line", position: number): string {
         const s = this.formattingSettings;
+        if (kind === "line" && series.kind === "column") {
+            // Medida de Colunas escolhida no seletor que virou linha: a cor dela nas colunas.
+            return this.colorOf(data, view, series, "column", series.metric);
+        }
         if (kind === "column") {
             return this.singleColumn(data, view) ? s.columnsCard.color.value.value : this.savedOrPalette(series, position, this.columnPalette(data));
         }
@@ -369,6 +387,14 @@ export class Visual implements IVisual {
                 chartMax = Math.max(chartMax, Math.abs(v ?? 0));
             }
         }
+        // Medidas de unidades diferentes escolhidas juntas no seletor: cada uma usa a unidade do seu maior valor.
+        const metricMax = new Map<number, number>();
+        if (view.picked.length > 1 && new Set(view.picked.map(m => unitOf(data.metrics[m]?.format))).size > 1) {
+            for (const s of [...view.columns, ...view.comparisons]) {
+                const peak = s.values.reduce<number>((m, v) => Math.max(m, Math.abs(v ?? 0)), 0);
+                metricMax.set(s.series.metric, Math.max(metricMax.get(s.series.metric) ?? 0, peak));
+            }
+        }
         const labelCache = new Map<string, NumText>();
         const exactCache = new Map<string, NumText>();
         const pct = percentText(locale, 1);
@@ -386,7 +412,7 @@ export class Visual implements IVisual {
                 if (!f) {
                     const own = view.lines.find(l => l.series === series)?.values ?? series.values;
                     const basis = series.kind === "column" || series.kind === "comparison"
-                        ? chartMax : own.reduce<number>((m, v) => Math.max(m, Math.abs(v ?? 0)), 0);
+                        ? metricMax.get(series.metric) ?? chartMax : own.reduce<number>((m, v) => Math.max(m, Math.abs(v ?? 0)), 0);
                     const fmt = numberText(series.source.format, units, decimals, locale, basis);
                     f = v => fmt(v);
                     labelCache.set(series.key, f);
@@ -429,6 +455,10 @@ export class Visual implements IVisual {
             },
             setMetric: metric => {
                 this.metric = metric;
+                this.draw();
+            },
+            setPicked: metrics => {
+                this.picked = metrics.slice();
                 this.draw();
             },
             setCumulative: on => {
@@ -554,6 +584,8 @@ export class Visual implements IVisual {
         const hasLegend = !!data?.hasLegend;
         const metrics = data?.metrics.length ?? 0;
         s.metricCard.visible = !!view && view.switchable.length > 1;
+        const picking = !!view && view.picked.length > 0;
+        s.metricCard.combine.visible = s.metricCard.initial.visible = picking;
         s.columnsCard.mode.visible = !hasLegend && metrics > 1;
         s.columnsCard.legendMode.visible = hasLegend;
         s.columnsCard.color.visible = !data || !view || this.singleColumn(data, view);

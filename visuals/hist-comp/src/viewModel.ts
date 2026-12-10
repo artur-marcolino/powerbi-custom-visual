@@ -17,7 +17,9 @@ export const MAX_CATEGORIES = 400;
 export const MAX_MEMBERS = 30;
 
 export type SeriesKind = "column" | "comparison" | "line" | "indicator" | "tooltip" | "milestone" | "average";
-export type ColumnMode = "stack" | "group" | "switch";
+export type ColumnMode = "stack" | "group" | "switch" | "pick";
+/** Várias medidas escolhidas no seletor: lado a lado, empilhadas, ou a 1ª em colunas e as outras em linha (escala própria). */
+export type PickCombine = "auto" | "group" | "stack" | "lines";
 export type LegendMode = "stack" | "group";
 export type ResetMode = "auto" | "never";
 export type SortMode = "model" | "desc" | "asc";
@@ -318,6 +320,10 @@ export interface ViewOptions {
     legendMode: LegendMode;
     /** Medida ativa no seletor. */
     metric: number;
+    /** Medidas escolhidas no seletor com várias (modo "pick"), pela posição no campo; vazio = a primeira. */
+    picked?: number[];
+    /** Como desenhar várias escolhidas juntas (modo "pick"). */
+    combine?: PickCombine;
     cumulative: boolean;
     reset: ResetMode;
     accumulateLines: boolean;
@@ -393,6 +399,11 @@ export interface ViewComparison extends ViewSeries {
     target: number;
 }
 
+export interface ViewLine extends ViewSeries {
+    /** Medida de Colunas escolhida no seletor que virou linha: sempre na própria faixa (escala própria). */
+    ownScale: boolean;
+}
+
 export interface HcView {
     /** Ordem das categorias no desenho (índices de `categories`). */
     order: number[];
@@ -400,7 +411,7 @@ export interface HcView {
     slots: number;
     columns: ViewSeries[];
     comparisons: ViewComparison[];
-    lines: ViewSeries[];
+    lines: ViewLine[];
     /** Indicadores: escondidos no acumulado. */
     indicators: Series[];
     /** Total de cada coluna lado a lado (só séries visíveis): totals[slot][categoria]. */
@@ -408,6 +419,10 @@ export interface HcView {
     /** Nomes das medidas que o seletor alterna (vazio = sem seletor). */
     switchable: string[];
     metric: number;
+    /** Seletor com várias escolhas (modo "pick"): as escolhidas, em ordem; vazio nos outros modos. */
+    picked: number[];
+    /** Como as escolhidas estão juntas (null com uma só ou fora do modo "pick"). */
+    combine: Exclude<PickCombine, "auto"> | null;
     /** Itens da legenda, na ordem. */
     legend: Array<{ key: string; name: string; kind: SeriesKind; colorIndex: number; hidden: boolean }>;
     sorted: boolean;
@@ -425,20 +440,71 @@ function sumOrNull(values: Array<number | null>): number | null {
     return sum;
 }
 
+/** Tipo de unidade pelo formato: porcentagem, moeda ou número. */
+export function unitOf(format: string | undefined): "pct" | "cur" | "num" {
+    const f = (format || "").replace(/"[^"]*"|'[^']*'|\\./g, "");
+    if (/%/.test(f)) {
+        return "pct";
+    }
+    return /[$€£¥]|R\$/.test(format || "") ? "cur" : "num";
+}
+
+/** Escolhidas válidas, em ordem e sem repetir; nenhuma = a primeira. */
+export function normalizePicked(picked: number[] | undefined, count: number): number[] {
+    const list = Array.from(new Set((picked || []).filter(i => Number.isInteger(i) && i >= 0 && i < count))).sort((a, b) => a - b);
+    return list.length ? list : [0];
+}
+
+/**
+ * Como juntar as medidas escolhidas. Automático: lado a lado quando dá para comparar na mesma escala (mesma unidade
+ * pelo formato, e a maior até 10 vezes a menor); senão a primeira fica em colunas e as outras viram linha numa faixa
+ * própria, cada uma com a sua escala (sem eixo duplo).
+ */
+export function resolveCombine(combine: PickCombine | undefined, data: HcData, picked: number[]): Exclude<PickCombine, "auto"> {
+    if (combine === "group" || combine === "stack" || combine === "lines") {
+        return combine;
+    }
+    const units = new Set(picked.map(i => unitOf(data.metrics[i]?.format)));
+    if (units.size > 1) {
+        return "lines";
+    }
+    const peaks = picked.map(i => {
+        let peak = 0;
+        for (const s of data.columns) {
+            if (s.metric === i) {
+                for (const v of s.values) {
+                    peak = Math.max(peak, Math.abs(v ?? 0));
+                }
+            }
+        }
+        return peak;
+    }).filter(p => p > 0);
+    return peaks.length > 1 && Math.max(...peaks) / Math.min(...peaks) > 10 ? "lines" : "group";
+}
+
 /** Monta o que é desenhado a partir dos dados e das escolhas do usuário. */
 export function buildView(data: HcData, options: ViewOptions): HcView {
     const resetAt = data.categories.map(c => (options.reset === "never" ? c.index === 0 : c.reset));
     const mode = (values: Array<number | null>, accumulate = true): Array<number | null> =>
         options.cumulative && accumulate ? runningTotal(values, resetAt) : values.slice();
 
-    // Seletor: várias medidas de coluna com Legenda (sempre) ou sem Legenda no modo "alternar".
+    // Seletor: várias medidas de coluna com Legenda (sempre, uma por vez), sem Legenda no modo "alternar" (uma por vez)
+    // ou no modo "escolher" (uma ou várias juntas).
     const metricCount = data.metrics.length;
+    const picking = metricCount > 1 && !data.hasLegend && options.columnMode === "pick";
     const switching = metricCount > 1 && (data.hasLegend || options.columnMode === "switch");
-    const metric = switching ? Math.max(0, Math.min(metricCount - 1, options.metric)) : 0;
-    const active = data.columns.filter(s => !switching || s.metric === metric);
+    const picked = picking ? normalizePicked(options.picked, metricCount) : [];
+    const combine = picking && picked.length > 1 ? resolveCombine(options.combine, data, picked) : null;
+    const metric = switching ? Math.max(0, Math.min(metricCount - 1, options.metric)) : picking ? picked[0] : 0;
+    // Nas escolhidas juntas em "linha": só a primeira em colunas; as outras viram linha com escala própria.
+    const inColumns = picking ? (combine === "lines" ? [picked[0]] : picked) : null;
+    const active = data.columns.filter(s => (switching ? s.metric === metric : inColumns ? inColumns.includes(s.metric) : true));
+    const asLines = combine === "lines" ? data.columns.filter(s => picked.indexOf(s.metric) > 0) : [];
 
-    // Colunas lado a lado: itens da legenda (modo agrupado) ou medidas (modo lado a lado).
-    const grouped = data.hasLegend ? options.legendMode === "group" : (!switching && options.columnMode === "group" && active.length > 1);
+    // Colunas lado a lado: itens da legenda (modo agrupado) ou medidas (modo lado a lado, ou escolhidas lado a lado).
+    const grouped = data.hasLegend ? options.legendMode === "group"
+        : picking ? combine === "group"
+            : (!switching && options.columnMode === "group" && active.length > 1);
     const visible = active.filter(s => !options.hidden.has(s.key));
     const slotOf = new Map<string, number>();
     if (grouped) {
@@ -459,23 +525,29 @@ export function buildView(data: HcData, options: ViewOptions): HcView {
 
     // Comparações: no seletor, a da medida ativa (mesma posição); lado a lado, cada uma com a sua coluna;
     // numa pilha (ou com Legenda), todas contra o total.
+    // Escolhidas: a comparação de cada medida que está em colunas.
     let comparisonList: Array<{ series: Series; target: number }>;
-    if (switching) {
+    if (switching || (picking && combine !== "group" && combine !== "stack")) {
         comparisonList = data.comparisons.filter(c => c.metric === metric).map(series => ({ series, target: -1 }));
     } else if (grouped && !data.hasLegend) {
         comparisonList = data.comparisons
-            .map(series => ({ series, target: active[series.metric] ? slotOf.get(active[series.metric].key) ?? -2 : -2 }))
+            .map(series => {
+                const column = active.find(s => s.metric === series.metric);
+                return { series, target: column ? slotOf.get(column.key) ?? -2 : -2 };
+            })
             .filter(c => c.target >= 0);
     } else {
-        comparisonList = data.comparisons.map(series => ({ series, target: -1 }));
+        comparisonList = data.comparisons.filter(c => !inColumns || inColumns.includes(c.metric)).map(series => ({ series, target: -1 }));
     }
     const comparisons: ViewComparison[] = comparisonList
         .filter(c => !options.hidden.has(c.series.key))
         .map(c => ({ series: c.series, values: mode(c.series.values), slot: Math.max(0, c.target), target: c.target, colorIndex: c.series.metric }));
 
-    const lines: ViewSeries[] = data.lines
-        .filter(s => !options.hidden.has(s.key))
-        .map(s => ({ series: s, values: mode(s.values, options.accumulateLines), slot: 0, colorIndex: s.metric }));
+    const lines: ViewLine[] = [
+        ...data.lines.map(s => ({ series: s, values: mode(s.values, options.accumulateLines), slot: 0, colorIndex: s.metric, ownScale: false })),
+        // Medidas de Colunas que viraram linha: somam como as colunas no acumulado e ficam logo acima delas.
+        ...asLines.map(s => ({ series: s, values: mode(s.values), slot: 0, colorIndex: s.metric, ownScale: true }))
+    ].filter(l => !options.hidden.has(l.series.key));
 
     const order = data.categories.map(c => c.index);
     const sorted = options.sort !== "model";
@@ -491,7 +563,7 @@ export function buildView(data: HcData, options: ViewOptions): HcView {
     for (const c of comparisonList) {
         legend.push({ key: c.series.key, name: c.series.name, kind: "comparison", colorIndex: c.series.metric, hidden: options.hidden.has(c.series.key) });
     }
-    for (const s of data.lines) {
+    for (const s of [...data.lines, ...asLines]) {
         legend.push({ key: s.key, name: s.name, kind: "line", colorIndex: s.metric, hidden: options.hidden.has(s.key) });
     }
 
@@ -529,8 +601,10 @@ export function buildView(data: HcData, options: ViewOptions): HcView {
         lines,
         indicators: options.cumulative ? [] : data.indicators,
         totals,
-        switchable: switching ? data.metricNames : [],
+        switchable: switching || picking ? data.metricNames : [],
         metric,
+        picked,
+        combine,
         legend,
         sorted,
         averages

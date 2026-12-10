@@ -1,6 +1,6 @@
 # Histórico Comparativo
 
-Um visual para **todo histórico por período** de um relatório: admissões mês a mês contra o ano anterior, desligamentos por tipo com o turnover, horas extras com a troca entre horas e valor pago, ausências com o "% abonado" embaixo de cada mês. Colunas por período, a **comparação** (linha tracejada, traço, coluna clara atrás ou coluna ao lado), **linhas numa faixa própria** acima das colunas, **média móvel**, **marcos** em datas, **indicadores** sob o eixo e os botões **Mensal / Acumulado**. Segue o padrão visual do repositório ([DESIGN.md](../../DESIGN.md)).
+Um visual para **todo histórico por período** de um relatório: admissões mês a mês contra o ano anterior, desligamentos por tipo com o turnover, horas extras com a troca entre horas e valor pago, ausências com o "% abonado" embaixo de cada mês. Colunas por período, a **comparação** (linha tracejada, traço, coluna clara atrás ou coluna ao lado), **linhas numa faixa própria** acima das colunas, **média móvel**, **marcos** em datas, **seletor de medidas** no próprio visual (uma, várias ou todas), **indicadores** sob o eixo e os botões **Mensal / Acumulado**. Segue o padrão visual do repositório ([DESIGN.md](../../DESIGN.md)).
 
 O visual é genérico: nenhum nome de medida fica no código. A mesma instância serve para qualquer página, trocando só os campos.
 
@@ -28,16 +28,20 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 |---|---|
 | ![Média móvel](docs/13-media-movel.png) | ![Marcos](docs/14-marcos.png) |
 
+| Seletor com várias medidas: vendas em colunas e o lucro (R$) numa faixa própria | Duas medidas de R$ escolhidas: lado a lado, na mesma escala | Seletor em lista, com caixas de marcar |
+|---|---|---|
+| ![Seletor com várias medidas](docs/15-seletor-varias-medidas.png) | ![Lado a lado](docs/16-seletor-lado-a-lado.png) | ![Lista](docs/17-seletor-lista.png) |
+
 ## Como usar
 
-1. Baixe [`dist/histComp.1.3.4.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/histComp.1.4.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste os campos. **Eixo** e **Colunas** (ou **Linhas**) são obrigatórios.
 
 | Campo | Tipo | Comportamento |
 |---|---|---|
 | **Eixo (período)** | Agrupamento | Até 3 níveis. Com **Ano e Mês**, os meses ficam no eixo e o ano aparece agrupado embaixo; o acumulado recomeça a cada ano. Com uma coluna de data só, o acumulado recomeça na virada do ano da data. |
 | **Legenda** | Agrupamento | Opcional. Divide as colunas em partes (ex.: Voluntário / Involuntário), empilhadas ou lado a lado. Até 30 itens. |
-| **Colunas** | Medida | Uma ou mais. Sem Legenda, várias medidas ficam **empilhadas**, **lado a lado** ou **uma por vez** com o seletor de métrica no cabeçalho. Com Legenda, várias medidas sempre alternam pelo seletor. |
+| **Colunas** | Medida | Uma ou mais. Sem Legenda, várias medidas ficam **empilhadas**, **lado a lado**, **uma por vez** com o seletor de métrica no cabeçalho ou **escolhidas no seletor** (uma ou várias juntas, ver [Seletor de medidas](#seletor-de-medidas)). Com Legenda, várias medidas sempre alternam pelo seletor. |
 | **Comparação** | Medida | Opcional (ex.: mesmo mês do ano anterior, meta). Pareada com Colunas **pela ordem**: no seletor, cada métrica mostra a sua comparação; lado a lado, cada comparação fica sobre a sua coluna (ou ao lado dela, no estilo **Coluna ao lado**); empilhado, a comparação vale para o total. |
 | **Linhas** | Medida | Opcional (ex.: Turnover %). Numa **faixa própria** acima das colunas, cada linha com a sua escala, sem eixo duplo. Pode ir para a escala das colunas quando a unidade é a mesma. |
 | **Indicadores** | Medida | Opcional. Uma faixa sob o eixo com o número de cada período (ex.: % abonado). Some no Acumulado. Medida de texto também serve. |
@@ -49,6 +53,26 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 - O botão **Acumulado** soma colunas e comparações período a período, recomeçando a cada ano (ou nunca, no card **Mensal / Acumulado**).
 - Linhas não acumulam (taxas, percentuais); ligue **Acumular também as linhas** se forem contagens.
 - **Ao abrir** escolhe o modo inicial. Desligando os botões, o visual fica fixo no modo escolhido.
+
+### Seletor de medidas
+
+Para o usuário escolher **o que ver** dentro do visual, como um parâmetro do Power BI, mas sem sair do gráfico: ponha as medidas em **Colunas** (ex.: Vendas, Lucro, Receita) e, no card **Colunas**, escolha **Várias medidas → Escolhidas no seletor (uma ou várias)**.
+
+- O cabeçalho ganha um botão com caixa de marcar para cada medida (ou uma lista suspensa com caixas, no card **Seletor de métrica → Estilo do seletor**; no automático, botões até 4 medidas). Clique marca e desmarca: dá para ver uma, várias ou todas. Na lista, **Todas** marca tudo de uma vez.
+- Sempre fica pelo menos uma marcada: desmarcar a última não faz nada.
+- Cada medida mostra a sua **Comparação** (pareada pela ordem, como no resto do visual).
+- **Várias escolhidas** (card **Seletor de métrica**) diz como elas aparecem juntas:
+
+| Opção | Como fica |
+|---|---|
+| **Automático** (padrão) | Mesma unidade e tamanhos parecidos: lado a lado. Unidades diferentes (ex.: quantidade e R$) ou uma mais de 10 vezes maior que a outra: a primeira em colunas e as outras em linha. |
+| **Lado a lado (mesma escala)** | Uma coluna para cada medida, com os pares da comparação. |
+| **Empilhadas (mesma escala)** | Uma pilha por período. Só faz sentido quando a soma faz sentido. |
+| **1ª em colunas, as outras em linha** | A primeira escolhida fica em colunas e cada outra vira uma linha numa **faixa própria**, com a sua escala (sem eixo duplo), na cor da medida. |
+
+- **Escolhidas ao abrir:** só a primeira ou todas. A escolha do usuário vale enquanto o relatório está aberto; não fica salva no relatório.
+- Os rótulos de cada medida usam o formato dela (ex.: 1.240 e R$ 0,37 Mi no mesmo gráfico).
+- Teclado: Tab chega aos botões, setas andam entre eles e Espaço ou Enter marca. Na lista, setas, Espaço, Esc e Tab.
 
 ### Comparação
 
@@ -106,7 +130,7 @@ Card **Marcos**: uma linha vertical num período do eixo, com um texto no alto d
 
 - **Histórico com mês escolhido na segmentação:** se a segmentação de mês filtra o visual, o eixo fica com um mês só. Use uma tabela de período **desconectada** na segmentação e medidas que mostram os últimos 12 meses até a `[Data Ref]` (ver o [Guia do Cockpit](../../guias/cockpit.md)).
 - **Parâmetros de campo** funcionam no Eixo (ex.: Mês / Trimestre) e em Colunas.
-- O seletor de métrica troca a medida **dentro do visual**, sem filtrar o relatório. Para trocar a medida de vários visuais de uma vez, use um parâmetro de campo numa segmentação.
+- O seletor de métrica (uma por vez ou várias escolhidas) troca a medida **dentro do visual**, sem filtrar o relatório. Para trocar a medida de vários visuais de uma vez, use um parâmetro de campo numa segmentação.
 - Ordenação por valor existe para eixos que não são tempo; com período, mantenha **Ordem do eixo**.
 
 ## Interação e acessibilidade
@@ -124,8 +148,8 @@ Card **Marcos**: uma linha vertical num período do eixo, com um texto no alto d
 - **Geral:** paleta (Padrão, Cockpit, tema do relatório), fonte, cores de texto, fundo, margem, borda, arredondamento, sombra.
 - **Cabeçalho:** título, tamanho, negrito, maiúsculas, cor.
 - **Mensal / Acumulado:** mostrar os botões, modo ao abrir, textos, recomeçar o acumulado, acumular as linhas, cores dos botões.
-- **Seletor de métrica:** botões ou lista suspensa (automático: botões até 4 métricas).
-- **Colunas:** várias medidas (empilhadas / lado a lado / uma por vez), itens da legenda, cor, largura máxima (padrão 32 px), arredondamento do topo, destaque do último período, fundo ao passar o mouse, melhor quando, ordenação.
+- **Seletor de métrica:** botões ou lista suspensa (automático: botões até 4 métricas), rótulo e, com **Escolhidas no seletor**, como várias aparecem juntas e quais ficam marcadas ao abrir.
+- **Colunas:** várias medidas (empilhadas / lado a lado / uma por vez / escolhidas no seletor), itens da legenda, cor, largura máxima (padrão 32 px), arredondamento do topo, destaque do último período, fundo ao passar o mouse, melhor quando, ordenação.
 - **Séries: nome e cor:** um grupo por série (item da legenda ou medida, comparações e linhas) com o **nome** mostrado na legenda, na dica e no seletor de métrica (vazio = o nome do campo) e a cor, quando ela não vem de outro card.
 - **Comparação:** estilo, cor, espessura (linha e traço), marcadores, rótulos de dados e a cor deles.
 - **Linhas:** faixa própria ou mesma escala, altura da faixa, rótulos, espessura, marcadores.
