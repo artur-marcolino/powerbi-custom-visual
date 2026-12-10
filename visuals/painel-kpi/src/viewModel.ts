@@ -2,7 +2,8 @@
 
 // dataView -> modelo do Painel de KPIs. Função pura (sem DOM e sem host), coberta pelos testes em test/.
 // Regras: um bloco por medida em Valor; Detalhes e Comparações vão para os blocos pela ordem
-// (ou pelo bloco escolhido no painel); com Eixo, o número do bloco é o último ponto preenchido.
+// (ou pelo bloco escolhido no painel); com Eixo, o número do bloco é o último ponto preenchido, e o eixo
+// vai do primeiro ao último ponto em que algum Valor tem dado (ver axisRange).
 
 import powerbi from "powerbi-visuals-api";
 
@@ -426,6 +427,52 @@ export function defaultComparisonLabel(fieldName: string, prefix: string): strin
     return prefix + name;
 }
 
+function hasData(value: PrimitiveValue | undefined): boolean {
+    return toNumber(value) !== null || (typeof value === "string" && value.trim() !== "");
+}
+
+export interface AxisRange {
+    /** Primeiro ponto do eixo que entra no painel. */
+    start: number;
+    /** Ponto depois do último que entra. */
+    end: number;
+    /** Havia mais de MAX_POINTS pontos com dado (ficam os últimos). */
+    truncated: boolean;
+}
+
+/**
+ * Pontos do eixo que entram no painel: do primeiro ao último em que algum Valor tem dado. O Power BI cria um ponto
+ * do eixo para cada período em que qualquer medida do visual tem valor, e comparações como mês anterior e ano anterior
+ * continuam respondendo onde o Valor está vazio: o mês depois do último, o ano seguinte, ou o calendário inteiro
+ * quando a medida ignora o eixo. Sem esse corte, o minigráfico ficava espremido num canto. Acima de MAX_POINTS
+ * pontos, ficam os últimos (os mais recentes). Sem nenhum Valor preenchido, vale o eixo todo.
+ */
+export function axisRange(columns: PrimitiveValue[][], total: number): AxisRange {
+    let first = total;
+    let last = -1;
+    for (const values of columns) {
+        for (let i = 0; i < first; i++) {
+            if (hasData(values[i])) {
+                first = i;
+                break;
+            }
+        }
+        for (let i = total - 1; i > last; i--) {
+            if (hasData(values[i])) {
+                last = i;
+                break;
+            }
+        }
+    }
+    const end = last >= 0 ? last + 1 : total;
+    let start = last >= 0 ? first : 0;
+    const truncated = end - start > MAX_POINTS;
+    if (truncated) {
+        start = end - MAX_POINTS;
+    }
+    return { start, end, truncated };
+}
+
 export function buildKpiModel(categorical: DataViewCategorical | undefined, settings: KpiSettings, deps: KpiDeps): KpiResult {
     const values = categorical?.values;
     const allValues = values ? Array.from(values) : [];
@@ -437,8 +484,8 @@ export function buildKpiModel(categorical: DataViewCategorical | undefined, sett
     const blockColumns = valueColumns.slice(0, MAX_BLOCKS);
     const category = categorical?.categories?.find(c => c.source.roles?.["axis"]);
     const hasAxis = !!category && category.values.length > 0;
-    const pointCount = hasAxis ? Math.min(MAX_POINTS, category!.values.length) : 1;
-    const cut = (list: PrimitiveValue[]): PrimitiveValue[] => (hasAxis ? list.slice(0, pointCount) : list.slice(0, 1));
+    const range = hasAxis ? axisRange(blockColumns.map(c => c.values), category!.values.length) : { start: 0, end: 1, truncated: false };
+    const cut = (list: PrimitiveValue[]): PrimitiveValue[] => list.slice(range.start, range.end);
 
     const detailColumns = allByRole(allValues, "detail");
     const comparisonColumns = allByRole(allValues, "comparison");
@@ -587,7 +634,7 @@ export function buildKpiModel(categorical: DataViewCategorical | undefined, sett
             header,
             hasAxis,
             axisName: hasAxis ? category!.source.displayName : "",
-            truncated: { blocks: truncatedBlocks, points: hasAxis && category!.values.length > MAX_POINTS }
+            truncated: { blocks: truncatedBlocks, points: hasAxis && range.truncated }
         }
     };
 }

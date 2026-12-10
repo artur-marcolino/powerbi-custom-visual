@@ -18,12 +18,12 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 
 ## Como usar
 
-1. Baixe [`dist/painelKpi.1.0.8.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/painelKpi.1.0.9.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste as medidas. Só **Valor** é obrigatório.
 
 | Campo | Tipo | Comportamento |
 |---|---|---|
-| **Eixo do minigráfico** | Agrupamento | Opcional (ex.: `Calendário[Mês]`). Cada bloco ganha um minigráfico; o número do bloco é o **último ponto preenchido** (ou soma / média, no card **Minigráfico**). As comparações e os detalhes são lidos no mesmo ponto. |
+| **Eixo do minigráfico** | Agrupamento | Opcional (ex.: `Calendário[Mês]`). Cada bloco ganha um minigráfico; o número do bloco é o **último ponto preenchido** (ou soma / média, no card **Minigráfico**). As comparações e os detalhes são lidos no mesmo ponto. O eixo vai do primeiro ao último ponto com Valor: meses em que só as comparações têm valor (ex.: o mês seguinte ao último, numa medida de mês anterior) ficam de fora. |
 | **Valor** | Medida | Um bloco por medida, até 12. Medida de texto também serve (ex.: `"171 / 17"`). |
 | **Detalhe** | Medida | Linha de apoio sob o número. Número sai como `Nome: valor` (ex.: `YTD LY: 2.704`); texto sai como está (ex.: `Foto de nov/26`). |
 | **Comparação** | Medida | Valor de comparação (mês anterior, ano anterior, meta). Vira uma pílula `▼ 31,6% vs out/26`. |
@@ -111,7 +111,7 @@ Cada cor do painel segue a paleta até ser trocada; a cor trocada fica fixa mesm
 - Botão direito abre o menu de contexto do Power BI.
 - **Teclado:** Tab percorre os blocos; o leitor de tela lê nome, número, faixa, detalhes e variações.
 - **Alto contraste:** só as cores do sistema; as variações continuam com seta e texto.
-- Mais de 12 valores ou mais de 400 pontos no eixo: um aviso discreto aparece no canto (o visual não corta em silêncio).
+- Mais de 12 valores ou mais de 400 pontos com Valor no eixo: o minigráfico fica com os 400 mais recentes e um aviso discreto aparece no canto (o visual não corta em silêncio).
 
 ## Formatação
 

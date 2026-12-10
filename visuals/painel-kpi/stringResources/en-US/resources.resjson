@@ -38,5 +38,5 @@
     "Card_ComparisonItems": "Comparisons — per field",
     "Card_DetailItems": "Details — per field",
     "Note_TruncatedBlocks": "Showing only the first {0} blocks",
-    "Note_TruncatedPoints": "Sparkline with the first {0} points"
+    "Note_TruncatedPoints": "Sparkline with the last {0} points"
 }

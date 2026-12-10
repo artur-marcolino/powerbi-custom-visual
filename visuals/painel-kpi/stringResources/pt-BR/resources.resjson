@@ -38,5 +38,5 @@
     "Card_ComparisonItems": "Comparações — por campo",
     "Card_DetailItems": "Detalhes — por campo",
     "Note_TruncatedBlocks": "Mostrando só os primeiros {0} blocos",
-    "Note_TruncatedPoints": "Minigráfico com os primeiros {0} pontos"
+    "Note_TruncatedPoints": "Minigráfico com os últimos {0} pontos"
 }

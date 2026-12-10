@@ -1,7 +1,7 @@
 import powerbi from "powerbi-visuals-api";
 
 import {
-    KpiDeps, KpiSettings, assignBlocks, buildKpiModel, comparisonLabel, defaultComparisonLabel, gaugeSetup, gaugeState, monthFormat, scaleDecimals,
+    KpiDeps, KpiSettings, assignBlocks, axisRange, buildKpiModel, comparisonLabel, defaultComparisonLabel, gaugeSetup, gaugeState, monthFormat, scaleDecimals,
     secondDelta
 } from "../src/viewModel";
 
@@ -288,8 +288,87 @@ describe("eixo (minigráfico)", () => {
         expect(block.value).toBe(8753);
         expect(block.current).toBe(2);
         expect(block.display).toBe("sparkline");
-        expect(block.spark?.map(p => p.value)).toEqual([8000, 8500, 8753, null]);
+        expect(block.spark?.map(p => p.value)).toEqual([8000, 8500, 8753]);
         expect(block.comparisons[0].base).toBe(8500);
+    });
+
+    it("mês anterior e ano anterior com valor depois do último mês não esticam o minigráfico", () => {
+        const model = build([
+            { role: "value", name: "Posições", values: [8000, 8500, 8746, null, null, null] },
+            { role: "comparison", name: "M-1", values: [7900, 8000, 8500, 8746, null, null] },
+            { role: "comparison", name: "Y-1", values: [7700, 7800, 8676, 8600, 8650, 8700] }
+        ], ["jan", "fev", "mar", "abr", "mai", "jun"]);
+        const block = model.blocks[0];
+        expect(block.spark?.map(p => p.label)).toEqual(["jan", "fev", "mar"]);
+        expect(block.current).toBe(2);
+        expect(block.value).toBe(8746);
+        expect(block.comparisons.map(c => c.base)).toEqual([8500, 8676]);
+        expect(model.truncated.points).toBe(false);
+    });
+
+    it("comparação com valor antes do primeiro mês também fica de fora", () => {
+        const model = build([
+            { role: "value", name: "Posições", values: [null, null, 5, 6] },
+            { role: "comparison", name: "Y-1", values: [1, 2, 3, 4] }
+        ], months);
+        expect(model.blocks[0].spark?.map(p => p.label)).toEqual(["mar", "abr"]);
+        expect(model.blocks[0].comparisons[0].base).toBe(4);
+    });
+
+    it("comparação que ignora o eixo (calendário inteiro): só os pontos do Valor, sem aviso", () => {
+        const axis = Array.from({ length: 900 }, (_, i) => `d${i}`);
+        const value = axis.map((_, i) => (i >= 300 && i < 312 ? i : null));
+        const model = build([
+            { role: "value", name: "Posições", values: value },
+            { role: "comparison", name: "M-1", values: axis.map(() => 100) }
+        ], axis);
+        const block = model.blocks[0];
+        expect(block.spark?.length).toBe(12);
+        expect(block.spark?.[0].label).toBe("d300");
+        expect(block.value).toBe(311);
+        expect(model.truncated.points).toBe(false);
+    });
+
+    it("buracos entre os meses com Valor continuam no minigráfico", () => {
+        const model = build([
+            { role: "value", name: "A", values: [1, null, 3, null] },
+            { role: "comparison", name: "B", values: [1, 2, 3, 4] }
+        ], months);
+        expect(model.blocks[0].spark?.map(p => p.value)).toEqual([1, null, 3]);
+    });
+
+    it("o eixo vai do primeiro ao último ponto de qualquer Valor", () => {
+        const model = build([
+            { role: "value", name: "A", values: [null, 2, 3, null] },
+            { role: "value", name: "B", values: [null, null, 3, 4] }
+        ], months);
+        expect(model.blocks[0].spark?.map(p => p.label)).toEqual(["fev", "mar", "abr"]);
+        expect(model.blocks[0].value).toBe(3);
+        expect(model.blocks[1].value).toBe(4);
+    });
+
+    it("mais de 400 pontos com Valor: ficam os últimos 400 e o aviso", () => {
+        const axis = Array.from({ length: 450 }, (_, i) => `d${i}`);
+        const model = build([{ role: "value", name: "A", values: axis.map((_, i) => i + 1) }], axis);
+        const block = model.blocks[0];
+        expect(block.spark?.length).toBe(400);
+        expect(block.spark?.[0].label).toBe("d50");
+        expect(block.value).toBe(450);
+        expect(model.truncated.points).toBe(true);
+    });
+
+    it("nenhum Valor preenchido: eixo inteiro, sem número", () => {
+        const model = build([
+            { role: "value", name: "A", values: [null, null, null, null] },
+            { role: "comparison", name: "B", values: [1, 2, 3, 4] }
+        ], months);
+        expect(model.blocks[0].spark?.length).toBe(4);
+        expect(model.blocks[0].value).toBeNull();
+    });
+
+    it("axisRange: medida de texto conta como dado", () => {
+        expect(axisRange([[null, "171/17", null]], 3)).toEqual({ start: 1, end: 2, truncated: false });
+        expect(axisRange([[null, ""], [0, null]], 2)).toEqual({ start: 0, end: 1, truncated: false });
     });
 
     it("soma dos pontos quando pedido", () => {
