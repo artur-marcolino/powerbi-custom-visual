@@ -378,6 +378,39 @@
                         }
                     }
                 },
+                "transparency": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "borderWidth": {
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "borderMode": {
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "series",
+                                "displayName": "A da coluna (cor cheia)"
+                            },
+                            {
+                                "value": "fixed",
+                                "displayName": "Uma cor só"
+                            }
+                        ]
+                    }
+                },
+                "borderColor": {
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
                 "maxWidth": {
                     "type": {
                         "numeric": true

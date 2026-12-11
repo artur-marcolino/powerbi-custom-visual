@@ -6,7 +6,7 @@
 
 import powerbi from "powerbi-visuals-api";
 
-import { ContrastColors, readableText } from "../../common/src/colors";
+import { ContrastColors, mix, readableText } from "../../common/src/colors";
 import { ControlStyle, MultiState, checkDropdown, chooser, dropdown, multiChooser, segmented, toggleButtons } from "../../common/src/controls";
 import { el, svgEl } from "../../common/src/dom";
 import { renderEmptyState } from "../../common/src/emptyState";
@@ -33,7 +33,15 @@ export interface HcConfig {
     header: { text: string; fontSize: number; bold: boolean; uppercase: boolean; color: string };
     mode: { show: boolean; monthlyText: string; cumulativeText: string; fontSize: number; background: string; activeBackground: string; activeColor: string };
     metric: { style: "auto" | "buttons" | "dropdown"; label: string };
-    columns: { maxWidth: number; ratio: number; radius: number; highlightLast: boolean; hoverColor: string };
+    columns: {
+        maxWidth: number; ratio: number; radius: number; highlightLast: boolean; hoverColor: string;
+        /** 1 = cor cheia; menos que 1 deixa ver o fundo (o contorno continua na cor cheia). */
+        fillOpacity: number;
+        /** 0 = sem borda. */
+        borderWidth: number;
+        /** null = a cor da própria coluna. */
+        borderColor: string | null;
+    };
     comparison: { style: "line" | "tick" | "ghost" | "side"; width: number; markers: boolean; labels: boolean; labelColor: string };
     lines: { placement: "band" | "same"; bandHeight: number; labels: "auto" | "last" | "none"; width: number; markers: boolean; showName: boolean };
     indicators: { show: boolean; fontSize: number; color: string; background: string };
@@ -134,6 +142,8 @@ interface LabelArgs {
     center(pos: number): number;
     /** Rótulo de cada posição lado a lado, no formato da sua medida. */
     slotLabels: NumText[];
+    /** Espessura da borda das colunas (o rótulo de dentro não encosta nela). */
+    border: number;
     cmpLabelsOn: boolean;
 }
 
@@ -153,6 +163,10 @@ interface MarkGeometry {
 const SIDE_TINT = 0.55;
 function sideFill(color: string, hcOn: boolean): string {
     return hcOn ? "none" : tint(color, SIDE_TINT);
+}
+/** Borda da coluna da comparação ao lado: mais forte que o preenchimento, mas sem disputar com a coluna atual. */
+function sideBorder(color: string, fixed: string | null): string {
+    return fixed || tint(color, 0.3);
 }
 
 interface ColumnGeo {
@@ -177,6 +191,12 @@ function barPath(x: number, y: number, w: number, h: number, rTop: number, rBott
         `L${x + rb},${y + h}` +
         (rb ? `Q${x},${y + h} ${x},${y + h - rb}` : "") +
         "Z";
+}
+
+/** Coluna com borda: o contorno fica por dentro (a coluna não cresce) e o arredondamento acompanha. */
+function borderedPath(x: number, y: number, w: number, h: number, rTop: number, rBottom: number, border: number): string {
+    const i = border / 2;
+    return barPath(x + i, y + i, Math.max(0, w - border), Math.max(0, h - border), Math.max(0, rTop - i), Math.max(0, rBottom - i));
 }
 
 function niceTicks(lo: number, hi: number, count: number): number[] {
@@ -368,12 +388,26 @@ export class HcRenderer {
     private legendSwatch(ctx: HcContext, sw: SVGSVGElement, kind: "column" | "comparison" | "line", color: string, hidden: boolean): void {
         const { cfg } = ctx;
         const hc = cfg.hc;
+        const border = hc.on ? 0 : Math.min(2, cfg.columns.borderWidth);
         if (kind === "column") {
-            sw.appendChild(svgEl("rect", { x: 4, y: 0, width: 10, height: 10, rx: 2, fill: hidden ? "none" : color, stroke: color, "stroke-width": hidden ? 1.5 : 0 }));
+            // Amostra como a coluna: preenchimento transparente e borda (contorno por dentro, como no gráfico).
+            const b = hidden ? 1.5 : border;
+            const i = hidden ? 0 : b;
+            sw.appendChild(svgEl("rect", {
+                x: 4 + i / 2, y: i / 2, width: 10 - i, height: 10 - i, rx: Math.max(0, 2 - i / 2),
+                fill: hidden ? "none" : color, "fill-opacity": hc.on ? 1 : cfg.columns.fillOpacity,
+                stroke: hidden ? color : cfg.columns.borderColor || color, "stroke-width": b
+            }));
         } else if (kind === "comparison" && cfg.comparison.style === "ghost") {
             sw.appendChild(svgEl("rect", { x: 3, y: 0, width: 12, height: 10, rx: 2, fill: hidden ? "none" : tint(color, 0.72), stroke: color, "stroke-width": hidden ? 1.5 : 0 }));
         } else if (kind === "comparison" && cfg.comparison.style === "side") {
-            sw.appendChild(svgEl("rect", { x: 4, y: 0, width: 10, height: 10, rx: 2, fill: hidden ? "none" : sideFill(color, hc.on), stroke: color, "stroke-width": hidden || hc.on ? 1.5 : 0 }));
+            const b = hidden || hc.on ? 1.5 : border;
+            const i = hidden || hc.on ? 0 : b;
+            sw.appendChild(svgEl("rect", {
+                x: 4 + i / 2, y: i / 2, width: 10 - i, height: 10 - i, rx: Math.max(0, 2 - i / 2),
+                fill: hidden ? "none" : sideFill(color, hc.on), "fill-opacity": hc.on ? 1 : cfg.columns.fillOpacity,
+                stroke: hidden || hc.on ? color : sideBorder(color, cfg.columns.borderColor), "stroke-width": b
+            }));
         } else if (kind === "comparison" && cfg.comparison.style === "tick") {
             sw.appendChild(svgEl("line", { x1: 2, x2: 16, y1: 5, y2: 5, stroke: color, "stroke-width": 2.5 }));
         } else {
@@ -675,6 +709,12 @@ export class HcRenderer {
             cfg.columns.highlightLast && !view.sorted && pos !== currentPos && !hc.on ? tint(color, 0.5) : color;
         /** Texto dentro da coluna: contraste automático com a cor da coluna ou a cor escolhida. */
         const insideInk = (fill: string): string => (cfg.labels.insideAuto ? readableText(fill, cfg.labels.color) : cfg.labels.insideColor);
+        // Preenchimento transparente e borda (por dentro da coluna, sem mudar a largura). A cor que aparece é a da
+        // coluna sobre o fundo: é ela que decide a cor do texto dentro.
+        const fillOpacity = hc.on ? 1 : Math.max(0, Math.min(1, cfg.columns.fillOpacity));
+        const border = hc.on ? 0 : Math.max(0, Math.min(cfg.columns.borderWidth, subW / 2));
+        const seen = (color: string): string => (fillOpacity < 1 ? mix(color, surface, 1 - fillOpacity) : color);
+        const borderOf = (pos: number, color: string): string => muted(pos, cfg.columns.borderColor || color);
 
         // ---- marcas da comparação (para os rótulos não ficarem por cima delas)
         const cmpStyle = cfg.comparison.style;
@@ -835,14 +875,29 @@ export class HcRenderer {
                         const top = Math.min(from, to);
                         const h = Math.max(0.5, Math.abs(to - from));
                         const outer = k === list.length - 1;
-                        g.appendChild(svgEl("path", {
-                            d: barPath(x, top, subW, h, up && outer ? cfg.columns.radius : 0, !up && outer ? cfg.columns.radius : 0),
-                            fill: hc.on ? (k % 2 ? hc.background : hc.foreground) : muted(pos, columnColor(c)),
-                            stroke: hc.on ? hc.foreground : "none"
-                        }));
+                        const rTop = up && outer ? cfg.columns.radius : 0;
+                        const rBottom = !up && outer ? cfg.columns.radius : 0;
+                        if (border > 0) {
+                            // Com borda, as partes da pilha ficam a 2px uma da outra (no lugar do fio na cor do fundo).
+                            const gapTop = (up ? !outer : k > 0) ? 1 : 0;
+                            const gapBottom = (up ? k > 0 : !outer) ? 1 : 0;
+                            const ph = Math.max(0.5, h - gapTop - gapBottom);
+                            g.appendChild(svgEl("path", {
+                                d: borderedPath(x, top + gapTop, subW, ph, rTop, rBottom, Math.min(border, ph)),
+                                fill: muted(pos, columnColor(c)), "fill-opacity": fillOpacity,
+                                stroke: borderOf(pos, columnColor(c)), "stroke-width": Math.min(border, ph)
+                            }));
+                        } else {
+                            g.appendChild(svgEl("path", {
+                                d: barPath(x, top, subW, h, rTop, rBottom),
+                                fill: hc.on ? (k % 2 ? hc.background : hc.foreground) : muted(pos, columnColor(c)),
+                                "fill-opacity": fillOpacity,
+                                stroke: hc.on ? hc.foreground : "none"
+                            }));
+                        }
                         segments[index].push({ series: c.series, x0: x, x1: x + subW, y0: top, y1: top + h });
                         // Fio de 2px na cor do fundo entre as partes da pilha.
-                        if (!outer) {
+                        if (!outer && border === 0) {
                             g.appendChild(svgEl("line", { x1: x, x2: x + subW, y1: to, y2: to, stroke: surface, "stroke-width": 2 }));
                         }
                         if (cfg.labels.segments && list.length > 1) {
@@ -856,7 +911,7 @@ export class HcRenderer {
                             if (spot !== null) {
                                 text(g, cx, spot + lf * BASE, t, {
                                     "text-anchor": "middle", "font-size": lf,
-                                    fill: hc.on ? (k % 2 ? hc.foreground : hc.background) : insideInk(muted(pos, columnColor(c)))
+                                    fill: hc.on ? (k % 2 ? hc.foreground : hc.background) : insideInk(seen(muted(pos, columnColor(c))))
                                 });
                             }
                         }
@@ -868,7 +923,7 @@ export class HcRenderer {
                 const end = positives.length ? positives[positives.length - 1] : negatives[negatives.length - 1];
                 geo[pos][s] = {
                     x, posTop: yOf(posSum), negBottom: yOf(neg), parts: inSlot.length,
-                    fill: end ? muted(pos, columnColor(end)) : surface
+                    fill: end ? seen(muted(pos, columnColor(end))) : surface
                 };
             }
         }
@@ -948,7 +1003,7 @@ export class HcRenderer {
         // ---- rótulos de dados (coluna e comparação), seletivos quando não cabem
         const placedLabels = this.dataLabels(ctx, labelLayer, {
             n, slot, slots, bars, subW, y0, lf, clf, geo, cmpPoints, markBoxes, fade, insideInk, haloAt,
-            center, slotLabels, cmpLabelsOn
+            center, slotLabels, cmpLabelsOn, border
         });
 
         // ---- valores da média: no primeiro e no último ponto (ou só no último) e no período de cada marco
@@ -1340,7 +1395,7 @@ export class HcRenderer {
                     const up = v >= 0;
                     const top = up ? g.posTop : a.y0;
                     const bottom = up ? a.y0 : g.negBottom;
-                    const spot = insideSpot(x0, x1, top + 3, bottom - 3, lf, inside, up, a.markBoxes(pos, x0, x1, true));
+                    const spot = insideSpot(x0, x1, top + 3 + a.border, bottom - 3 - a.border, lf, inside, up, a.markBoxes(pos, x0, x1, true));
                     if (spot !== null) {
                         text(parent, cx, spot + lf * BASE, t, {
                             "text-anchor": "middle", "font-size": lf, "font-weight": BOLD,
@@ -1391,7 +1446,9 @@ export class HcRenderer {
             return;
         }
         if (cfg.comparison.style === "side") {
-            // Coluna própria, ao lado da coluna que ela compara, numa versão clara da cor da comparação.
+            // Coluna própria, ao lado da coluna que ela compara, numa versão clara da cor da comparação, com a
+            // transparência e a borda das colunas (a borda num tom da comparação ou na cor escolhida).
+            const border = hc.on ? 0 : Math.max(0, Math.min(cfg.columns.borderWidth, m.w / 2));
             for (const index of view.order) {
                 const v = cmp.values[index];
                 if (v === null || v === 0) {
@@ -1400,11 +1457,16 @@ export class HcRenderer {
                 const pos = positionOf.get(index)!;
                 const top = Math.min(yOf(v), m.y0);
                 const h = Math.max(0.5, Math.abs(yOf(v) - m.y0));
+                const b = Math.min(border, h);
+                const x = m.x(pos) - m.w / 2;
+                const rTop = v > 0 ? cfg.columns.radius : 0;
+                const rBottom = v < 0 ? cfg.columns.radius : 0;
                 parent.appendChild(svgEl("path", {
-                    d: barPath(m.x(pos) - m.w / 2, top, m.w, h, v > 0 ? cfg.columns.radius : 0, v < 0 ? cfg.columns.radius : 0),
+                    d: b > 0 ? borderedPath(x, top, m.w, h, rTop, rBottom, b) : barPath(x, top, m.w, h, rTop, rBottom),
                     fill: hc.on ? "none" : m.muted(pos, sideFill(color, false)),
-                    stroke: hc.on ? hc.foreground : "none",
-                    "stroke-width": hc.on ? 1.5 : 0,
+                    "fill-opacity": hc.on ? 1 : cfg.columns.fillOpacity,
+                    stroke: hc.on ? hc.foreground : b > 0 ? m.muted(pos, sideBorder(color, cfg.columns.borderColor)) : "none",
+                    "stroke-width": hc.on ? 1.5 : b,
                     opacity: fade(pos, index)
                 }));
             }

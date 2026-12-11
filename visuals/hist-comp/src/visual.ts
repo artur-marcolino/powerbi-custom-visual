@@ -506,6 +506,9 @@ export class Visual implements IVisual {
                 maxWidth: clamp(s.columnsCard.maxWidth.value, 2, 400),
                 ratio: clamp(s.columnsCard.widthRatio.value, 5, 100) / 100,
                 radius: clamp(s.columnsCard.radius.value, 0, 40),
+                fillOpacity: 1 - clamp(s.columnsCard.transparency.value, 0, 100) / 100,
+                borderWidth: clamp(s.columnsCard.borderWidth.value, 0, 10),
+                borderColor: enumValue(s.columnsCard.borderMode) === "fixed" ? s.columnsCard.borderColor.value.value : null,
                 highlightLast: s.columnsCard.highlightLast.value,
                 hoverColor: s.columnsCard.hoverColor.value.value
             },
@@ -589,6 +592,9 @@ export class Visual implements IVisual {
         s.columnsCard.mode.visible = !hasLegend && metrics > 1;
         s.columnsCard.legendMode.visible = hasLegend;
         s.columnsCard.color.visible = !data || !view || this.singleColumn(data, view);
+        const bordered = s.columnsCard.borderWidth.value > 0;
+        s.columnsCard.borderMode.visible = bordered;
+        s.columnsCard.borderColor.visible = bordered && enumValue(s.columnsCard.borderMode) === "fixed";
         s.comparisonCard.visible = !!data?.comparisons.length;
         const cmpStyle = enumValue(s.comparisonCard.style);
         s.comparisonCard.markers.visible = cmpStyle === "line";

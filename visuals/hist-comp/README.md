@@ -32,9 +32,13 @@ O visual é genérico: nenhum nome de medida fica no código. A mesma instância
 |---|---|---|
 | ![Seletor com várias medidas](docs/15-seletor-varias-medidas.png) | ![Lado a lado](docs/16-seletor-lado-a-lado.png) | ![Lista](docs/17-seletor-lista.png) |
 
+| Preenchimento 75% transparente com borda de 2 px | Borda também na coluna da comparação ao lado |
+|---|---|
+| ![Borda e transparência](docs/18-borda-e-transparencia.png) | ![Borda na coluna ao lado](docs/19-borda-coluna-ao-lado.png) |
+
 ## Como usar
 
-1. Baixe [`dist/histComp.1.4.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
+1. Baixe [`dist/histComp.1.5.0.0.pbiviz`](dist/) e importe no Power BI (**Visualizações → `…` → Importar um visual de um arquivo**).
 2. Arraste os campos. **Eixo** e **Colunas** (ou **Linhas**) são obrigatórios.
 
 | Campo | Tipo | Comportamento |
@@ -73,6 +77,16 @@ Para o usuário escolher **o que ver** dentro do visual, como um parâmetro do P
 - **Escolhidas ao abrir:** só a primeira ou todas. A escolha do usuário vale enquanto o relatório está aberto; não fica salva no relatório.
 - Os rótulos de cada medida usam o formato dela (ex.: 1.240 e R$ 0,37 Mi no mesmo gráfico).
 - Teclado: Tab chega aos botões, setas andam entre eles e Espaço ou Enter marca. Na lista, setas, Espaço, Esc e Tab.
+
+### Borda e transparência das colunas
+
+No card **Colunas**, para o efeito de fundo claro com contorno forte:
+
+- **Transparência do preenchimento (%)**: 0 = cor cheia. O fundo do cartão (e a grade, a coluna clara atrás) aparece através da coluna. Com borda, 100 deixa só o contorno.
+- **Espessura da borda (px)**: 0 = sem borda. A borda fica por dentro da coluna (a largura não muda) e segue o arredondamento do topo.
+- **Cor da borda**: **a da coluna** (a cor cheia de cada série, de cada parte da pilha e de cada medida) ou **uma cor só**, escolhida no painel.
+
+Valem para as colunas das medidas, as partes da pilha (com borda, as partes ficam a 2px uma da outra) e a **Coluna ao lado** da comparação (borda num tom da cor da comparação, mais leve que a coluna atual). A **Coluna clara atrás** continua como está. A legenda mostra a amostra igual à coluna, e o número dentro da coluna escolhe a cor do texto pela cor que aparece (a da coluna sobre o fundo).
 
 ### Comparação
 
@@ -149,7 +163,7 @@ Card **Marcos**: uma linha vertical num período do eixo, com um texto no alto d
 - **Cabeçalho:** título, tamanho, negrito, maiúsculas, cor.
 - **Mensal / Acumulado:** mostrar os botões, modo ao abrir, textos, recomeçar o acumulado, acumular as linhas, cores dos botões.
 - **Seletor de métrica:** botões ou lista suspensa (automático: botões até 4 métricas), rótulo e, com **Escolhidas no seletor**, como várias aparecem juntas e quais ficam marcadas ao abrir.
-- **Colunas:** várias medidas (empilhadas / lado a lado / uma por vez / escolhidas no seletor), itens da legenda, cor, largura máxima (padrão 32 px), arredondamento do topo, destaque do último período, fundo ao passar o mouse, melhor quando, ordenação.
+- **Colunas:** várias medidas (empilhadas / lado a lado / uma por vez / escolhidas no seletor), itens da legenda, cor, transparência do preenchimento, espessura e cor da borda, largura máxima (padrão 32 px), arredondamento do topo, destaque do último período, fundo ao passar o mouse, melhor quando, ordenação.
 - **Séries: nome e cor:** um grupo por série (item da legenda ou medida, comparações e linhas) com o **nome** mostrado na legenda, na dica e no seletor de métrica (vazio = o nome do campo) e a cor, quando ela não vem de outro card.
 - **Comparação:** estilo, cor, espessura (linha e traço), marcadores, rótulos de dados e a cor deles.
 - **Linhas:** faixa própria ou mesma escala, altura da faixa, rótulos, espessura, marcadores.

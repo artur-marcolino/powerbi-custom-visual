@@ -36,6 +36,7 @@ export const COLUMN_MODE_ITEMS = enumItems(
     ["stack", "Empilhadas"], ["group", "Lado a lado"], ["switch", "Uma por vez (seletor de métrica)"],
     ["pick", "Escolhidas no seletor (uma ou várias)"]
 );
+export const BORDER_MODE_ITEMS = enumItems(["series", "A da coluna (cor cheia)"], ["fixed", "Uma cor só"]);
 export const PICK_COMBINE_ITEMS = enumItems(
     ["auto", "Automático"], ["group", "Lado a lado (mesma escala)"], ["stack", "Empilhadas (mesma escala)"],
     ["lines", "1ª em colunas, as outras em linha (escala própria)"]
@@ -136,6 +137,10 @@ class ColumnsCard extends FormattingSettingsCard {
     mode = dropdown("mode", "Várias medidas", COLUMN_MODE_ITEMS, 0);
     legendMode = dropdown("legendMode", "Itens da legenda", LEGEND_MODE_ITEMS, 0);
     color = pcolor("color", "Cor (uma série)", "mark");
+    transparency = num("transparency", "Transparência do preenchimento (%)", 0, "0 = cor cheia. Com borda, 100 deixa só o contorno.");
+    borderWidth = num("borderWidth", "Espessura da borda (px)", 0, "0 = sem borda");
+    borderMode = dropdown("borderMode", "Cor da borda", BORDER_MODE_ITEMS, 0);
+    borderColor = pcolor("borderColor", "Cor da borda (uma cor só)", "text");
     maxWidth = num("maxWidth", "Largura máxima da coluna (px)", 32);
     widthRatio = num("widthRatio", "Largura da coluna (% do espaço)", 60);
     radius = num("radius", "Arredondamento do topo (px)", 4);
@@ -147,7 +152,7 @@ class ColumnsCard extends FormattingSettingsCard {
     name = "columns";
     displayName = "Colunas";
     slices: FormattingSettingsSlice[] = [
-        this.mode, this.legendMode, this.color, this.maxWidth, this.widthRatio, this.radius, this.highlightLast,
+        this.mode, this.legendMode, this.color, this.transparency, this.borderWidth, this.borderMode, this.borderColor, this.maxWidth, this.widthRatio, this.radius, this.highlightLast,
         this.hoverColor, this.polarity, this.sort
     ];
 }
